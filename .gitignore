@@ -12,10 +12,13 @@ desktop.ini
 # Local scratch and backups
 *.bak
 *.tmp
-*.json
 scratch/
 private/
 
 # Local tooling (if ever used for previews or linting)
 node_modules/
 .env
+
+# Card data formats
+*.json
+*.txt
