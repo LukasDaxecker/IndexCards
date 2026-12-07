@@ -142,7 +142,7 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 /* ---------- Study toolbar ---------- */
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .toolbar-end { display: flex; align-items: center; gap: 4px; }
-@media (max-width: 420px) { .focus-btn-text { display: none; } }
+@media (max-width: 420px) { .focus-btn-text, .edit-btn-text { display: none; } }
 .progress { margin: 0; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .progress-bar { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
 #progress-fill { height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
@@ -407,6 +407,30 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
   top: 12px;
   right: 12px;
 }
+
+/* ---------- Edit the current card while studying ---------- */
+.edit-dialog {
+  width: min(640px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+}
+#study-view:has(#study-main[hidden]) #edit-card-btn { display: none; }   /* nothing to edit on the review page */
+.edit-dialog::backdrop { background: rgba(0, 0, 0, .5); }
+.edit-form { display: flex; flex-direction: column; gap: 12px; padding: clamp(16px, 4vw, 24px); }
+.edit-form h2 { margin: 0; font-size: 1.15rem; }
+.edit-dialog-name { color: var(--muted); font-weight: 600; }
+.edit-form textarea,
+.edit-form input[type="text"] { background: var(--bg); font-size: 1rem; font-weight: 400; }
+.edit-form textarea { field-sizing: content; max-height: 40vh; }
+#edit-question { min-height: 3.6em; }
+#edit-answer { min-height: 6em; }
+.edit-dialog-note { margin: 0; color: var(--muted); font-size: .85rem; }
+.edit-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 
 /* ---------- Hint (front side) ---------- */
 .card-hint {
@@ -1331,6 +1355,7 @@ kbd {
         <button type="button" id="back-btn" class="btn btn-ghost">← New set</button>
         <p id="progress" class="progress" aria-live="polite"></p>
         <div class="toolbar-end">
+          <button type="button" id="edit-card-btn" class="btn btn-ghost" aria-label="Edit this card" title="Edit this card (E)"><span aria-hidden="true">✎</span><span class="edit-btn-text"> Edit</span></button>
           <button type="button" id="shuffle-btn" class="btn btn-ghost" aria-pressed="true" title="Cards come in random order; turn off for the original order">Shuffle</button>
           <button type="button" id="focus-btn" class="btn btn-ghost" aria-pressed="false" aria-label="Focus mode" title="Focus mode (F)"><span aria-hidden="true">⛶</span><span class="focus-btn-text"> Focus</span></button>
         </div>
@@ -1390,10 +1415,10 @@ kbd {
         </div>
 
         <p id="flip-hint" class="hint">
-          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · 1 = wrong · 2 = right · U = undo · F = focus mode</span>
+          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · 1 = wrong · 2 = right · U = undo · E = edit card · F = focus mode</span>
         </p>
         <p id="mc-hint" class="hint" hidden>
-          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · U = undo · F = focus mode</span>
+          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · U = undo · E = edit card · F = focus mode</span>
         </p>
 
         <!-- Multiple choice: the right answer + answers from other cards -->
@@ -1503,6 +1528,31 @@ kbd {
     <dialog id="lightbox" class="lightbox" aria-label="Enlarged picture">
       <img id="lightbox-img" alt="">
       <button type="button" id="lightbox-close" class="btn btn-secondary lightbox-close">✕ Close</button>
+    </dialog>
+
+    <!-- Edit the card on screen without leaving the study session -->
+    <dialog id="edit-dialog" class="edit-dialog" aria-labelledby="edit-dialog-title">
+      <form id="edit-form" class="edit-form" novalidate>
+        <h2 id="edit-dialog-title">✎ Edit card <span id="edit-dialog-name" class="edit-dialog-name"></span></h2>
+        <label class="edit-label">
+          Name
+          <input type="text" id="edit-name" placeholder="e.g. 1.1" autocomplete="off">
+        </label>
+        <label class="edit-label">
+          Question
+          <textarea id="edit-question" rows="3"></textarea>
+        </label>
+        <label class="edit-label">
+          Answer
+          <textarea id="edit-answer" rows="5"></textarea>
+        </label>
+        <p class="edit-dialog-note">Saved into this set and your editor draft; your progress is kept. Pictures can be changed in the card editor.<span class="kbd-hint"> Ctrl+Enter = save · Esc = cancel</span></p>
+        <p id="edit-error" class="error" role="alert" hidden></p>
+        <div class="edit-dialog-actions">
+          <button type="button" id="edit-cancel-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+      </form>
     </dialog>
 
   </main>
@@ -1633,6 +1683,16 @@ kbd {
     printStatus: $('print-status'),
     sheets: $('sheets'),
     sheetsInner: $('sheets-inner'),
+    // edit the card on screen
+    editCardBtn: $('edit-card-btn'),
+    editDialog: $('edit-dialog'),
+    editForm: $('edit-form'),
+    editDialogName: $('edit-dialog-name'),
+    editName: $('edit-name'),
+    editQuestion: $('edit-question'),
+    editAnswer: $('edit-answer'),
+    editError: $('edit-error'),
+    editCancelBtn: $('edit-cancel-btn'),
   };
 
   // Picture elements on each card face
@@ -1906,7 +1966,7 @@ kbd {
     runningSince = null;
   }
   function timerResume() {
-    if (runningSince === null && roundOnScreen() && !document.hidden) runningSince = performance.now();
+    if (runningSince === null && roundOnScreen() && !document.hidden && !els.editDialog.open) runningSince = performance.now();
   }
 
   function formatDuration(ms) {
@@ -2144,6 +2204,9 @@ kbd {
     for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
     return (h >>> 0).toString(36);
   }
+
+  // Progress is saved per card set, under a key made from all questions and answers.
+  const progressKey = () => 'indexcards:wrong:' + hashString(cards.map((c) => c.question + '\u0000' + c.answer).join('\u0001'));
 
   function loadWrong() {
     try {
@@ -2557,6 +2620,8 @@ kbd {
       const answer = toText(item?.answer);
       if (!question || !answer) { skipped.push(i + 1); return; }
       parsed.push({
+        src: i,   // position in the original list, so an edit while studying can be written back
+
         name: toText(item.name) || String(i + 1),
         question,
         answer,
@@ -2772,7 +2837,7 @@ kbd {
       mcSize = options;
       answerStyle = style;
       sessionSize = quick ? QUICK_SIZE : 0;
-      storageKey = 'indexcards:wrong:' + hashString(cards.map((c) => c.question + '\u0000' + c.answer).join('\u0001'));
+      storageKey = progressKey();
       wrong = loadWrong();
       covered = loadCovered();
       quick = loadQuick();
@@ -2937,7 +3002,7 @@ kbd {
     }
     if (!start) start = loadDraft();
 
-    editorCards = start && start.length ? start.map((c) => ({ ...blankCard(), ...c })) : [blankCard()];
+    editorCards = start && start.length ? start.map(({ src, ...c }) => ({ ...blankCard(), ...c })) : [blankCard()];
     showView('editor');
     renderEditor();
 
@@ -3547,6 +3612,7 @@ kbd {
 
     // Buttons
     els.examBtn.hidden = Boolean(exam);
+    els.editCardBtn.hidden = Boolean(exam);   // no peeking at (or changing) answers during an exam
     els.mcBtn.hidden = Boolean(exam);
     els.mcBtn.setAttribute('aria-pressed', String(answerStyle === 'mc'));
     els.mcBtn.disabled = mcSize < 2;
@@ -3983,7 +4049,160 @@ kbd {
     render();
   }
 
+  // ---------- Edit the card on screen (E) ----------
+  // Fixes a typo without leaving the session. The change is written into the set in the text
+  // box (so it is there for the editor, export and the next start) and into the editor draft,
+  // and the saved progress moves along with it, because progress is stored under a key made
+  // from all questions and answers.
+  let editingIdx = null;     // card index being edited, or null
+
+  const canEdit = () => !exam && !els.studyView.hidden && !els.studyMain.hidden && deck.length > 0;
+  const editFormValues = () => ({
+    name: els.editName.value.trim(),
+    question: els.editQuestion.value.trim(),
+    answer: els.editAnswer.value.trim(),
+  });
+  const editIsDirty = () => {
+    const card = cards[editingIdx];
+    const v = editFormValues();
+    return Boolean(card) && (v.name !== card.name || v.question !== card.question || v.answer !== card.answer);
+  };
+
+  function openCardEdit() {
+    if (!canEdit() || els.editDialog.open) return;
+    editingIdx = deck[pos];
+    const card = cards[editingIdx];
+    if (!card) return;
+    els.editDialogName.textContent = card.name;
+    els.editName.value = card.name;
+    els.editQuestion.value = card.question;
+    els.editAnswer.value = card.answer;
+    showEditorMessage(els.editError, '');
+    timerPause();
+    els.editDialog.showModal();
+    // Start in the field on screen: the answer once the card is flipped, otherwise the question.
+    const field = flipped ? els.editAnswer : els.editQuestion;
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
+  }
+
+  function closeCardEdit() {
+    if (els.editDialog.open) els.editDialog.close();
+  }
+
+  function cancelCardEdit() {
+    if (editIsDirty() && !confirm('Discard your changes to this card?')) return;
+    closeCardEdit();
+  }
+
+  function saveCardEdit() {
+    const card = cards[editingIdx];
+    if (!card) { closeCardEdit(); return; }
+    const v = editFormValues();
+    if (!v.question || !v.answer) {
+      showEditorMessage(els.editError, 'A card needs both a question and an answer.');
+      (v.question ? els.editAnswer : els.editQuestion).focus();
+      return;
+    }
+    if (!editIsDirty()) { closeCardEdit(); return; }
+
+    const old = { name: card.name, question: card.question, answer: card.answer };
+    const oldKey = storageKey;
+    card.name = v.name || String(card.src + 1);   // same fallback as when the set is loaded
+    card.question = v.question;
+    card.answer = v.answer;
+
+    writeCardToSet(card, old);
+    writeCardToDraft(card, old);
+    moveProgress(oldKey);
+
+    // Multiple choice: the answer may now read like another card's (or no longer does).
+    answerKeys[editingIdx] = answerKey(card);
+    const wasMc = isMc();
+    mcSize = Math.min(MC_OPTIONS, new Set(answerKeys).size);
+    if (hasMath(card.question) || hasMath(card.answer)) ensureKatex();
+
+    closeCardEdit();
+    if (wasMc !== isMc()) { render(); return; }
+
+    // Redraw in place: the card stays on the side it was on.
+    paintCardText();
+    paintChoiceTexts();
+    els.nameFront.textContent = card.name;
+    els.nameBack.textContent = card.name;
+    updateHintBtn();
+    updateSubbar();
+  }
+
+  // Writes the edit into the set in the text box. A JSON set is changed in place, so other
+  // entries, extra fields and the original layout of the list stay as they are; anything else
+  // (pasted CSV or an Anki export) is replaced by the cards as JSON.
+  function writeCardToSet(card, old) {
+    let data = null;
+    try { data = JSON.parse(els.input.value); } catch { /* not JSON */ }
+    const list = Array.isArray(data) ? data : (data && (data.Questions ?? data.questions));
+    const item = Array.isArray(list) ? list[card.src] : null;
+    if (item && typeof item === 'object' && toText(item.question) === old.question && toText(item.answer) === old.answer) {
+      item.question = card.question;
+      item.answer = card.answer;
+      if (card.name !== old.name) {
+        if (card.name === String(card.src + 1) && !els.editName.value.trim()) delete item.name;
+        else item.name = card.name;
+      }
+      els.input.value = JSON.stringify(data, null, 2);
+    } else {
+      els.input.value = JSON.stringify({ Questions: cards.map((c, i) => toEntry(c, String(i + 1))) }, null, 2);
+      cards.forEach((c, i) => { c.src = i; });
+    }
+    updateInputStatus();
+  }
+
+  // Updates the same card in the editor draft, if the draft holds it. A draft of a different
+  // set is left alone (the editor opens the set from the text box anyway).
+  function writeCardToDraft(card, old) {
+    let draft;
+    try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch { return; }
+    if (!Array.isArray(draft)) return;
+    const i = draft.findIndex((c) => c && toText(c.question) === old.question && toText(c.answer) === old.answer);
+    if (i === -1) return;
+    draft[i] = { ...draft[i], question: card.question, answer: card.answer };
+    if (card.name !== old.name) draft[i].name = els.editName.value.trim();
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch { /* storage full: the set in the text box still has the change */ }
+  }
+
+  // The progress key depends on the card texts: copy wrong cards, quick-session coverage and
+  // history over to the new key, so an edited set keeps its progress. (Copied, not moved, so the
+  // unedited file still finds its progress if it is opened again.)
+  function moveProgress(oldKey) {
+    storageKey = progressKey();
+    if (storageKey === oldKey) return;
+    try {
+      [':wrong:', ':covered:', ':quick:'].forEach((kind) => {
+        const value = localStorage.getItem(oldKey.replace(':wrong:', kind));
+        if (value !== null) localStorage.setItem(storageKey.replace(':wrong:', kind), value);
+      });
+    } catch { /* storage unavailable: the progress in memory still applies to this session */ }
+    saveWrong();
+  }
+
   // ---------- Events ----------
+  els.editCardBtn.addEventListener('click', openCardEdit);
+  els.editCancelBtn.addEventListener('click', cancelCardEdit);
+  els.editForm.addEventListener('submit', (e) => { e.preventDefault(); saveCardEdit(); });
+  els.editForm.addEventListener('input', () => showEditorMessage(els.editError, ''));
+  els.editForm.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveCardEdit(); }
+  });
+  els.editDialog.addEventListener('cancel', (e) => {   // Esc
+    e.preventDefault();
+    cancelCardEdit();
+  });
+  els.editDialog.addEventListener('close', () => {
+    editingIdx = null;
+    timerResume();
+    if (canEdit()) els.card.focus();
+  });
+
   els.loadBtn.addEventListener('click', () => loadCards());
   els.setupMcBtn.addEventListener('click', () => loadCards('mc'));
   els.mcBtn.addEventListener('click', toggleAnswerStyle);
@@ -4190,6 +4409,7 @@ kbd {
   // Keyboard shortcuts in study view
   document.addEventListener('keydown', (e) => {
     if (els.lightbox.open) return;         // Esc / buttons handle the enlarged picture
+    if (els.editDialog.open) return;       // typing in the edit form
     if (els.studyView.hidden) return;
     const tag = e.target.tagName;
     if (tag === 'TEXTAREA' || tag === 'INPUT') return;
@@ -4203,6 +4423,7 @@ kbd {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFocus(); return; }
+    if ((e.key === 'e' || e.key === 'E') && canEdit()) { e.preventDefault(); openCardEdit(); return; }
     if ((e.key === 'h' || e.key === 'H') && canHint()) { e.preventDefault(); showHint(); return; }
     if (e.key === 'Escape' && focusMode) { e.preventDefault(); exitFocus(); els.card.focus(); return; }
 
