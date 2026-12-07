@@ -408,6 +408,31 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
   right: 12px;
 }
 
+/* ---------- Hint (front side) ---------- */
+.card-hint {
+  padding: 10px 14px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  text-align: left;
+}
+.card-hint-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--accent);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.card-front .card-hint .card-text { margin: 0; text-align: left; font-weight: 400; font-size: clamp(.95rem, 2vw, 1.05rem); }
+
+/* Rating buttons (after flipping) and hint button (before) share one slot, so nothing jumps */
+.answer-bar { display: grid; }
+.answer-bar > * { grid-area: 1 / 1; }
+.hint-row { display: flex; justify-content: center; align-items: center; }
+.hint-row.is-off { visibility: hidden; }
+
 /* ---------- Right / Wrong ---------- */
 .rate-row {
   display: grid;
@@ -1129,6 +1154,7 @@ kbd {
           <ul>
             <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the text box starts studying</li>
             <li><kbd>Space</kbd> flips a card, <kbd>←</kbd> <kbd>→</kbd> move between cards</li>
+            <li><kbd>H</kbd> (or <strong>💡 Hint</strong>) shows the start of the answer on the front: first the first word, then the first line</li>
             <li><kbd>1</kbd> = wrong, <kbd>2</kbd> = right</li>
             <li><kbd>F</kbd> turns focus mode on or off (only the card, full screen), <kbd>Esc</kbd> leaves it</li>
           </ul>
@@ -1320,6 +1346,10 @@ kbd {
                     <p class="zoom-hint">Tap picture to enlarge</p>
                   </figure>
                   <div class="card-text" id="card-question"></div>
+                  <div class="card-hint" id="card-hint" hidden>
+                    <span class="card-hint-label">💡 Hint</span>
+                    <div class="card-text" id="card-hint-text"></div>
+                  </div>
                 </div>
               </div>
               <div class="card-face card-back" id="card-back" aria-hidden="true">
@@ -1341,7 +1371,7 @@ kbd {
         </div>
 
         <p id="flip-hint" class="hint">
-          Tap the card to flip<span class="kbd-hint"> · Space to flip · ← → to navigate · 1 = wrong · 2 = right · F = focus mode</span>
+          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · 1 = wrong · 2 = right · F = focus mode</span>
         </p>
         <p id="mc-hint" class="hint" hidden>
           Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · F = focus mode</span>
@@ -1354,9 +1384,14 @@ kbd {
           <p id="choice-feedback" class="choice-feedback" role="status" aria-live="polite"></p>
         </div>
 
-        <div id="rate-row" class="rate-row" role="group" aria-label="Did you know the answer?">
-          <button type="button" id="wrong-btn" class="btn btn-wrong">✗ Wrong</button>
-          <button type="button" id="right-btn" class="btn btn-right">✓ Right</button>
+        <div class="answer-bar">
+          <div id="hint-row" class="hint-row">
+            <button type="button" id="hint-btn" class="btn btn-ghost btn-small" title="Show the start of the answer (H)">💡 Hint</button>
+          </div>
+          <div id="rate-row" class="rate-row" role="group" aria-label="Did you know the answer?">
+            <button type="button" id="wrong-btn" class="btn btn-wrong">✗ Wrong</button>
+            <button type="button" id="right-btn" class="btn btn-right">✓ Right</button>
+          </div>
         </div>
 
         <div class="nav">
@@ -1486,6 +1521,10 @@ kbd {
     wrongBtn: $('wrong-btn'),
     rightBtn: $('right-btn'),
     flipHint: $('flip-hint'),
+    hint: $('card-hint'),
+    hintText: $('card-hint-text'),
+    hintRow: $('hint-row'),
+    hintBtn: $('hint-btn'),
     // multiple choice
     setupMcBtn: $('setup-mc-btn'),
     mcBtn: $('mc-btn'),
@@ -1614,6 +1653,7 @@ kbd {
   let retrySlots = [];       // parallel to `deck`: null for a first showing, else { result } for a retry
   let retryStats = new Map();// card index → { tries, fixed } for cards retried this round
   let flipped = false;
+  let hintLevel = 0;         // hints shown for the card on screen (0 = none)
   let shuffled = true;       // random card order in every mode (Shuffle off = original order)
   let mode = 'all';          // 'all' | 'review' | 'exam'
   let results = new Map();   // card index → 'right' | 'wrong' (first rating this round; counts for the score)
@@ -1787,6 +1827,7 @@ kbd {
     if (!card) return;
     setText(els.question, card.question);
     setText(els.answer, card.answer);
+    paintHint();
     syncLinkTabs();
   }
 
@@ -3242,6 +3283,7 @@ kbd {
     figs.back.btn.tabIndex = value ? 0 : -1;
     syncLinkTabs();
     els.rateRow.classList.toggle('is-visible', value);
+    updateHintBtn();
   }
 
   function setBadge(idx) {
@@ -3317,6 +3359,7 @@ kbd {
     const card = cards[idx];
     const total = deck.length;
 
+    hintLevel = 0;
     setFlipped(false, true);
     paintCardText();
     els.nameFront.textContent = card.name;
@@ -3389,6 +3432,89 @@ kbd {
     }
   }
 
+  // ---------- Hints before flipping ----------
+  // Step 1 shows the first word of the answer, step 2 its first line. A hint never gives away
+  // the whole answer: a one-word answer only shows its first letter, and a one-line answer
+  // shows roughly its first third instead of the whole line.
+  const HINT_SKIP = /^\s*(\$\$|```|~~~|<\/?\w+[^>]*>)\s*$/;   // fence/math/HTML-only lines
+  const LIST_MARK = /^\s*(?:[-*+]|\d+[.)]|#{1,6}|>)\s+/;            // list bullet, heading, quote
+
+  function hintsFor(card) {
+    const answer = card.answer.trim();
+    const raw = answer.split('\n').map((l) => l.trim()).filter(Boolean);
+    const lines = raw.filter((l) => !HINT_SKIP.test(l));
+    if (!lines.length) return [];
+    let firstLine = lines[0].replace(LIST_MARK, '');
+    const plain = plainText(firstLine);
+    // The answer starts with a formula block: its first line stays a formula.
+    if (raw[0] === '$$') firstLine = `$$${firstLine}$$`;
+    const words = plain.split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    const more = (text) => `${text.replace(/[\s,;:.–—-]+$/, '')} …`;
+    const whole = plainText(answer).replace(/\s+/g, ' ').trim();
+    const hints = [];
+
+    if (words.length === 1 && lines.length === 1) {
+      // A one-word answer: the first letter (and how long the word is).
+      const w = words[0];
+      if (w.length > 1) hints.push({ text: `${w[0]}${'_'.repeat(Math.min(w.length - 1, 12))} (${w.length} letters)` });
+      return hints;
+    }
+    hints.push({ text: more(words[0]) });
+
+    if (lines.length > 1) {
+      // Several lines: the first one, formatted like on the card.
+      if (words.length > 1) hints.push({ md: firstLine, more: true });
+    } else if (words.length >= 4) {
+      // A single line: about the first third of it.
+      const n = Math.max(2, Math.ceil(words.length / 3));
+      if (n < words.length && words.slice(0, n).join(' ') !== whole) hints.push({ text: more(words.slice(0, n).join(' ')) });
+    }
+    return hints;
+  }
+
+  const canHint = () => !exam && !isMc() && !els.studyMain.hidden && deck.length > 0;
+
+  function paintHint() {
+    const card = cards[deck[pos]];
+    const hints = card && hintLevel ? hintsFor(card) : [];
+    const h = hints[Math.min(hintLevel, hints.length) - 1];
+    els.hint.hidden = !h;
+    if (!h) { els.hintText.textContent = ''; return; }
+    if (h.md) {
+      setText(els.hintText, h.md);
+      if (h.more) els.hintText.append(' …');
+    } else {
+      els.hintText.classList.remove('md');
+      els.hintText.textContent = h.text;
+    }
+    els.hintText.querySelectorAll('a').forEach((a) => { a.tabIndex = -1; });
+  }
+
+  function updateHintBtn() {
+    const card = cards[deck[pos]];
+    const total = card && canHint() ? hintsFor(card).length : 0;
+    const off = !total || flipped;
+    els.hintRow.classList.toggle('is-off', off);
+    els.hintRow.setAttribute('aria-hidden', String(off));
+    els.hintBtn.tabIndex = off ? -1 : 0;
+    els.hintBtn.disabled = hintLevel >= total;
+    els.hintBtn.textContent = hintLevel === 0 ? '💡 Hint'
+      : hintLevel < total ? '💡 More of the hint' : '💡 No more hints';
+    els.hintBtn.setAttribute('aria-label', hintLevel < total
+      ? `Show hint ${hintLevel + 1} of ${total}`
+      : 'No more hints: flip the card for the full answer');
+  }
+
+  function showHint() {
+    if (flipped || !canHint()) return;
+    const card = cards[deck[pos]];
+    if (!card || hintLevel >= hintsFor(card).length) return;
+    hintLevel++;
+    paintHint();
+    updateHintBtn();
+  }
+
   // ---------- Multiple choice ----------
   // The right answer plus up to three answers from other cards, preferably from the same chapter
   // (the part of the card name before the first dot, e.g. "4" for "4.1"). Options are drawn when a
@@ -3427,6 +3553,7 @@ kbd {
     els.flipHint.hidden = mc;
     els.mcHint.hidden = !mc;
     els.card.setAttribute('aria-describedby', mc ? 'mc-hint' : 'flip-hint');
+    updateHintBtn();
     if (!mc) {
       els.card.removeAttribute('aria-disabled');
       els.choiceList.innerHTML = '';
@@ -3588,6 +3715,10 @@ kbd {
   els.shuffleBtn.addEventListener('click', toggleShuffle);
   els.nextBtn.addEventListener('click', next);
   els.prevBtn.addEventListener('click', prev);
+  els.hintBtn.addEventListener('click', () => {
+    showHint();
+    if (els.hintBtn.disabled) els.card.focus(); // keep keyboard users on the card
+  });
   els.wrongBtn.addEventListener('click', () => rate(false));
   els.rightBtn.addEventListener('click', () => rate(true));
   els.reviewBtn.addEventListener('click', () => {
@@ -3780,6 +3911,7 @@ kbd {
     if (tag === 'TEXTAREA' || tag === 'INPUT') return;
 
     if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFocus(); return; }
+    if ((e.key === 'h' || e.key === 'H') && canHint()) { e.preventDefault(); showHint(); return; }
     if (e.key === 'Escape' && focusMode) { e.preventDefault(); exitFocus(); els.card.focus(); return; }
 
     switch (e.key) {
