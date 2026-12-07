@@ -141,6 +141,8 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 
 /* ---------- Study toolbar ---------- */
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.toolbar-end { display: flex; align-items: center; gap: 4px; }
+@media (max-width: 420px) { .focus-btn-text { display: none; } }
 .progress { margin: 0; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .progress-bar { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
 #progress-fill { height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
@@ -172,6 +174,30 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .score .no { color: var(--wrong); }
 
 .study-main { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- Focus mode: only the card (plus what's needed to answer) ---------- */
+.focus-exit {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 20;
+  opacity: .55;
+}
+.focus-exit:hover, .focus-exit:focus-visible { opacity: 1; }
+body.focus-mode .app { max-width: 980px; padding-top: max(56px, env(safe-area-inset-top)); padding-bottom: 24px; }
+body.focus-mode #back-btn,
+body.focus-mode .toolbar-end,
+body.focus-mode .progress-bar,
+body.focus-mode #notice,
+body.focus-mode .subbar > :not(.mode-label),
+body.focus-mode .study-main > .hint,
+body.focus-mode .study-main > .nav { display: none !important; }
+body.focus-mode .toolbar { position: fixed; top: max(12px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); z-index: 20; }
+body.focus-mode .progress { font-size: .85rem; opacity: .7; }
+body.focus-mode .subbar { min-height: 0; justify-content: center; }
+body.focus-mode .card-face { min-height: clamp(280px, 62vh, 680px); }
+body.focus-mode .card-front .card-text { font-size: clamp(1.25rem, 3vw, 1.8rem); }
+body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem); }
 
 /* ---------- The card (3D flip) ---------- */
 .card-stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px 0; }
@@ -1256,8 +1282,12 @@ kbd {
       <div class="toolbar">
         <button type="button" id="back-btn" class="btn btn-ghost">← New set</button>
         <p id="progress" class="progress" aria-live="polite"></p>
-        <button type="button" id="shuffle-btn" class="btn btn-ghost" aria-pressed="false">Shuffle</button>
+        <div class="toolbar-end">
+          <button type="button" id="shuffle-btn" class="btn btn-ghost" aria-pressed="false">Shuffle</button>
+          <button type="button" id="focus-btn" class="btn btn-ghost" aria-pressed="false" aria-label="Focus mode" title="Focus mode (F)"><span aria-hidden="true">⛶</span><span class="focus-btn-text"> Focus</span></button>
+        </div>
       </div>
+      <button type="button" id="focus-exit-btn" class="btn btn-secondary btn-small focus-exit" title="Exit focus mode (Esc or F)" hidden>✕ Exit focus</button>
       <div class="progress-bar" aria-hidden="true"><div id="progress-fill"></div></div>
 
       <div id="subbar" class="subbar">
@@ -1308,10 +1338,10 @@ kbd {
         </div>
 
         <p id="flip-hint" class="hint">
-          Tap the card to flip<span class="kbd-hint"> · Space to flip · ← → to navigate · 1 = wrong · 2 = right</span>
+          Tap the card to flip<span class="kbd-hint"> · Space to flip · ← → to navigate · 1 = wrong · 2 = right · F = focus mode</span>
         </p>
         <p id="mc-hint" class="hint" hidden>
-          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate</span>
+          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · F = focus mode</span>
         </p>
 
         <!-- Multiple choice: the right answer + answers from other cards -->
@@ -1427,6 +1457,8 @@ kbd {
     sampleBtn: $('sample-btn'),
     backBtn: $('back-btn'),
     shuffleBtn: $('shuffle-btn'),
+    focusBtn: $('focus-btn'),
+    focusExitBtn: $('focus-exit-btn'),
     setupQuickBtn: $('setup-quick-btn'),
     prevBtn: $('prev-btn'),
     nextBtn: $('next-btn'),
@@ -1925,6 +1957,7 @@ kbd {
     updateExamHint();
     showExamError('');
 
+    exitFocus();
     els.studyMain.hidden = true;
     els.summary.hidden = true;
     els.subbar.hidden = true;
@@ -2285,8 +2318,54 @@ kbd {
     return entry;
   }
 
+  // ---------- Focus mode ----------
+  // Hides everything but the card (and the answer buttons). Uses real fullscreen
+  // where the browser allows it; otherwise (e.g. iPhone Safari) it is CSS only.
+  let focusMode = false;
+  let focusUsesFullscreen = false;
+  const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+
+  function enterFocus() {
+    if (focusMode || els.studyView.hidden || els.studyMain.hidden) return;
+    focusMode = true;
+    document.body.classList.add('focus-mode');
+    els.focusBtn.setAttribute('aria-pressed', 'true');
+    els.focusExitBtn.hidden = false;
+    const root = document.documentElement;
+    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (request && !fullscreenElement()) {
+      try {
+        const p = request.call(root);
+        focusUsesFullscreen = true;
+        if (p && p.catch) p.catch(() => { focusUsesFullscreen = false; });
+      } catch { focusUsesFullscreen = false; }
+    }
+    els.card.focus();
+  }
+
+  function exitFocus() {
+    if (!focusMode) return;
+    focusMode = false;
+    document.body.classList.remove('focus-mode');
+    els.focusBtn.setAttribute('aria-pressed', 'false');
+    els.focusExitBtn.hidden = true;
+    if (focusUsesFullscreen && fullscreenElement()) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      try { const p = exit && exit.call(document); if (p && p.catch) p.catch(() => {}); } catch { /* ignore */ }
+    }
+    focusUsesFullscreen = false;
+  }
+
+  const toggleFocus = () => (focusMode ? exitFocus() : enterFocus());
+
+  // Leaving fullscreen with the browser's own Esc also leaves focus mode.
+  const onFullscreenChange = () => { if (focusMode && focusUsesFullscreen && !fullscreenElement()) exitFocus(); };
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+
   // ---------- Views ----------
   function showView(name) {
+    if (name !== 'study') exitFocus();
     els.setupView.hidden = name !== 'setup';
     els.studyView.hidden = name !== 'study';
     els.editorView.hidden = name !== 'editor';
@@ -2999,6 +3078,7 @@ kbd {
     const pct = Math.round(exact);
     const usedMs = isExam ? lastExam.usedMs : elapsedMs;
 
+    exitFocus();
     els.studyMain.hidden = true;
     els.examSetup.hidden = true;
     els.subbar.hidden = false;
@@ -3437,6 +3517,8 @@ kbd {
     if (btn) pick(Number(btn.dataset.k));
   });
   els.backBtn.addEventListener('click', backToSetup);
+  els.focusBtn.addEventListener('click', toggleFocus);
+  els.focusExitBtn.addEventListener('click', () => { exitFocus(); els.card.focus(); });
   els.shuffleBtn.addEventListener('click', toggleShuffle);
   els.nextBtn.addEventListener('click', next);
   els.prevBtn.addEventListener('click', prev);
@@ -3630,6 +3712,9 @@ kbd {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = e.target.tagName;
     if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+
+    if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFocus(); return; }
+    if (e.key === 'Escape' && focusMode) { e.preventDefault(); exitFocus(); els.card.focus(); return; }
 
     switch (e.key) {
       case 'ArrowRight': e.preventDefault(); next(); break;
