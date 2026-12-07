@@ -1,6 +1,10 @@
 # Index Cards
 
-A lightweight flashcard app for studying from a simple JSON file. Everything runs in the browser: no server, no build step, no install. Just open `index.html`.
+A lightweight flashcard app for studying from a simple JSON file. Everything runs in the browser: no server, no account, no build step, no install. Just open `index.html`.
+
+Your cards never leave your device: files you open are read in the browser, and progress is saved only in that browser (see [Privacy](#privacy)).
+
+<img src="favicon.svg" alt="Index Cards icon" width="64" height="64">
 
 ## Features
 
@@ -26,9 +30,17 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 
 ## Usage
 
-1. Download or clone this repository.
+1. Download or clone this repository (*Code → Download ZIP* works too).
 2. Open `index.html` in any modern browser.
-3. Open a card file (or click **Try the sample set**) and choose **Study cards**, **Multiple choice** or **Exam mode**.
+3. Open a card file (or click **Try the sample set**) and choose **Study cards**, **Multiple choice**, **Exam mode** or **Quick session**.
+
+### Try the example set
+
+[`sets/example.json`](sets/example.json) is a small set about learning with index cards (active recall, spaced repetition, the forgetting curve). It shows the main features in one file: Markdown, lists, a formula, a code block, a link and a picture ([`images/example-forgetting-curve.svg`](images/example-forgetting-curve.svg)).
+
+Open `index.html`, click **Open a card file** and choose `sets/example.json`, or drag the file onto the page.
+
+To use your own sets, put the `.json` files anywhere you like. Card sets (`*.json`, `*.txt`) are ignored by git, so a private set in your copy of this folder is not committed by accident; only the example set is part of the repository.
 
 ## JSON format
 
@@ -85,6 +97,12 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 
 *⇩ Export to Anki or print* shows a print preview of A4 sheets in three card sizes (90 × 55, 99 × 70 or 148 × 105 mm). Odd pages hold the questions, even pages the answers, mirrored so each answer lands on the back of its question. Print at 100 % scale, two-sided, with the flip edge chosen on the page, then cut along the dashed lines. Long texts are shrunk to fit; cards that still don't fit get a red frame in the preview.
 
+## Privacy
+
+- Everything happens in your browser. Card files you open or paste are never uploaded.
+- Progress (wrong cards, quick-session history, study calendar), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
+- The page loads [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org) from the jsDelivr CDN to format cards, and [SheetJS](https://sheetjs.com) from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites. Nothing else is requested; there is no tracking or analytics.
+
 ## Keyboard shortcuts
 
 | Key | Action |
@@ -100,11 +118,16 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 ## Project structure
 
 ```
-index.html   the complete app (HTML, CSS and JavaScript in one file)
-LICENSE      MIT license
-sets/        card sets (*.json) – optional
-images/      pictures used by card sets – optional
+index.html             the complete app (HTML, CSS and JavaScript in one file)
+favicon.svg            app icon (browser tab)
+apple-touch-icon.png   app icon (iPhone/iPad home screen)
+sets/example.json      example card set
+images/                pictures used by card sets
+LICENSE                MIT license
+.nojekyll              tells GitHub Pages to serve the files as they are
 ```
+
+All paths are relative, so the app works the same when opened as a local file and when hosted in a sub-folder (e.g. GitHub Pages).
 
 ## Commit conventions
 

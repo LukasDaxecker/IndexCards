@@ -1,0 +1,45 @@
+{
+  "Questions": [
+    {
+      "name": "1.1",
+      "question": "What is **active recall**?",
+      "answer": "Trying to bring an answer back from memory *before* looking at it. Every successful attempt makes the memory easier to find next time."
+    },
+    {
+      "name": "1.2",
+      "question": "Why should you answer a card in your head before flipping it?",
+      "answer": "Because retrieving an answer strengthens memory more than reading it again (the *testing effect*). Flipping first turns the card back into rereading."
+    },
+    {
+      "name": "1.3",
+      "question": "What is **spaced repetition**?",
+      "answer": "Reviewing a card again just before you would forget it, with the gaps getting longer each time, for example:\n- after 1 day\n- after 3 days\n- after 1 week\n- after 1 month"
+    },
+    {
+      "name": "2.1",
+      "question": "How does the forgetting curve describe memory retention?",
+      "answer": "Retention drops roughly exponentially with time:\n$$R = e^{-t/S}$$\n*R* = share still remembered, *t* = time since learning, *S* = strength of the memory. Each review increases *S*, so the curve gets flatter.",
+      "image": "images/example-forgetting-curve.svg"
+    },
+    {
+      "name": "2.2",
+      "question": "What makes a good index card?",
+      "answer": "- **one** fact or idea per card\n- a question that has exactly one right answer\n- a short answer in your own words\n- a picture when the topic is visual"
+    },
+    {
+      "name": "2.3",
+      "question": "What is *interleaving*?",
+      "answer": "Mixing different topics or problem types in one session instead of practising one topic at a time. It feels harder, but you learn to tell the topics apart."
+    },
+    {
+      "name": "3.1",
+      "question": "Which file format does Index Cards read?",
+      "answer": "A JSON file with a `Questions` list:\n```\n{ \"Questions\": [\n  { \"name\": \"1.1\",\n    \"question\": \"…\",\n    \"answer\": \"…\" }\n] }\n```\nCSV, Excel and Anki text exports work too."
+    },
+    {
+      "name": "3.2",
+      "question": "Where can you read more about the testing effect?",
+      "answer": "For example in the Wikipedia article [Testing effect](https://en.wikipedia.org/wiki/Testing_effect)."
+    }
+  ]
+}

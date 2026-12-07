@@ -22,3 +22,5 @@ node_modules/
 # Card data formats
 *.json
 *.txt
+# ...except the example set, which is part of the public repo
+!sets/example.json
