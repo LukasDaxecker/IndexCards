@@ -1139,7 +1139,7 @@ kbd {
           <h3>Multiple choice</h3>
           <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
           <h3>Quick session</h3>
-          <p><strong>⚡ Quick session</strong> studies just 15 cards for a short break. Each quick session takes random cards you haven’t had yet (or the next ones in order with <strong>Shuffle</strong> off), even after closing the page; at the end, <strong>Next 15 cards</strong> continues. Once every card has come up, it starts over. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
+          <p><strong>⚡ Quick session</strong> studies just 15 cards for a short break. Each session mixes cards you got wrong (up to 6), cards you haven’t had yet, and a few cards you already know so they don’t fade. Cards from your last sessions are less likely to come up again right away, so doing several quick sessions in a row stays varied; this is remembered even after closing the page. At the end, <strong>Next 15 cards</strong> continues. Once every card has come up, a new cycle starts. With <strong>Shuffle</strong> off, a quick session simply takes the next 15 cards in file order. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
         </div>
       </details>
     </section>
@@ -1625,7 +1625,8 @@ kbd {
   let mcSize = 0;            // options per question (≤ 4, fewer if the set has fewer different answers)
   let sessionSize = 0;       // cards per session: QUICK_SIZE in a quick session, 0 = all cards
   let covered = new Set();   // card indices already had in earlier quick sessions of this cycle
-  let session = null;        // current quick session: { num, of } or { review, of } (null otherwise)
+  let session = null;        // current quick session: { num, seen, of } or { review, of } (null otherwise)
+  let quick = { n: 0, last: {} }; // quick sessions started for this set + card index → session it last came up in
 
   // ---------- Formatting: Markdown + formulas ----------
   // marked (Markdown → HTML) and DOMPurify (removes anything unsafe) load from a CDN in the
@@ -2099,6 +2100,62 @@ kbd {
     try { localStorage.setItem(coveredKey(), JSON.stringify([...covered])); } catch { /* lasts for this visit */ }
   }
 
+  // How many quick sessions were started for this set, and in which one each card last came up.
+  const quickKey = () => storageKey.replace(':wrong:', ':quick:');
+  function loadQuick() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(quickKey()) || 'null');
+      if (saved && Number.isInteger(saved.n) && saved.last && typeof saved.last === 'object') {
+        const last = {};
+        for (const [k, v] of Object.entries(saved.last)) {
+          const i = Number(k);
+          if (Number.isInteger(i) && i >= 0 && i < cards.length && Number.isInteger(v)) last[i] = v;
+        }
+        return { n: saved.n, last };
+      }
+    } catch { /* fall through */ }
+    return { n: 0, last: {} };
+  }
+  function saveQuick() {
+    try { localStorage.setItem(quickKey(), JSON.stringify(quick)); } catch { /* lasts for this visit */ }
+  }
+
+  // Picks the cards for the next quick session (Shuffle on).
+  // Three pools, each with a share of the session so repeated quick sessions stay varied:
+  //   wrong cards  – up to 40 % (they need practice, but shouldn't take over the session)
+  //   known cards  – at least 20 % (cards already had and not wrong, so they don't fade)
+  //   new cards    – the rest (cards that haven't come up yet in this cycle)
+  // Slots a pool can't fill go to the others (new → wrong → known). Inside each pool cards are
+  // drawn at random, weighted by how many sessions ago they last came up, so a card from the last
+  // session rarely shows up again straight away (weighted sampling: key = random^(1/weight)).
+  function pickQuickCards(size) {
+    const all = cards.map((_, i) => i);
+    if (all.every((i) => covered.has(i) || wrong.has(i))) covered = new Set();   // every card had: new cycle
+    const age = (i) => (i in quick.last ? Math.min(10, quick.n - quick.last[i]) : 12);
+    const weighted = (pool) => pool
+      .map((i) => ({ i, key: Math.random() ** (1 / Math.max(1, age(i))) }))
+      .sort((a, b) => b.key - a.key)
+      .map((x) => x.i);
+
+    const pools = {
+      wrong: weighted(all.filter((i) => wrong.has(i))),
+      fresh: weighted(all.filter((i) => !wrong.has(i) && !covered.has(i))),
+      known: weighted(all.filter((i) => !wrong.has(i) && covered.has(i))),
+    };
+    const quota = {
+      wrong: Math.min(pools.wrong.length, Math.ceil(size * 0.4)),
+      known: Math.min(pools.known.length, Math.max(1, Math.round(size * 0.2))),
+    };
+    quota.fresh = Math.min(pools.fresh.length, size - quota.wrong - quota.known);
+
+    const picked = [];
+    for (const k of ['wrong', 'known', 'fresh']) picked.push(...pools[k].splice(0, quota[k]));
+    for (const k of ['fresh', 'wrong', 'known']) {
+      while (picked.length < size && pools[k].length) picked.push(pools[k].shift());
+    }
+    return picked;
+  }
+
   // ---------- Anki import ----------
   // Reads Anki's "Notes in Plain Text (.txt)" export (and older plain tab-separated exports).
   // Header lines like "#separator:tab", "#html:true", "#tags column:4" describe the columns;
@@ -2470,6 +2527,7 @@ kbd {
       storageKey = 'indexcards:wrong:' + hashString(cards.map((c) => c.question + '\u0000' + c.answer).join('\u0001'));
       wrong = loadWrong();
       covered = loadCovered();
+      quick = loadQuick();
       shuffled = true;   // every new start of a set comes in random order
       els.shuffleBtn.setAttribute('aria-pressed', 'true');
 
@@ -3041,12 +3099,20 @@ kbd {
     session = null;
     if (!customDeck && sessionSize > 0 && base.length > sessionSize) {
       if (newMode === 'all') {
-        let fresh = deck.filter((i) => !covered.has(i));
-        if (!fresh.length) { covered = new Set(); fresh = deck; }   // every card had: start a new cycle
-        deck = fresh.slice(0, sessionSize);
-        deck.forEach((i) => covered.add(i));
+        if (shuffled) {
+          // Mix of wrong, new and already known cards (see pickQuickCards).
+          deck = shuffleArray(pickQuickCards(sessionSize));
+        } else {
+          // Shuffle off: simply the next cards in file order.
+          let fresh = deck.filter((i) => !covered.has(i));
+          if (!fresh.length) { covered = new Set(); fresh = deck; }   // every card had: start a new cycle
+          deck = fresh.slice(0, sessionSize);
+        }
+        quick.n += 1;
+        deck.forEach((i) => { covered.add(i); quick.last[i] = quick.n; });
         saveCovered();
-        session = { num: Math.ceil(covered.size / sessionSize), of: Math.ceil(cards.length / sessionSize) };
+        saveQuick();
+        session = { num: quick.n, seen: covered.size, of: cards.length };
       } else {
         session = { review: true, of: base.length };
         deck = deck.slice(0, sessionSize);
@@ -3121,7 +3187,7 @@ kbd {
     const notes = [`${total} ${isExam ? 'question' : 'card'}${total === 1 ? '' : 's'}`, `Ø ${formatDuration(usedMs / total)} per ${isExam ? 'question' : 'card'}`];
     if (isExam) notes.push(`time limit ${formatDuration(lastExam.limitMs)}`);
     if (unrated) notes.push(isExam ? `${unrated} not answered (counted as wrong)` : `${unrated} not rated (counted as not correct)`);
-    if (!isExam && session && !session.review) notes.push(`quick session ${session.num} of ${session.of}`);
+    if (!isExam && session && !session.review) notes.push(`quick session ${session.num} · ${session.seen} of ${session.of} cards had in this cycle`);
     if (!isExam && answerStyle === 'mc') notes.push('multiple choice');
     if (!isExam && retryStats.size) {
       const fixed = [...retryStats.values()].filter((r) => r.fixed).length;
@@ -3146,10 +3212,7 @@ kbd {
     els.summaryReviewBtn.disabled = wrong.size === 0;
     els.summaryExamBtn.textContent = isExam ? '🎓 New exam' : '🎓 Exam mode';
     if (sessionSize > 0 && cards.length > sessionSize) {
-      const left = cards.length - covered.size;
-      els.summaryRestartBtn.textContent = left
-        ? `Next ${Math.min(sessionSize, left)} cards →`
-        : `Start over (${sessionSize} cards)`;
+      els.summaryRestartBtn.textContent = `Next ${sessionSize} cards →`;
     } else {
       els.summaryRestartBtn.textContent = 'Study all cards again';
     }
@@ -3221,8 +3284,8 @@ kbd {
       els.modeLabel.title = '';
       if (mode === 'all') {
         if (session) {
-          els.modeLabel.textContent = `⚡ Quick session ${session.num} / ${session.of}`;
-          els.modeLabel.title = `${roundCards.length} of ${cards.length} cards`;
+          els.modeLabel.textContent = `⚡ Quick session ${session.num}`;
+          els.modeLabel.title = `${roundCards.length} cards · ${session.seen} of ${session.of} had in this cycle`;
         }
       } else {
         els.modeLabel.textContent = session
