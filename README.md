@@ -9,6 +9,7 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)
 - Cards come in **random order** in every mode (turn **Shuffle** off for the original order)
 - **Rate yourself** ✓ Right / ✗ Wrong and **review only the wrong cards** (remembered per card set in the browser)
+- **Undo the last rating** – take back a mis-tap with *↶ Undo*, <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd>, even from the end-of-round page
 - **Wrong cards come back** 3–5 cards later in the same round, so you fix them while they’re fresh (not in exam mode)
 - **Multiple choice** – pick the right answer out of four; the wrong options are answers from other cards (same chapter first). Switch between flip cards and multiple choice any time
 - **Round summary** with percentage, time and the list of missed cards
@@ -74,6 +75,7 @@ Markdown and formula rendering load from a CDN; offline, cards fall back to plai
 | <kbd>1</kbd> | Mark wrong |
 | <kbd>2</kbd> | Mark right |
 | <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> | Pick an option (multiple choice) |
+| <kbd>U</kbd> / <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> | Undo the last rating or pick (press again to go further back) |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> | Start studying (in the JSON box) / add card (in the editor) |
 
 ## Project structure

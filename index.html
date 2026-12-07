@@ -502,6 +502,21 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .choice-feedback.is-right { color: var(--right); }
 .choice-feedback.is-wrong { color: var(--wrong); }
 
+/* ---------- Undo last rating ---------- */
+.undo-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  color: var(--muted);
+  font-size: .85rem;
+}
+.undo-row.is-off { visibility: hidden; }   /* reserves space so nothing jumps */
+.undo-text { font-variant-numeric: tabular-nums; }
+.undo-text .ok { color: var(--right); font-weight: 700; }
+.undo-text .no { color: var(--wrong); font-weight: 700; }
+
 /* ---------- Navigation ---------- */
 .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
@@ -1156,6 +1171,7 @@ kbd {
             <li><kbd>Space</kbd> flips a card, <kbd>←</kbd> <kbd>→</kbd> move between cards</li>
             <li><kbd>H</kbd> (or <strong>💡 Hint</strong>) shows the start of the answer on the front: first the first word, then the first line</li>
             <li><kbd>1</kbd> = wrong, <kbd>2</kbd> = right</li>
+            <li><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> (or <strong>↶ Undo</strong>) takes back your last rating or multiple-choice pick and goes back to that card, e.g. after a mis-tap. Press it again to go further back.</li>
             <li><kbd>F</kbd> turns focus mode on or off (only the card, full screen), <kbd>Esc</kbd> leaves it</li>
           </ul>
           <h3>Card order</h3>
@@ -1371,10 +1387,10 @@ kbd {
         </div>
 
         <p id="flip-hint" class="hint">
-          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · 1 = wrong · 2 = right · F = focus mode</span>
+          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · 1 = wrong · 2 = right · U = undo · F = focus mode</span>
         </p>
         <p id="mc-hint" class="hint" hidden>
-          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · F = focus mode</span>
+          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · U = undo · F = focus mode</span>
         </p>
 
         <!-- Multiple choice: the right answer + answers from other cards -->
@@ -1393,6 +1409,12 @@ kbd {
             <button type="button" id="right-btn" class="btn btn-right">✓ Right</button>
           </div>
         </div>
+
+        <div id="undo-row" class="undo-row is-off" aria-hidden="true">
+          <span id="undo-text" class="undo-text"></span>
+          <button type="button" id="undo-btn" class="btn btn-ghost btn-small" title="Take back the last rating (U or Ctrl+Z)" tabindex="-1">↶ Undo</button>
+        </div>
+        <p id="undo-status" class="visually-hidden" role="status" aria-live="polite"></p>
 
         <div class="nav">
           <button type="button" id="prev-btn" class="btn btn-secondary">← Previous</button>
@@ -1466,6 +1488,7 @@ kbd {
         </details>
 
         <div class="summary-actions">
+          <button type="button" id="summary-undo-btn" class="btn btn-ghost" title="Take back the rating of the last card and go back to it (U or Ctrl+Z)" hidden></button>
           <button type="button" id="summary-review-btn" class="btn btn-wrong"></button>
           <button type="button" id="summary-exam-btn" class="btn btn-secondary">🎓 Exam mode</button>
           <button type="button" id="summary-restart-btn" class="btn btn-secondary">Study all cards again</button>
@@ -1518,6 +1541,11 @@ kbd {
     badgeFront: $('badge-front'),
     badgeBack: $('badge-back'),
     rateRow: $('rate-row'),
+    undoRow: $('undo-row'),
+    undoText: $('undo-text'),
+    undoBtn: $('undo-btn'),
+    undoStatus: $('undo-status'),
+    summaryUndoBtn: $('summary-undo-btn'),
     wrongBtn: $('wrong-btn'),
     rightBtn: $('right-btn'),
     flipHint: $('flip-hint'),
@@ -1667,6 +1695,7 @@ kbd {
   let covered = new Set();   // card indices already had in earlier quick sessions of this cycle
   let session = null;        // current quick session: { num, seen, of } or { review, of } (null otherwise)
   let quick = { n: 0, last: {} }; // quick sessions started for this set + card index → session it last came up in
+  let undoStack = [];        // snapshots of the round taken before each rating, newest last (see Undo)
 
   // ---------- Formatting: Markdown + formulas ----------
   // marked (Markdown → HTML) and DOMPurify (removes anything unsafe) load from a CDN in the
@@ -2088,6 +2117,7 @@ kbd {
     const usedMs = Math.min(exam.limitMs, Date.now() - exam.startedAt);
     lastExam = { limitMs: exam.limitMs, usedMs, timedOut };
     stopExam();
+    undoStack = [];   // a handed-in exam is final
     if (els.lightbox.open) els.lightbox.close();
     els.shuffleBtn.disabled = false;
     showSummary();
@@ -3165,6 +3195,7 @@ kbd {
     retryStats = new Map();
     pos = 0;
     results = new Map();
+    undoStack = [];
     els.summary.hidden = true;
     els.examSetup.hidden = true;
     els.subbar.hidden = false;
@@ -3261,6 +3292,7 @@ kbd {
     els.progress.textContent = `${total} / ${total}`;
     els.progressFill.style.width = '100%';
     updateSubbar();
+    updateUndo();
     els.summaryTitle.focus();
   }
 
@@ -3372,6 +3404,7 @@ kbd {
     renderChoices();
     updateNav();
     updateSubbar();
+    updateUndo();
   }
 
   function updateNav() {
@@ -3413,6 +3446,7 @@ kbd {
 
   // Saves the answer for the card on screen (score, review list, retries). Used by rating and multiple choice.
   function record(isRight) {
+    pushUndo(isRight);
     const idx = deck[pos];
     const slot = retrySlots[pos];
     if (slot) {
@@ -3619,12 +3653,14 @@ kbd {
     if (!isMc() || els.studyMain.hidden) return;
     const slot = choiceSlots[pos];
     if (!slot || slot.picked !== null || k < 0 || k >= slot.options.length) return;
-    slot.picked = slot.options[k];
-    record(slot.picked === deck[pos]);
+    const choice = slot.options[k];
+    record(choice === deck[pos]);   // first, so Undo saves the state before the pick
+    slot.picked = choice;
     paintChoiceState();
     setBadge(deck[pos]);
     updateNav();          // a wrong answer may have added a retry further on
     updateSubbar();
+    updateUndo();
     setFlipped(true);     // show the full answer
     els.nextBtn.focus();
   }
@@ -3638,6 +3674,75 @@ kbd {
     } else {
       updateSubbar();
     }
+  }
+
+  // ---------- Undo last rating ----------
+  // Before every rating (✓/✗ or a multiple-choice pick) the round state is saved. Undo puts it
+  // back exactly: score, review list, waiting retries and the card's position, then returns to
+  // that card so it can be rated again. Several undos in a row go further back. The stack is
+  // cleared when a new round starts, Shuffle re-orders the round, or an exam is handed in.
+  const UNDO_LIMIT = 50;
+
+  function pushUndo(isRight) {
+    undoStack.push({
+      deck: deck.slice(),
+      pos,
+      retrySlots: retrySlots.map((s) => (s ? { ...s } : null)),
+      choiceSlots: choiceSlots.map((s) => (s ? { options: s.options.slice(), picked: s.picked } : null)),
+      results: new Map(results),
+      retryStats: new Map([...retryStats].map(([k, v]) => [k, { ...v }])),
+      wrong: new Set(wrong),
+      name: cards[deck[pos]].name,
+      isRight,
+    });
+    if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+  }
+
+  const canUndo = () => undoStack.length > 0 && !lastExamShown() && !els.studyView.hidden && els.examSetup.hidden;
+  const lastExamShown = () => !exam && mode === 'exam';   // exam handed in: results are final
+
+  function undo() {
+    if (!canUndo()) return;
+    const snap = undoStack.pop();
+    deck = snap.deck;
+    pos = snap.pos;
+    retrySlots = snap.retrySlots;
+    choiceSlots = snap.choiceSlots;
+    results = snap.results;
+    retryStats = snap.retryStats;
+    wrong = snap.wrong;
+    saveWrong();
+
+    if (els.studyMain.hidden) {
+      // Undo from the review page: back to the last card of the round.
+      els.summary.hidden = true;
+      els.studyMain.hidden = false;
+      timerResume();
+    }
+    render();
+    const mc = isMc();
+    if (!mc) setFlipped(true, true);   // the answer was already seen: rate it again straight away
+    els.undoStatus.textContent = `Rating for card ${snap.name} undone.`;
+    if (mc) focusFirstChoice(); else els.card.focus();
+  }
+
+  function updateUndo() {
+    const last = undoStack[undoStack.length - 1];
+    const show = Boolean(last) && canUndo();
+    els.undoRow.classList.toggle('is-off', !show || els.studyMain.hidden);
+    els.undoRow.setAttribute('aria-hidden', String(!show || els.studyMain.hidden));
+    els.undoBtn.tabIndex = show && !els.studyMain.hidden ? 0 : -1;
+    els.summaryUndoBtn.hidden = !show;
+    els.undoText.innerHTML = '';
+    if (!show) return;
+    const mark = document.createElement('span');
+    mark.className = last.isRight ? 'ok' : 'no';
+    mark.textContent = last.isRight ? '✓ Right' : '✗ Wrong';
+    els.undoText.append(`${last.name}: `, mark);
+    const label = `Undo rating ${last.isRight ? 'right' : 'wrong'} for card ${last.name}`;
+    els.undoBtn.setAttribute('aria-label', label);
+    els.summaryUndoBtn.textContent = `↶ Undo last rating (${last.name})`;
+    els.summaryUndoBtn.setAttribute('aria-label', label);
   }
 
   // ---------- Retry wrong cards within the round ----------
@@ -3697,6 +3802,7 @@ kbd {
     roundCards = deck.slice();
     retrySlots = deck.map(() => null);
     choiceSlots = deck.map(() => null);
+    undoStack = [];   // the old positions no longer exist
     render();
   }
 
@@ -3719,6 +3825,8 @@ kbd {
     showHint();
     if (els.hintBtn.disabled) els.card.focus(); // keep keyboard users on the card
   });
+  els.undoBtn.addEventListener('click', undo);
+  els.summaryUndoBtn.addEventListener('click', undo);
   els.wrongBtn.addEventListener('click', () => rate(false));
   els.rightBtn.addEventListener('click', () => rate(true));
   els.reviewBtn.addEventListener('click', () => {
@@ -3905,10 +4013,17 @@ kbd {
   // Keyboard shortcuts in study view
   document.addEventListener('keydown', (e) => {
     if (els.lightbox.open) return;         // Esc / buttons handle the enlarged picture
-    if (els.studyView.hidden || els.studyMain.hidden) return;
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (els.studyView.hidden) return;
     const tag = e.target.tagName;
     if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+
+    // U or Ctrl/⌘+Z: undo the last rating (also works on the review page after the last card)
+    const isUndoKey = (e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey;
+    const isU = (e.key === 'u' || e.key === 'U') && !e.ctrlKey && !e.metaKey && !e.altKey;
+    if ((isUndoKey || isU) && canUndo()) { e.preventDefault(); undo(); return; }
+
+    if (els.studyMain.hidden) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFocus(); return; }
     if ((e.key === 'h' || e.key === 'H') && canHint()) { e.preventDefault(); showHint(); return; }
