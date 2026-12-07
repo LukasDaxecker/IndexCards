@@ -163,6 +163,7 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
   font-variant-numeric: tabular-nums;
 }
 .mode-label.is-exam { background: var(--accent); color: var(--accent-ink); }
+.mode-label.is-session { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
 .mode-label.is-exam.is-low { background: var(--wrong); color: #fff; animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .6; } }
 .score { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: auto; }
@@ -755,6 +756,10 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .mode-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .mode-btn.is-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .mode-btn.is-primary:hover { filter: brightness(1.08); }
+.session-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 14px; }
+.session-label { font-weight: 600; }
+.session-row select { width: auto; min-width: 140px; }
+.session-hint { flex-basis: 100%; color: var(--muted); font-size: .9rem; }
 .mode-title { font-size: 1.2rem; font-weight: 700; }
 .mode-desc { font-size: .98rem; line-height: 1.45; opacity: .92; }
 
@@ -1054,6 +1059,18 @@ kbd {
             <span class="mode-desc">Random questions with a time limit. You get a grade at the end.</span>
           </button>
         </div>
+        <div class="session-row">
+          <label for="session-size" class="session-label">Cards per session</label>
+          <select id="session-size" aria-describedby="session-hint">
+            <option value="0">All cards</option>
+            <option value="10">10 cards</option>
+            <option value="15">15 cards</option>
+            <option value="20">20 cards</option>
+            <option value="30">30 cards</option>
+            <option value="50">50 cards</option>
+          </select>
+          <span id="session-hint" class="session-hint">Short sessions for quick study breaks. The next session continues with cards you haven’t had yet.</span>
+        </div>
       </section>
       </div>
 
@@ -1099,6 +1116,8 @@ kbd {
           <p>When you rate a card ✗ Wrong while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
           <h3>Multiple choice</h3>
           <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
+          <h3>Short sessions</h3>
+          <p>Under <strong>Cards per session</strong> choose e.g. <strong>15 cards</strong> for a quick break. Each session takes the next cards you haven’t had yet (in order, or random ones with <strong>Shuffle</strong> on); after the last one, <strong>Next 15 cards</strong> continues. Once every card has come up, it starts over. Reviewing wrong cards is limited to the same number; exam mode keeps its own question count.</p>
         </div>
       </details>
     </section>
@@ -1415,6 +1434,7 @@ kbd {
     sampleBtn: $('sample-btn'),
     backBtn: $('back-btn'),
     shuffleBtn: $('shuffle-btn'),
+    sessionSize: $('session-size'),
     prevBtn: $('prev-btn'),
     nextBtn: $('next-btn'),
     progress: $('progress'),
@@ -1575,6 +1595,9 @@ kbd {
   let choiceSlots = [];      // parallel to `deck`: null until shown, then { options: [card indices], picked: card index | null }
   let answerKeys = [];       // normalised answer per card, to keep duplicate answers out of the options
   let mcSize = 0;            // options per question (≤ 4, fewer if the set has fewer different answers)
+  let sessionSize = 0;       // cards per session (0 = all cards)
+  let covered = new Set();   // card indices already had in earlier short sessions of this cycle
+  let session = null;        // current short session: { num, of } (null when studying all cards or reviewing)
 
   // ---------- Formatting: Markdown + formulas ----------
   // marked (Markdown → HTML) and DOMPurify (removes anything unsafe) load from a CDN in the
@@ -2031,6 +2054,33 @@ kbd {
     }
   }
 
+  // ---------- Short sessions: size setting + which cards were already had (per card set) ----------
+  const SESSION_KEY = 'indexcards:session-size';
+  const coveredKey = () => storageKey.replace(':wrong:', ':covered:');
+
+  function loadSessionSize() {
+    let n = 0;
+    try { n = Math.floor(Number(localStorage.getItem(SESSION_KEY))) || 0; } catch { /* default: all cards */ }
+    if (![...els.sessionSize.options].some((o) => Number(o.value) === n)) n = 0;
+    sessionSize = n;
+    els.sessionSize.value = String(n);
+  }
+  function saveSessionSize() {
+    sessionSize = Math.max(0, Math.floor(Number(els.sessionSize.value)) || 0);
+    try { localStorage.setItem(SESSION_KEY, String(sessionSize)); } catch { /* not critical */ }
+  }
+  function loadCovered() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(coveredKey()) || '[]');
+      return new Set(saved.filter((i) => Number.isInteger(i) && i >= 0 && i < cards.length));
+    } catch {
+      return new Set();
+    }
+  }
+  function saveCovered() {
+    try { localStorage.setItem(coveredKey(), JSON.stringify([...covered])); } catch { /* lasts for this visit */ }
+  }
+
   // ---------- Anki import ----------
   // Reads Anki's "Notes in Plain Text (.txt)" export (and older plain tab-separated exports).
   // Header lines like "#separator:tab", "#html:true", "#tags column:4" describe the columns;
@@ -2353,6 +2403,7 @@ kbd {
       answerStyle = style;
       storageKey = 'indexcards:wrong:' + hashString(cards.map((c) => c.question + '\u0000' + c.answer).join('\u0001'));
       wrong = loadWrong();
+      covered = loadCovered();
       shuffled = false;
       els.shuffleBtn.setAttribute('aria-pressed', 'false');
 
@@ -2919,6 +2970,22 @@ kbd {
     if (newMode !== 'exam') stopExam();
     mode = newMode;
     deck = customDeck ? customDeck : (shuffled ? shuffleArray(base) : base);
+
+    // Short sessions: only the next `sessionSize` cards (exams keep their own question count).
+    session = null;
+    if (!customDeck && sessionSize > 0 && base.length > sessionSize) {
+      if (newMode === 'all') {
+        let fresh = deck.filter((i) => !covered.has(i));
+        if (!fresh.length) { covered = new Set(); fresh = deck; }   // every card had: start a new cycle
+        deck = fresh.slice(0, sessionSize);
+        deck.forEach((i) => covered.add(i));
+        saveCovered();
+        session = { num: Math.ceil(covered.size / sessionSize), of: Math.ceil(cards.length / sessionSize) };
+      } else {
+        session = { review: true, of: base.length };
+        deck = deck.slice(0, sessionSize);
+      }
+    }
     roundCards = deck.slice();
     retrySlots = deck.map(() => null);
     choiceSlots = deck.map(() => null);
@@ -2987,6 +3054,7 @@ kbd {
     const notes = [`${total} ${isExam ? 'question' : 'card'}${total === 1 ? '' : 's'}`, `Ø ${formatDuration(usedMs / total)} per ${isExam ? 'question' : 'card'}`];
     if (isExam) notes.push(`time limit ${formatDuration(lastExam.limitMs)}`);
     if (unrated) notes.push(isExam ? `${unrated} not answered (counted as wrong)` : `${unrated} not rated (counted as not correct)`);
+    if (!isExam && session && !session.review) notes.push(`session ${session.num} of ${session.of}`);
     if (!isExam && answerStyle === 'mc') notes.push('multiple choice');
     if (!isExam && retryStats.size) {
       const fixed = [...retryStats.values()].filter((r) => r.fixed).length;
@@ -3010,6 +3078,14 @@ kbd {
       : 'No wrong cards left';
     els.summaryReviewBtn.disabled = wrong.size === 0;
     els.summaryExamBtn.textContent = isExam ? '🎓 New exam' : '🎓 Exam mode';
+    if (sessionSize > 0 && cards.length > sessionSize) {
+      const left = cards.length - covered.size;
+      els.summaryRestartBtn.textContent = left
+        ? `Next ${Math.min(sessionSize, left)} cards →`
+        : `Start over (${sessionSize} cards)`;
+    } else {
+      els.summaryRestartBtn.textContent = 'Study all cards again';
+    }
 
     els.progress.textContent = `${total} / ${total}`;
     els.progressFill.style.width = '100%';
@@ -3069,13 +3145,23 @@ kbd {
     els.score.append(ok, '  ', no);
 
     // Mode badge
-    els.modeLabel.hidden = mode === 'all';
+    els.modeLabel.hidden = mode === 'all' && !session;
+    els.modeLabel.classList.toggle('is-session', mode === 'all' && Boolean(session));
     if (mode === 'exam') {
       updateExamLabel();
     } else {
       els.modeLabel.classList.remove('is-exam', 'is-low');
       els.modeLabel.title = '';
-      els.modeLabel.textContent = 'Reviewing wrong cards';
+      if (mode === 'all') {
+        if (session) {
+          els.modeLabel.textContent = `Session ${session.num} / ${session.of}`;
+          els.modeLabel.title = `${roundCards.length} of ${cards.length} cards`;
+        }
+      } else {
+        els.modeLabel.textContent = session
+          ? `Reviewing ${roundCards.length} of ${session.of} wrong cards`
+          : 'Reviewing wrong cards';
+      }
     }
 
     // Buttons
@@ -3088,7 +3174,7 @@ kbd {
       els.reviewBtn.textContent = 'Hand in exam';
       els.reviewBtn.disabled = false;
     } else if (mode === 'review') {
-      els.reviewBtn.textContent = 'All cards';
+      els.reviewBtn.textContent = sessionSize > 0 && cards.length > sessionSize ? 'Next session' : 'All cards';
       els.reviewBtn.disabled = false;
     } else {
       els.reviewBtn.textContent = `Review wrong (${wrong.size})`;
@@ -3361,6 +3447,8 @@ kbd {
   els.loadBtn.addEventListener('click', () => loadCards());
   els.setupMcBtn.addEventListener('click', () => loadCards('mc'));
   els.mcBtn.addEventListener('click', toggleAnswerStyle);
+  els.sessionSize.addEventListener('change', saveSessionSize);
+  loadSessionSize();
   els.choiceList.addEventListener('click', (e) => {
     const btn = e.target.closest('.choice');
     if (btn) pick(Number(btn.dataset.k));
