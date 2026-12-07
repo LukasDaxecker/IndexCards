@@ -1,0 +1,2635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Index Cards</title>
+  <style>
+/* ---------- Theme ---------- */
+:root {
+  --bg: #f4f1ea;
+  --surface: #fffdf8;
+  --back: #eef4f1;
+  --ink: #1f2328;
+  --muted: #585c63;
+  --line: #d9d3c6;
+  --accent: #2f5d50;
+  --accent-ink: #ffffff;
+  --right: #2e7d4f;
+  --wrong: #b42318;
+  --warn: #9a5800;
+  --on-color: #ffffff;
+  --error: #b42318;
+  --radius: 18px;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 10px 30px rgba(0, 0, 0, .08);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #16181b;
+    --surface: #1f2226;
+    --back: #1a2a25;
+    --ink: #e8e6e1;
+    --muted: #aab0b6;
+    --line: #3a3f46;
+    --accent: #7fb8a4;
+    --accent-ink: #0f1a16;
+    --right: #5fbf86;
+    --wrong: #f97066;
+    --warn: #f0b35a;
+    --on-color: #111111;
+    --error: #f97066;
+    --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+  }
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--bg); color: var(--ink); line-height: 1.5; }
+[hidden] { display: none !important; }
+code { font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+.app {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: clamp(16px, 4vw, 40px) 16px 40px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.view { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -.02em; }
+.subtitle { margin: 4px 0 0; color: var(--muted); }
+.label { margin-top: 12px; font-weight: 600; font-size: .9rem; }
+.hint { margin: 0; text-align: center; color: var(--muted); font-size: .92rem; }
+
+/* ---------- Setup ---------- */
+textarea,
+input[type="text"],
+input[type="number"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+textarea { resize: vertical; }
+textarea:focus-visible,
+input[type="text"]:focus-visible,
+input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+#json-input {
+  min-height: 280px;
+  padding: 14px;
+  border-radius: 12px;
+  font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.error { margin: 0; color: var(--error); font-size: .9rem; white-space: pre-wrap; }
+.notice { margin: 0; color: var(--muted); font-size: .85rem; text-align: center; }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  appearance: none;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s, border-color .15s, transform .1s, filter .15s, opacity .2s;
+}
+.btn:active { transform: scale(.97); }
+.btn:focus-visible,
+.file-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.btn:disabled { opacity: .4; cursor: default; transform: none; }
+
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-secondary { background: var(--surface); border-color: var(--line); }
+.btn-ghost:hover:not(:disabled), .btn-secondary:hover:not(:disabled) { background: var(--surface); border-color: var(--line); }
+.btn-ghost[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.btn-small { min-height: 36px; padding: 6px 12px; font-size: .88rem; }
+
+.btn-right { background: var(--right); color: #fff; }
+.btn-wrong { background: var(--wrong); color: #fff; }
+.btn-right:hover:not(:disabled), .btn-wrong:hover:not(:disabled) { filter: brightness(1.08); }
+@media (prefers-color-scheme: dark) {
+  .btn-right, .btn-wrong { color: #111; }
+}
+
+.file-btn { position: relative; overflow: hidden; }
+.file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* ---------- Study toolbar ---------- */
+.toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.progress { margin: 0; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.progress-bar { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
+#progress-fill { height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
+
+.subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-height: 36px;
+}
+.mode-label {
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--wrong);
+  color: #fff;
+  font-size: .78rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.mode-label.is-exam { background: var(--accent); color: var(--accent-ink); }
+.mode-label.is-exam.is-low { background: var(--wrong); color: #fff; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .6; } }
+.score { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; margin-right: auto; }
+.mode-label:not([hidden]) + .score { margin-left: 4px; }
+.score .ok { color: var(--right); }
+.score .no { color: var(--wrong); }
+
+.study-main { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+/* ---------- The card (3D flip) ---------- */
+.card-stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px 0; }
+
+.card {
+  width: 100%;
+  perspective: 1600px;               /* depth for the 3D rotation */
+  cursor: pointer;
+  border-radius: var(--radius);
+  -webkit-tap-highlight-color: transparent;
+}
+.card:focus { outline: none; }
+.card:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+.card-inner {
+  display: grid;                      /* both faces share one cell → height = taller face */
+  transform-style: preserve-3d;
+  transition: transform .6s cubic-bezier(.2, .7, .2, 1);
+}
+.card.is-flipped .card-inner { transform: rotateY(180deg); }
+.card.no-anim .card-inner { transition: none; }
+
+.card-face {
+  grid-area: 1 / 1;
+  min-height: clamp(240px, 42vh, 400px);
+  padding: clamp(22px, 5vw, 40px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.card-back { background: var(--back); transform: rotateY(180deg); }
+
+.card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.meta-right { display: inline-flex; align-items: center; gap: 8px; }
+
+.badge {
+  padding: 2px 8px;
+  border-radius: 99px;
+  border: 1px solid currentColor;
+  font-size: .7rem;
+  letter-spacing: .04em;
+}
+.badge.is-wrong { color: var(--wrong); }
+.badge.is-right { color: var(--right); }
+
+/* Body of a face: picture (optional) + text */
+.card-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card-text {
+  margin: auto 0;                     /* vertically centre short text */
+  white-space: pre-wrap;              /* keep line breaks from the JSON (plain-text fallback) */
+  overflow-wrap: anywhere;
+}
+.card-front .card-text { text-align: center; font-weight: 600; font-size: clamp(1.15rem, 2.8vw, 1.5rem); }
+.card-back .card-text { font-size: clamp(1rem, 2.2vw, 1.2rem); }
+
+/* ---------- Formatted text (Markdown + formulas) ---------- */
+.card-text.md { white-space: normal; }
+.card-text.md > :first-child { margin-top: 0; }
+.card-text.md > :last-child { margin-bottom: 0; }
+.card-text.md p { margin: 0 0 .6em; }
+.card-text.md ul,
+.card-text.md ol { margin: 0 0 .6em; padding-left: 1.4em; }
+.card-front .card-text.md ul,
+.card-front .card-text.md ol { display: inline-block; text-align: left; }
+.card-text.md li + li { margin-top: .2em; }
+.card-text.md h1, .card-text.md h2, .card-text.md h3,
+.card-text.md h4, .card-text.md h5, .card-text.md h6 { margin: 0 0 .4em; font-size: 1.1em; line-height: 1.3; }
+.card-text.md strong { font-weight: 800; }
+.card-front .card-text.md strong { color: var(--accent); }
+.card-text.md code {
+  padding: .1em .35em;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  overflow-wrap: anywhere;
+}
+.card-text.md pre {
+  margin: 0 0 .6em;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  text-align: left;
+  font-size: .85em;
+  font-weight: 400;
+}
+.card-text.md pre code { padding: 0; background: none; font-size: 1em; overflow-wrap: normal; }
+.card-text.md blockquote {
+  margin: 0 0 .6em;
+  padding-left: .8em;
+  border-left: 3px solid var(--line);
+  color: var(--muted);
+  text-align: left;
+}
+.card-text.md table { margin: 0 auto .6em; border-collapse: collapse; font-size: .9em; font-weight: 400; }
+.card-text.md th,
+.card-text.md td { padding: 4px 10px; border: 1px solid var(--line); text-align: left; }
+.card-text.md th { font-weight: 700; }
+.card-text.md a { color: var(--accent); text-underline-offset: 2px; }
+.card-text.md hr { margin: .6em 0; border: none; border-top: 1px solid var(--line); }
+.card-text.md img { max-width: 100%; height: auto; }
+.card-text .katex { font-size: 1.08em; }
+.card-text .katex-display { margin: .4em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.card-text code.tex { color: var(--muted); }
+
+/* ---------- Card pictures ---------- */
+.card-figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+.figure-btn {
+  display: block;
+  max-width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;                   /* diagrams with transparent backgrounds stay readable in dark mode */
+  cursor: zoom-in;
+  transition: box-shadow .15s;
+}
+.figure-btn:hover { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent); }
+.figure-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.figure-btn img {
+  display: block;
+  max-width: 100%;
+  max-height: min(36vh, 320px);       /* stacked layout: picture above the text */
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+  object-fit: contain;
+}
+.figure-error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--wrong);
+  border-radius: 10px;
+  color: var(--wrong);
+  font-size: .85rem;
+  overflow-wrap: anywhere;
+}
+.zoom-hint { margin: 6px 0 0; color: var(--muted); font-size: .75rem; }
+
+/* Wide screens: picture next to the text. Only a card WITH a picture grows wider
+   than the rest of the page; cards without one keep the normal width. */
+@media (min-width: 760px) {
+  .card.has-image {
+    flex: none;
+    width: min(1008px, calc(100vw - 48px));   /* centred, extends equally left and right */
+  }
+  .card-body.has-image {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    gap: clamp(20px, 3vw, 36px);
+  }
+  .card-body.has-image .figure-btn img { max-height: min(58vh, 520px); }
+  .card-body.has-image .card-text { margin: 0; text-align: left; }
+}
+
+/* ---------- Lightbox (enlarged picture) ---------- */
+.lightbox {
+  max-width: 96vw;
+  max-height: 96vh;
+  padding: 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+}
+.lightbox::backdrop { background: rgba(0, 0, 0, .82); }
+.lightbox img {
+  display: block;
+  max-width: 96vw;
+  max-height: 88vh;
+  padding: 10px;
+  border-radius: 10px;
+  background: #fff;
+  cursor: zoom-out;
+}
+.lightbox-close {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+}
+
+/* ---------- Right / Wrong ---------- */
+.rate-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  visibility: hidden;                 /* reserves space so nothing jumps */
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .25s, transform .25s, visibility 0s .25s;
+}
+.rate-row.is-visible {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition: opacity .25s .15s, transform .25s .15s, visibility 0s;
+}
+
+/* ---------- Navigation ---------- */
+.nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ---------- Review page (end of round) & exam setup panel ---------- */
+.summary {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  text-align: center;
+  padding: clamp(24px, 6vw, 48px);
+  margin: 8px 0 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.summary h2 { margin: 0; font-size: clamp(1.3rem, 3.5vw, 1.8rem); }
+.summary h2:focus { outline: none; }
+
+.result-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px; }
+
+/* Percentage ring: green = right, red = wrong, grey = not rated */
+.result-ring {
+  --right-end: 0%;
+  --wrong-end: 0%;
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(
+    var(--right) 0 var(--right-end),
+    var(--wrong) var(--right-end) var(--wrong-end),
+    var(--line) var(--wrong-end) 100%
+  );
+}
+.result-ring-inner {
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.result-pct { font-size: 2.2rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.result-pct.is-long { font-size: 1.8rem; }
+.result-pct-label {
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+/* Exam grade (1 = best … 5 = fail) */
+.grade {
+  --grade-color: var(--accent);
+  width: 156px;
+  height: 156px;
+  border: 6px solid var(--grade-color);
+  border-radius: 28px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.grade[data-grade="1"], .grade[data-grade="2"] { --grade-color: var(--right); }
+.grade[data-grade="4"] { --grade-color: var(--warn); }
+.grade[data-grade="5"] { --grade-color: var(--wrong); }
+.grade-num { font-size: 3.6rem; font-weight: 800; line-height: 1; color: var(--grade-color); }
+.grade-label { font-size: .85rem; font-weight: 600; }
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 460px;
+  margin: 0;
+}
+.stat {
+  padding: 12px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.stat dt {
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.stat dd { margin: 2px 0 0; font-size: clamp(1.15rem, 3.5vw, 1.45rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+.stat.ok dd { color: var(--right); }
+.stat.no dd { color: var(--wrong); }
+
+.summary-note { margin: 0; color: var(--muted); font-size: .88rem; }
+
+.missed { width: 100%; max-width: 460px; text-align: left; }
+.missed > summary { cursor: pointer; color: var(--muted); font-weight: 600; font-size: .9rem; }
+.missed ol { margin: 8px 0 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px; font-size: .92rem; }
+.missed-name { margin-right: 6px; color: var(--wrong); font-size: .78rem; font-weight: 700; }
+.missed-tag { margin-left: 6px; color: var(--muted); font-size: .8rem; font-style: italic; }
+
+.summary-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+/* Exam setup form */
+.exam-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  width: 100%;
+  max-width: 460px;
+  text-align: left;
+}
+.exam-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 600;
+}
+.exam-field input { background: var(--bg); color: var(--ink); font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.exam-field-hint { font-weight: 400; font-size: .85rem; }
+
+/* Grading table in the exam setup */
+.grade-table {
+  width: 100%;
+  max-width: 460px;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.grade-table caption {
+  caption-side: top;
+  padding: 0 0 8px;
+  text-align: left;
+  font-weight: 700;
+  font-size: 1rem;
+}
+.grade-table-sub { font-weight: 400; color: var(--muted); font-size: .9rem; }
+.grade-table th,
+.grade-table td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
+.grade-table thead th {
+  border-top: none;
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.grade-table tbody th { font-weight: 600; white-space: nowrap; }
+.grade-table td { font-size: 1rem; white-space: nowrap; }
+.grade-table td:last-child { font-weight: 700; text-align: right; white-space: nowrap; }
+.grade-table thead th:last-child { text-align: right; }
+.grade-chip {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  margin-right: 10px;
+  border-radius: 8px;
+  background: var(--g);
+  color: var(--on-color);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.grade-name { font-weight: 600; }
+[data-grade="1"], [data-grade="2"] { --g: var(--right); }
+[data-grade="3"] { --g: var(--accent); }
+[data-grade="4"] { --g: var(--warn); }
+[data-grade="5"] { --g: var(--wrong); }
+
+@media (max-width: 420px) {
+  .grade-table th, .grade-table td { padding: 8px; }
+  .grade-chip { margin-right: 6px; }
+  .grade-name { display: block; font-size: .85rem; }
+}
+
+/* ---------- Home page ---------- */
+.home { gap: 20px; }
+.home-header .subtitle { font-size: 1.1rem; max-width: 60ch; }
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Wide screens: both steps next to each other (the page gets wider only on the home view) */
+.steps { display: flex; flex-direction: column; gap: 20px; }
+@media (min-width: 900px) {
+  .app:has(> #setup-view:not([hidden])) { max-width: 1120px; }
+  .steps { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
+  .steps .mode-grid { grid-template-columns: 1fr; }
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(18px, 4vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+.step-title { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 1.3rem; }
+.step-num {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 24px 16px;
+  border: 2px dashed var(--muted);
+  border-radius: 14px;
+  background: var(--bg);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.dropzone:hover,
+.dropzone.is-dragover { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
+.dropzone:focus-within { outline: 3px solid var(--accent); outline-offset: 3px; border-color: var(--accent); }
+.dz-icon { font-size: 2rem; line-height: 1; }
+.dz-title { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
+.dz-sub { color: var(--muted); font-size: .95rem; }
+
+.or-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .95rem; }
+.or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+.field-label { font-weight: 700; font-size: 1rem; }
+.home #json-input { min-height: 180px; background: var(--bg); font-size: 15px; }
+#json-input[aria-invalid="true"] { border-color: var(--error); }
+
+.input-status { margin: 0; font-size: 1rem; font-weight: 600; min-height: 1.5em; }
+.input-status.is-ok { color: var(--right); }
+.input-status.is-bad { color: var(--error); }
+.input-status.is-empty { color: var(--muted); font-weight: 400; }
+
+.step-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.mode-btn {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 112px;
+  padding: 18px 20px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, transform .1s, filter .15s;
+}
+.mode-btn:hover { border-color: var(--accent); }
+.mode-btn:active { transform: scale(.98); }
+.mode-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.mode-btn.is-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.mode-btn.is-primary:hover { filter: brightness(1.08); }
+.mode-title { font-size: 1.2rem; font-weight: 700; }
+.mode-desc { font-size: .98rem; line-height: 1.45; opacity: .92; }
+
+.help {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.help > summary {
+  padding: 14px 18px;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  border-radius: 14px;
+}
+.help > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.help-body { padding: 0 18px 18px; font-size: 1rem; }
+.help-body h3 { margin: 16px 0 4px; font-size: 1rem; }
+.help-body h3:first-child { margin-top: 0; }
+.help-body p { margin: 0 0 8px; }
+.help-body ul { margin: 0; padding-left: 1.3em; }
+.help-body li { margin: 4px 0; }
+.help-body pre {
+  margin: 0 0 8px;
+  padding: 12px;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: .9rem;
+}
+.help-body table { border-collapse: collapse; margin: 0 0 8px; font-size: .92rem; }
+.help-body th, .help-body td { padding: 4px 10px; border: 1px solid var(--line); text-align: left; }
+kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--bg);
+  font: .85em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ---------- Editor ---------- */
+.editor-title { margin: 0; font-size: 1.15rem; }
+.editor-sub { margin: 0; font-size: .9rem; }
+.editor-notice { text-align: left; color: var(--accent); font-weight: 600; }
+
+.editor-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.edit-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04);
+}
+.edit-card.is-incomplete { border-color: var(--wrong); box-shadow: 0 0 0 1px var(--wrong); }
+
+.edit-card-head { display: flex; align-items: center; gap: 8px; }
+.edit-card-num {
+  color: var(--muted);
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.edit-name { flex: 1; min-width: 0; }
+.delete-btn { color: var(--wrong); }
+
+.edit-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 600;
+}
+.edit-card textarea,
+.edit-card input[type="text"] { background: var(--bg); color: var(--ink); font-size: 1rem; font-weight: 400; }
+.edit-card textarea { field-sizing: content; }   /* grows with the text in modern browsers */
+.edit-question { min-height: 3.2em; }
+.edit-answer { min-height: 4.6em; }
+
+/* Image slots in the editor */
+.img-slots { display: grid; gap: 10px; }
+@media (min-width: 640px) { .img-slots { grid-template-columns: 1fr 1fr; } }
+.img-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+.slot-label { color: var(--muted); font-size: .8rem; font-weight: 600; }
+.slot-opt { font-weight: 400; }
+.slot-preview { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.slot-thumb {
+  flex: none;
+  width: 64px;
+  height: 48px;
+  object-fit: contain;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+}
+.img-slot .slot-path { flex: 1; min-width: 0; font-size: .9rem; padding: 8px 10px; }
+.slot-embedded { flex: 1; font-size: .88rem; }
+.slot-error { margin: 0; color: var(--wrong); font-size: .8rem; }
+.slot-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.editor-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.add-card { flex: 1; border-style: dashed; }
+
+.editor-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.filename {
+  flex: 1;
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 600;
+}
+.filename input { font-weight: 400; color: var(--ink); font-size: 1rem; }
+
+/* ---------- Adaptations ---------- */
+@media (hover: none) { .kbd-hint { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .card-inner, #progress-fill, .rate-row, .rate-row.is-visible { transition: none; }
+  .mode-label.is-exam.is-low { animation: none; }
+}
+</style>
+</head>
+<body>
+  <main class="app">
+
+    <!-- ========== Setup view: paste or upload JSON ========== -->
+    <section id="setup-view" class="view home" aria-labelledby="setup-title">
+      <header class="home-header">
+        <h1 id="setup-title">Index Cards</h1>
+        <p class="subtitle">Learn with flip cards in two steps: add your questions, then choose how you want to learn.</p>
+      </header>
+
+      <div class="steps">
+      <!-- Step 1: get the cards -->
+      <section class="step" aria-labelledby="step1-title">
+        <h2 id="step1-title" class="step-title"><span class="step-num" aria-hidden="true">1</span>Add your cards</h2>
+
+        <label id="dropzone" class="dropzone">
+          <input type="file" id="file-input" class="visually-hidden" accept=".json,application/json" aria-describedby="dz-sub">
+          <span class="dz-icon" aria-hidden="true">📂</span>
+          <span class="dz-title">Open a .json file</span>
+          <span id="dz-sub" class="dz-sub">Click to choose a file, or drag it here</span>
+        </label>
+
+        <div class="or-divider" aria-hidden="true"><span>or paste the JSON</span></div>
+
+        <label for="json-input" class="field-label">Card data (JSON)</label>
+        <textarea
+          id="json-input"
+          spellcheck="false"
+          aria-describedby="input-status error"
+          placeholder='{ "Questions": [ { "name": "1.1", "question": "What is a system?", "answer": "Ein System ist …" } ] }'
+        ></textarea>
+
+        <p id="input-status" class="input-status" role="status" aria-live="polite"></p>
+        <p id="error" class="error" role="alert" hidden></p>
+
+        <div class="step-actions">
+          <button type="button" id="sample-btn" class="btn btn-secondary">Try the sample set</button>
+          <button type="button" id="editor-btn" class="btn btn-secondary">✎ Create or edit cards</button>
+        </div>
+      </section>
+
+      <!-- Step 2: choose the mode -->
+      <section class="step" aria-labelledby="step2-title">
+        <h2 id="step2-title" class="step-title"><span class="step-num" aria-hidden="true">2</span>Choose how to learn</h2>
+        <div class="mode-grid">
+          <button type="button" id="load-btn" class="mode-btn is-primary">
+            <span class="mode-title">Study cards <span aria-hidden="true">→</span></span>
+            <span class="mode-desc">Go through all cards, flip them, rate yourself and repeat the ones you got wrong.</span>
+          </button>
+          <button type="button" id="setup-exam-btn" class="mode-btn">
+            <span class="mode-title"><span aria-hidden="true">🎓</span> Exam mode</span>
+            <span class="mode-desc">Random questions with a time limit. You get a grade at the end.</span>
+          </button>
+        </div>
+      </section>
+      </div>
+
+      <details class="help">
+        <summary>Help: file format, formatting, pictures and keyboard shortcuts</summary>
+        <div class="help-body">
+          <h3>File format</h3>
+          <p>Each card needs a <code>question</code> and an <code>answer</code>. The <code>name</code> (for example a chapter number) is optional.</p>
+          <pre><code>{ "Questions": [
+  { "name": "1.1",
+    "question": "What is a system?",
+    "answer": "Ein System ist …" }
+] }</code></pre>
+          <h3>Formatting (Markdown)</h3>
+          <p>Questions and answers can use simple Markdown. In a JSON file, write a line break as <code>\n</code>.</p>
+          <table>
+            <thead><tr><th>You write</th><th>You get</th></tr></thead>
+            <tbody>
+              <tr><td><code>**bold**</code> · <code>*italic*</code></td><td><strong>bold</strong> · <em>italic</em></td></tr>
+              <tr><td><code>- item</code> or <code>1. item</code> (one per line)</td><td>bullet or numbered list</td></tr>
+              <tr><td><code>`code`</code> · <code>```</code> block <code>```</code></td><td>code in a monospace font</td></tr>
+              <tr><td><code>$a^2 + b^2 = c^2$</code></td><td>formula in the text</td></tr>
+              <tr><td><code>$$\frac{a}{b}$$</code></td><td>formula on its own line</td></tr>
+            </tbody>
+          </table>
+          <p>Formulas use LaTeX. In a JSON file, backslashes must be doubled: <code>"$\\frac{a}{b}$"</code>. Write <code>\$</code> for a plain dollar sign. Formatting and formulas load from the internet; without a connection the cards show plain text.</p>
+          <h3>Pictures (optional)</h3>
+          <p>Add <code>"image"</code> to show a picture with the question and the answer, and <code>"answerImage"</code> for a different picture on the back. Use a path like <code>images/uml.png</code>, a web address, or an embedded <code>data:image/…</code> picture.</p>
+          <h3>Keyboard</h3>
+          <ul>
+            <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the text box starts studying</li>
+            <li><kbd>Space</kbd> flips a card, <kbd>←</kbd> <kbd>→</kbd> move between cards</li>
+            <li><kbd>1</kbd> = wrong, <kbd>2</kbd> = right</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <!-- ========== Editor view: create & edit cards ========== -->
+    <section id="editor-view" class="view" aria-labelledby="editor-title" hidden>
+      <div class="toolbar">
+        <button type="button" id="editor-back-btn" class="btn btn-ghost">← Back</button>
+        <h2 id="editor-title" class="editor-title">Card editor</h2>
+        <span id="editor-count" class="progress"></span>
+      </div>
+      <p class="subtitle editor-sub">Your changes are kept as a draft in this browser while you work.</p>
+      <p class="subtitle editor-sub">Formatting: <code>**bold**</code>, <code>*italic*</code>, lists with <code>- </code>, <code>`code`</code> and formulas like <code>$a^2+b^2=c^2$</code>.</p>
+      <p id="editor-notice" class="notice editor-notice" role="status" hidden></p>
+
+      <ol id="editor-list" class="editor-list"></ol>
+
+      <div class="editor-row">
+        <button type="button" id="add-card-btn" class="btn btn-secondary add-card">+ Add card</button>
+        <button type="button" id="clear-cards-btn" class="btn btn-ghost">Start empty set</button>
+      </div>
+      <p class="hint kbd-hint">Tip: Ctrl/⌘ + Enter in a card adds a new card.</p>
+
+      <p id="editor-error" class="error" role="alert" hidden></p>
+
+      <div class="editor-footer">
+        <label class="filename">
+          File name
+          <input id="filename-input" type="text" value="index-cards.json" spellcheck="false" autocomplete="off">
+        </label>
+        <div class="actions">
+          <button type="button" id="download-btn" class="btn btn-secondary">⬇ Download .json</button>
+          <button type="button" id="editor-study-btn" class="btn btn-primary">Study these cards</button>
+        </div>
+      </div>
+    </section>
+
+    <template id="card-row-template">
+      <li class="edit-card">
+        <div class="edit-card-head">
+          <span class="edit-card-num"></span>
+          <input class="edit-name" data-field="name" type="text" placeholder="Name, e.g. 1.1 (optional)" aria-label="Card name" autocomplete="off">
+          <button type="button" class="btn btn-ghost btn-small delete-btn">Delete</button>
+        </div>
+        <label class="edit-label">
+          Question
+          <textarea class="edit-question" data-field="question" rows="2"></textarea>
+        </label>
+        <label class="edit-label">
+          Answer
+          <textarea class="edit-answer" data-field="answer" rows="3"></textarea>
+        </label>
+        <div class="img-slots">
+          <div class="img-slot" data-slot="image">
+            <span class="slot-label">Picture <span class="slot-opt">(optional · shown with question and answer)</span></span>
+            <div class="slot-preview">
+              <img class="slot-thumb" alt="" hidden>
+              <input class="slot-path" type="text" data-field="image" placeholder="Path or URL, e.g. images/uml.png" aria-label="Picture path or URL" autocomplete="off" spellcheck="false">
+              <span class="slot-embedded" hidden></span>
+            </div>
+            <p class="slot-error" hidden></p>
+            <div class="slot-actions">
+              <label class="btn btn-ghost btn-small file-btn">📎 Embed image file<input type="file" class="slot-file" accept="image/*"></label>
+              <button type="button" class="btn btn-ghost btn-small slot-remove" hidden>Remove</button>
+            </div>
+          </div>
+          <div class="img-slot" data-slot="answerImage">
+            <span class="slot-label">Answer picture <span class="slot-opt">(optional · replaces it on the back)</span></span>
+            <div class="slot-preview">
+              <img class="slot-thumb" alt="" hidden>
+              <input class="slot-path" type="text" data-field="answerImage" placeholder="Path or URL" aria-label="Answer picture path or URL" autocomplete="off" spellcheck="false">
+              <span class="slot-embedded" hidden></span>
+            </div>
+            <p class="slot-error" hidden></p>
+            <div class="slot-actions">
+              <label class="btn btn-ghost btn-small file-btn">📎 Embed image file<input type="file" class="slot-file" accept="image/*"></label>
+              <button type="button" class="btn btn-ghost btn-small slot-remove" hidden>Remove</button>
+            </div>
+          </div>
+        </div>
+      </li>
+    </template>
+
+    <!-- ========== Study view: flashcards ========== -->
+    <section id="study-view" class="view" aria-label="Study cards" hidden>
+      <div class="toolbar">
+        <button type="button" id="back-btn" class="btn btn-ghost">← New set</button>
+        <p id="progress" class="progress" aria-live="polite"></p>
+        <button type="button" id="shuffle-btn" class="btn btn-ghost" aria-pressed="false">Shuffle</button>
+      </div>
+      <div class="progress-bar" aria-hidden="true"><div id="progress-fill"></div></div>
+
+      <div id="subbar" class="subbar">
+        <span id="mode-label" class="mode-label" hidden></span>
+        <span id="score" class="score"></span>
+        <button type="button" id="exam-btn" class="btn btn-ghost btn-small">🎓 Exam</button>
+        <button type="button" id="review-btn" class="btn btn-ghost btn-small"></button>
+      </div>
+
+      <p id="notice" class="notice" hidden></p>
+
+      <!-- Card + controls -->
+      <div id="study-main" class="study-main">
+        <div class="card-stage">
+          <div id="card" class="card" role="button" tabindex="0" aria-describedby="flip-hint">
+            <div class="card-inner">
+              <div class="card-face card-front" id="card-front">
+                <div class="card-meta">
+                  <span>Question</span>
+                  <span class="meta-right"><span class="badge" id="badge-front" hidden></span><span id="name-front"></span></span>
+                </div>
+                <div class="card-body" id="body-front">
+                  <figure class="card-figure" id="fig-front" hidden>
+                    <button type="button" class="figure-btn" id="figbtn-front" aria-label="Enlarge picture"><img id="img-front" alt=""></button>
+                    <p class="figure-error" id="figerr-front" hidden></p>
+                    <p class="zoom-hint">Tap picture to enlarge</p>
+                  </figure>
+                  <div class="card-text" id="card-question"></div>
+                </div>
+              </div>
+              <div class="card-face card-back" id="card-back" aria-hidden="true">
+                <div class="card-meta">
+                  <span>Answer</span>
+                  <span class="meta-right"><span class="badge" id="badge-back" hidden></span><span id="name-back"></span></span>
+                </div>
+                <div class="card-body" id="body-back">
+                  <figure class="card-figure" id="fig-back" hidden>
+                    <button type="button" class="figure-btn" id="figbtn-back" aria-label="Enlarge picture" tabindex="-1"><img id="img-back" alt=""></button>
+                    <p class="figure-error" id="figerr-back" hidden></p>
+                    <p class="zoom-hint">Tap picture to enlarge</p>
+                  </figure>
+                  <div class="card-text" id="card-answer"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <p id="flip-hint" class="hint">
+          Tap the card to flip<span class="kbd-hint"> · Space to flip · ← → to navigate · 1 = wrong · 2 = right</span>
+        </p>
+
+        <div id="rate-row" class="rate-row" role="group" aria-label="Did you know the answer?">
+          <button type="button" id="wrong-btn" class="btn btn-wrong">✗ Wrong</button>
+          <button type="button" id="right-btn" class="btn btn-right">✓ Right</button>
+        </div>
+
+        <div class="nav">
+          <button type="button" id="prev-btn" class="btn btn-secondary">← Previous</button>
+          <button type="button" id="next-btn" class="btn btn-primary">Next →</button>
+        </div>
+      </div>
+
+      <!-- Exam setup: number of questions + time limit -->
+      <form id="exam-setup" class="summary" aria-labelledby="exam-title" novalidate hidden>
+        <h2 id="exam-title" tabindex="-1">🎓 Exam mode</h2>
+        <p id="exam-pool" class="summary-note"></p>
+
+        <div class="exam-fields">
+          <label class="exam-field">
+            Number of questions
+            <input type="number" id="exam-count" min="1" step="1" inputmode="numeric" required>
+            <span id="exam-count-hint" class="exam-field-hint"></span>
+          </label>
+          <label class="exam-field">
+            Time limit (minutes)
+            <input type="number" id="exam-minutes" min="0.5" max="600" step="any" inputmode="decimal" required>
+            <span id="exam-time-hint" class="exam-field-hint"></span>
+          </label>
+        </div>
+
+        <table class="grade-table">
+          <caption>Grading <span id="grade-table-sub" class="grade-table-sub"></span></caption>
+          <thead>
+            <tr><th scope="col">Grade</th><th scope="col">Score</th><th scope="col" id="grade-need-head">You need</th></tr>
+          </thead>
+          <tbody id="grade-table-body"></tbody>
+        </table>
+        <p id="exam-error" class="error" role="alert" hidden></p>
+
+        <div class="summary-actions">
+          <button type="button" id="exam-cancel-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Start exam</button>
+        </div>
+      </form>
+
+      <!-- End-of-round review page -->
+      <div id="summary" class="summary" hidden>
+        <h2 id="summary-title" tabindex="-1"></h2>
+
+        <div class="result-row">
+          <div id="result-ring" class="result-ring" role="img">
+            <div class="result-ring-inner" aria-hidden="true">
+              <span id="result-pct" class="result-pct">0%</span>
+              <span class="result-pct-label">correct</span>
+            </div>
+          </div>
+
+          <div id="grade" class="grade" role="img" hidden>
+            <span class="result-pct-label" aria-hidden="true">Grade</span>
+            <span id="grade-num" class="grade-num" aria-hidden="true"></span>
+            <span id="grade-label" class="grade-label" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <dl class="stat-grid">
+          <div class="stat"><dt>Time</dt><dd id="stat-time">0 s</dd></div>
+          <div class="stat ok"><dt>Right</dt><dd id="stat-right">0</dd></div>
+          <div class="stat no"><dt>Wrong</dt><dd id="stat-wrong">0</dd></div>
+        </dl>
+
+        <p id="summary-note" class="summary-note"></p>
+
+        <details id="missed" class="missed" hidden>
+          <summary id="missed-title"></summary>
+          <ol id="missed-list"></ol>
+        </details>
+
+        <div class="summary-actions">
+          <button type="button" id="summary-review-btn" class="btn btn-wrong"></button>
+          <button type="button" id="summary-exam-btn" class="btn btn-secondary">🎓 Exam mode</button>
+          <button type="button" id="summary-restart-btn" class="btn btn-secondary">Study all cards again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Enlarged picture -->
+    <dialog id="lightbox" class="lightbox" aria-label="Enlarged picture">
+      <img id="lightbox-img" alt="">
+      <button type="button" id="lightbox-close" class="btn btn-secondary lightbox-close">✕ Close</button>
+    </dialog>
+
+  </main>
+  <script>
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const els = {
+    setupView: $('setup-view'),
+    studyView: $('study-view'),
+    input: $('json-input'),
+    fileInput: $('file-input'),
+    error: $('error'),
+    loadBtn: $('load-btn'),
+    sampleBtn: $('sample-btn'),
+    backBtn: $('back-btn'),
+    shuffleBtn: $('shuffle-btn'),
+    prevBtn: $('prev-btn'),
+    nextBtn: $('next-btn'),
+    progress: $('progress'),
+    progressFill: $('progress-fill'),
+    subbar: $('subbar'),
+    modeLabel: $('mode-label'),
+    score: $('score'),
+    reviewBtn: $('review-btn'),
+    notice: $('notice'),
+    studyMain: $('study-main'),
+    card: $('card'),
+    front: $('card-front'),
+    back: $('card-back'),
+    question: $('card-question'),
+    answer: $('card-answer'),
+    nameFront: $('name-front'),
+    nameBack: $('name-back'),
+    badgeFront: $('badge-front'),
+    badgeBack: $('badge-back'),
+    rateRow: $('rate-row'),
+    wrongBtn: $('wrong-btn'),
+    rightBtn: $('right-btn'),
+    // review page
+    summary: $('summary'),
+    summaryTitle: $('summary-title'),
+    resultRing: $('result-ring'),
+    resultPct: $('result-pct'),
+    grade: $('grade'),
+    gradeNum: $('grade-num'),
+    gradeLabel: $('grade-label'),
+    statTime: $('stat-time'),
+    statRight: $('stat-right'),
+    statWrong: $('stat-wrong'),
+    summaryNote: $('summary-note'),
+    missed: $('missed'),
+    missedTitle: $('missed-title'),
+    missedList: $('missed-list'),
+    summaryReviewBtn: $('summary-review-btn'),
+    summaryExamBtn: $('summary-exam-btn'),
+    summaryRestartBtn: $('summary-restart-btn'),
+    // exam
+    setupExamBtn: $('setup-exam-btn'),
+    examBtn: $('exam-btn'),
+    examSetup: $('exam-setup'),
+    examTitle: $('exam-title'),
+    examPool: $('exam-pool'),
+    examCount: $('exam-count'),
+    examCountHint: $('exam-count-hint'),
+    examMinutes: $('exam-minutes'),
+    examTimeHint: $('exam-time-hint'),
+    examError: $('exam-error'),
+    gradeTableBody: $('grade-table-body'),
+    gradeTableSub: $('grade-table-sub'),
+    gradeNeedHead: $('grade-need-head'),
+    inputStatus: $('input-status'),
+    dropzone: $('dropzone'),
+    examCancelBtn: $('exam-cancel-btn'),
+    // pictures
+    lightbox: $('lightbox'),
+    lightboxImg: $('lightbox-img'),
+    lightboxClose: $('lightbox-close'),
+    // editor
+    editorView: $('editor-view'),
+    editorBtn: $('editor-btn'),
+    editorBackBtn: $('editor-back-btn'),
+    editorCount: $('editor-count'),
+    editorNotice: $('editor-notice'),
+    editorList: $('editor-list'),
+    editorError: $('editor-error'),
+    addCardBtn: $('add-card-btn'),
+    clearCardsBtn: $('clear-cards-btn'),
+    filenameInput: $('filename-input'),
+    downloadBtn: $('download-btn'),
+    editorStudyBtn: $('editor-study-btn'),
+    rowTemplate: $('card-row-template'),
+  };
+
+  // Picture elements on each card face
+  const figs = {
+    front: { body: $('body-front'), fig: $('fig-front'), btn: $('figbtn-front'), img: $('img-front'), err: $('figerr-front') },
+    back:  { body: $('body-back'),  fig: $('fig-back'),  btn: $('figbtn-back'),  img: $('img-back'),  err: $('figerr-back') },
+  };
+
+  // A small UML class diagram, embedded as an SVG data URI, for the sample set.
+  const SAMPLE_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="440" height="160" viewBox="0 0 440 160" font-family="Arial, sans-serif" font-size="13" fill="#1f2328">
+  <rect x="10" y="40" width="130" height="80" fill="#fff" stroke="#1f2328" stroke-width="2"/>
+  <line x1="10" y1="68" x2="140" y2="68" stroke="#1f2328" stroke-width="2"/>
+  <text x="75" y="60" text-anchor="middle" font-weight="bold">Car</text>
+  <text x="20" y="90">- model: String</text>
+  <rect x="300" y="40" width="130" height="80" fill="#fff" stroke="#1f2328" stroke-width="2"/>
+  <line x1="300" y1="68" x2="430" y2="68" stroke="#1f2328" stroke-width="2"/>
+  <text x="365" y="60" text-anchor="middle" font-weight="bold">Engine</text>
+  <text x="310" y="90">- power: int</text>
+  <polygon points="140,80 158,71 176,80 158,89" fill="#1f2328"/>
+  <line x1="176" y1="80" x2="300" y2="80" stroke="#1f2328" stroke-width="2"/>
+  <text x="184" y="72">1</text>
+  <text x="288" y="72" text-anchor="end">1</text>
+</svg>`;
+
+  const SAMPLE = {
+    Questions: [
+      { name: '1.1', question: 'What is a system?', answer: 'Ein System ist eine Menge **interagierender Elemente**, die gemeinsam einen *Zweck* erfüllen.' },
+      { name: '1.2', question: 'What is a system boundary?', answer: 'Die Grenze, die festlegt, was zum System gehört und was zu seiner **Umgebung**.' },
+      { name: '1.3', question: 'Name two diagram types in **UML**.', answer: 'Zum Beispiel:\n- **Klassendiagramm** (Struktur)\n- **Sequenzdiagramm** (Verhalten)' },
+      {
+        name: '2.1',
+        question: 'How is the availability $A$ of a system calculated?',
+        answer: '$$A = \\frac{MTBF}{MTBF + MTTR}$$\n*MTBF* = mittlere Zeit zwischen Ausfällen, *MTTR* = mittlere Reparaturzeit.',
+      },
+      {
+        name: '4.1',
+        question: 'Which relationship between `Car` and `Engine` does this class diagram show?',
+        answer: 'Eine **Komposition** (gefüllte Raute): Der Motor ist fester Bestandteil des Autos und existiert nicht ohne es.',
+        image: 'data:image/svg+xml,' + encodeURIComponent(SAMPLE_SVG),
+      },
+    ],
+  };
+
+  // ---------- State ----------
+  let cards = [];            // all parsed cards, original order
+  let deck = [];             // indices into `cards` for the current round
+  let pos = 0;               // position within `deck`
+  let flipped = false;
+  let shuffled = false;
+  let mode = 'all';          // 'all' | 'review' | 'exam'
+  let results = new Map();   // card index → 'right' | 'wrong' (this round)
+  let wrong = new Set();     // card indices currently marked wrong (saved in the browser)
+  let storageKey = null;
+
+  // ---------- Formatting: Markdown + formulas ----------
+  // marked (Markdown → HTML) and DOMPurify (removes anything unsafe) load from a CDN in the
+  // background. KaTeX (formulas) only loads once a card actually contains a formula.
+  // Until they are ready, or when offline, cards show the plain text exactly as before.
+  const CDN = 'https://cdn.jsdelivr.net/npm/';
+  const LIBS = {
+    marked: CDN + 'marked@12.0.2/marked.min.js',
+    purify: CDN + 'dompurify@3.1.6/dist/purify.min.js',
+    katexJs: CDN + 'katex@0.16.11/dist/katex.min.js',
+    katexCss: CDN + 'katex@0.16.11/dist/katex.min.css',
+  };
+  let mdReady = false;
+  let katexState = 'idle';   // 'idle' | 'loading' | 'ready' | 'failed'
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.crossOrigin = 'anonymous';
+      s.onload = resolve;
+      s.onerror = reject;
+      document.head.append(s);
+    });
+  }
+
+  function loadCss(href) {
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = href;
+    l.crossOrigin = 'anonymous';
+    document.head.append(l);
+  }
+
+  // Matches, in this order: things to keep as they are (escaped \$, code blocks, inline code),
+  // then $$display$$, \[display\], \(inline\), $inline$.
+  // Inline $…$ must not start or end with a space and not be followed by a digit, so "$5 and $10" stays text.
+  const MATH_RE = /(\\\$|```[\s\S]*?```|`[^`\n]*`)|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?=\S)((?:[^$\n\\]|\\.)*?\S)\$(?!\d)/g;
+
+  function hasMath(text) {
+    MATH_RE.lastIndex = 0;
+    let m;
+    while ((m = MATH_RE.exec(text))) if (!m[1]) return true;
+    return false;
+  }
+
+  const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  function renderMath(tex, display, asText) {
+    if (!asText && katexState === 'ready') {
+      try {
+        return window.katex.renderToString(tex, { displayMode: display, throwOnError: false, output: 'htmlAndMathml' });
+      } catch { /* fall through to the raw formula */ }
+    }
+    const raw = display ? `$$${tex}$$` : `$${tex}$`;
+    return asText ? escapeHtml(raw) : `<code class="tex">${escapeHtml(raw)}</code>`;
+  }
+
+  // Markdown text → safe HTML. Formulas are taken out first (so Markdown doesn't touch
+  // their _ and *), the rest is converted and sanitised, then the formulas are put back.
+  function toHtml(text, { mathAsText = false } = {}) {
+    const math = [];
+    const src = text.replace(MATH_RE, (all, keep, d1, d2, i1, i2) => {
+      if (keep) return keep;
+      math.push({ tex: (d1 ?? d2 ?? i1 ?? i2).trim(), display: d1 !== undefined || d2 !== undefined });
+      return `KXMATH${math.length - 1}XK`;
+    });
+    const html = window.DOMPurify.sanitize(window.marked.parse(src, { gfm: true, breaks: true }));
+    return html.replace(/KXMATH(\d+)XK/g, (_, n) => renderMath(math[n].tex, math[n].display, mathAsText));
+  }
+
+  function ensureKatex() {
+    if (katexState !== 'idle') return;
+    katexState = 'loading';
+    loadCss(LIBS.katexCss);
+    loadScript(LIBS.katexJs)
+      .then(() => { katexState = window.katex ? 'ready' : 'failed'; repaint(); })
+      .catch(() => { katexState = 'failed'; });
+  }
+
+  // Puts a question/answer into an element: formatted if possible, plain text otherwise.
+  function setText(el, text) {
+    if (mdReady) {
+      try {
+        el.innerHTML = toHtml(text);
+        el.classList.add('md');
+        if (hasMath(text)) ensureKatex();
+        return;
+      } catch { /* fall back to plain text */ }
+    }
+    el.classList.remove('md');
+    el.textContent = text;
+  }
+
+  // One-line plain version (for the list of missed cards)
+  function plainText(text) {
+    if (!mdReady) return text;
+    try {
+      const div = document.createElement('div');
+      div.innerHTML = toHtml(text, { mathAsText: true });
+      return div.textContent.replace(/\s+/g, ' ').trim();
+    } catch {
+      return text;
+    }
+  }
+
+  // Links on the hidden side of the card must not be reachable with Tab.
+  function syncLinkTabs() {
+    els.question.querySelectorAll('a').forEach((a) => { a.tabIndex = flipped ? -1 : 0; });
+    els.answer.querySelectorAll('a').forEach((a) => { a.tabIndex = flipped ? 0 : -1; });
+  }
+
+  function paintCardText() {
+    const card = cards[deck[pos]];
+    if (!card) return;
+    setText(els.question, card.question);
+    setText(els.answer, card.answer);
+    syncLinkTabs();
+  }
+
+  // Called when a library has finished loading: redraw what's on screen (without flipping back).
+  function repaint() {
+    if (!els.studyView.hidden && !els.studyMain.hidden && deck.length) paintCardText();
+  }
+
+  Promise.all([loadScript(LIBS.marked), loadScript(LIBS.purify)])
+    .then(() => {
+      if (!window.marked || !window.DOMPurify) return;
+      // Links in cards open in a new tab, so the study session stays open.
+      window.DOMPurify.addHook('afterSanitizeAttributes', (node) => {
+        if (node.tagName === 'A' && node.hasAttribute('href')) {
+          node.setAttribute('target', '_blank');
+          node.setAttribute('rel', 'noopener noreferrer');
+        }
+      });
+      mdReady = true;
+      repaint();
+    })
+    .catch(() => { /* offline: cards stay plain text */ });
+
+  // ---------- Round timer ----------
+  // Counts only time while a round is on screen; pauses when the tab is hidden.
+  let elapsedMs = 0;
+  let runningSince = null;   // performance.now() when the timer last (re)started, or null if paused
+
+  const roundOnScreen = () => !els.studyView.hidden && !els.studyMain.hidden;
+
+  function timerReset() {
+    elapsedMs = 0;
+    runningSince = document.hidden ? null : performance.now();
+  }
+  function timerPause() {
+    if (runningSince === null) return;
+    elapsedMs += performance.now() - runningSince;
+    runningSince = null;
+  }
+  function timerResume() {
+    if (runningSince === null && roundOnScreen() && !document.hidden) runningSince = performance.now();
+  }
+
+  function formatDuration(ms) {
+    const total = Math.round(ms / 1000);
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    if (h) return `${h}:${pad(m)}:${pad(s)} h`;
+    if (m) return `${m}:${pad(s)} min`;
+    return `${s} s`;
+  }
+
+  // Countdown display: 9:05 or 1:02:03
+  function formatClock(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    const pad = (n) => String(n).padStart(2, '0');
+    return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+  }
+
+  // ---------- Exam mode ----------
+  // The exam countdown uses the wall clock, so it keeps running when the tab is in the background.
+  const EXAM_KEY = 'indexcards:exam';
+  const GRADE_LABELS = { 1: 'Sehr gut', 2: 'Gut', 3: 'Befriedigend', 4: 'Genügend', 5: 'Nicht genügend' };
+  let exam = null;           // running exam: { limitMs, startedAt, endsAt, interval }
+  let lastExam = null;       // finished exam, for the review page: { limitMs, usedMs, timedOut }
+  let examSetupFrom = null;  // 'main' | 'summary' (where Cancel returns to)
+
+  // ≤60 % → 5, ≤70 % → 4, ≤80 % → 3, ≤90 % → 2, above → 1 (uses the exact percentage)
+  function gradeFor(pct) {
+    if (pct <= 60) return 5;
+    if (pct <= 70) return 4;
+    if (pct <= 80) return 3;
+    if (pct <= 90) return 2;
+    return 1;
+  }
+
+  function loadExamSettings() {
+    try { return JSON.parse(localStorage.getItem(EXAM_KEY) || 'null') || {}; } catch { return {}; }
+  }
+  function saveExamSettings(s) {
+    try { localStorage.setItem(EXAM_KEY, JSON.stringify(s)); } catch { /* not critical */ }
+  }
+
+  function showExamError(msg) {
+    els.examError.textContent = msg;
+    els.examError.hidden = !msg;
+  }
+
+  function updateExamHint() {
+    const count = Math.floor(Number(els.examCount.value));
+    const minutes = Number(els.examMinutes.value);
+    els.examTimeHint.textContent = (count >= 1 && minutes > 0)
+      ? `≈ ${formatDuration((minutes * 60000) / count)} per question`
+      : '';
+    renderGradeTable(count >= 1 && count <= cards.length ? count : 0);
+  }
+
+  // Grade bands: a grade is reached with MORE than `above` percent correct.
+  const GRADE_BANDS = [
+    { g: 1, range: '> 90 %', above: 90 },
+    { g: 2, range: '> 80 – 90 %', above: 80 },
+    { g: 3, range: '> 70 – 80 %', above: 70 },
+    { g: 4, range: '> 60 – 70 %', above: 60 },
+    { g: 5, range: '≤ 60 %', above: null },
+  ];
+
+  // Smallest number of right answers (out of n) that is MORE than `above` percent.
+  const minRightFor = (above, n) => Math.floor((above * n) / 100) + 1;
+
+  function renderGradeTable(n) {
+    els.gradeTableBody.innerHTML = '';
+    els.gradeTableSub.textContent = n ? `· for ${n} question${n === 1 ? '' : 's'}` : '';
+    els.gradeNeedHead.textContent = n ? 'Right answers' : '';
+
+    GRADE_BANDS.forEach(({ g, range, above }) => {
+      const tr = document.createElement('tr');
+      tr.dataset.grade = String(g);
+
+      const th = document.createElement('th');
+      th.scope = 'row';
+      const chip = document.createElement('span');
+      chip.className = 'grade-chip';
+      chip.textContent = String(g);
+      const name = document.createElement('span');
+      name.className = 'grade-name';
+      name.textContent = GRADE_LABELS[g];
+      th.append(chip, name);
+
+      const tdRange = document.createElement('td');
+      tdRange.textContent = range;
+
+      const tdNeed = document.createElement('td');
+      if (n) {
+        if (above === null) {
+          const max = minRightFor(60, n) - 1;          // below the threshold for a 4
+          tdNeed.textContent = max <= 0 ? '0' : `0 – ${max}`;
+        } else {
+          const min = minRightFor(above, n);
+          const next = GRADE_BANDS.find((b) => b.g === g - 1);
+          const max = next ? minRightFor(next.above, n) - 1 : n;
+          tdNeed.textContent = min > max ? '—' : min === max ? String(min) : `${min} – ${max}`;
+          if (min > max) tdNeed.title = `Not reachable with ${n} questions`;
+        }
+      }
+      tr.append(th, tdRange, tdNeed);
+      els.gradeTableBody.append(tr);
+    });
+  }
+
+  function openExamSetup() {
+    if (exam || !cards.length) return;
+    timerPause();
+    examSetupFrom = els.summary.hidden ? 'main' : 'summary';
+
+    const n = cards.length;
+    const saved = loadExamSettings();
+    const count = Math.min(n, Math.max(1, Math.floor(Number(saved.count)) || Math.min(20, n)));
+    els.examCount.max = String(n);
+    els.examCount.value = String(count);
+    els.examMinutes.value = String(Number(saved.minutes) > 0 ? Number(saved.minutes) : Math.max(1, count));
+    els.examCountHint.textContent = `of ${n} in this set`;
+    els.examPool.textContent =
+      `Questions are drawn at random from all ${n} card${n === 1 ? '' : 's'}. ` +
+      'Flip each card and rate yourself with ✓ Right or ✗ Wrong. Unanswered questions count as wrong.';
+    updateExamHint();
+    showExamError('');
+
+    els.studyMain.hidden = true;
+    els.summary.hidden = true;
+    els.subbar.hidden = true;
+    els.examSetup.hidden = false;
+    els.progress.textContent = 'Exam setup';
+    els.examCount.focus();
+    els.examCount.select();
+  }
+
+  function cancelExamSetup() {
+    els.examSetup.hidden = true;
+    els.subbar.hidden = false;
+    if (examSetupFrom === 'summary') {
+      els.summary.hidden = false;
+      els.progress.textContent = `${deck.length} / ${deck.length}`;
+      els.summaryTitle.focus();
+    } else {
+      els.studyMain.hidden = false;
+      render();
+      timerResume();
+      els.card.focus();
+    }
+  }
+
+  function submitExamSetup(e) {
+    e.preventDefault();
+    const n = cards.length;
+    const count = Math.floor(Number(els.examCount.value));
+    const minutes = Number(els.examMinutes.value);
+    if (!Number.isFinite(count) || count < 1 || count > n) {
+      showExamError(`Choose between 1 and ${n} questions.`);
+      els.examCount.focus();
+      return;
+    }
+    if (!Number.isFinite(minutes) || minutes < 0.5 || minutes > 600) {
+      showExamError('Enter a time limit between 0.5 and 600 minutes.');
+      els.examMinutes.focus();
+      return;
+    }
+    saveExamSettings({ count, minutes });
+    startExam(count, minutes);
+  }
+
+  function startExam(count, minutes) {
+    const picked = shuffleArray(cards.map((_, i) => i)).slice(0, count);
+    const limitMs = Math.round(minutes * 60000);
+    const now = Date.now();
+    lastExam = null;
+    exam = { limitMs, startedAt: now, endsAt: now + limitMs, interval: null };
+    startRound('exam', picked);
+    exam.interval = setInterval(examTick, 250);
+    examTick();
+  }
+
+  function examTick() {
+    if (!exam) return;
+    if (exam.endsAt - Date.now() <= 0) { finishExam(true); return; }
+    updateExamLabel();
+  }
+
+  function updateExamLabel() {
+    els.modeLabel.classList.add('is-exam');
+    if (exam) {
+      const remaining = exam.endsAt - Date.now();
+      els.modeLabel.textContent = `Exam · ⏱ ${formatClock(remaining)}`;
+      els.modeLabel.classList.toggle('is-low', remaining <= 60000);
+      els.modeLabel.title = 'Time remaining';
+    } else {
+      els.modeLabel.textContent = 'Exam finished';
+      els.modeLabel.classList.remove('is-low');
+      els.modeLabel.title = '';
+    }
+  }
+
+  function stopExam() {
+    if (!exam) return;
+    clearInterval(exam.interval);
+    exam = null;
+  }
+
+  function finishExam(timedOut) {
+    if (!exam) return;
+    const usedMs = Math.min(exam.limitMs, Date.now() - exam.startedAt);
+    lastExam = { limitMs: exam.limitMs, usedMs, timedOut };
+    stopExam();
+    if (els.lightbox.open) els.lightbox.close();
+    els.shuffleBtn.disabled = false;
+    showSummary();
+  }
+
+  function endExamEarly() {
+    const unanswered = deck.length - results.size;
+    const msg = unanswered
+      ? `Hand in the exam now? ${unanswered} question${unanswered === 1 ? ' is' : 's are'} not answered and will count as wrong.`
+      : 'Hand in the exam now?';
+    if (confirm(msg)) finishExam(false);
+  }
+
+  // ---------- Saving wrong cards (localStorage, per card set) ----------
+  function hashString(str) {
+    let h = 5381;
+    for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0;
+    return (h >>> 0).toString(36);
+  }
+
+  function loadWrong() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      return new Set(saved.filter((i) => Number.isInteger(i) && i >= 0 && i < cards.length));
+    } catch {
+      return new Set();
+    }
+  }
+
+  function saveWrong() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify([...wrong]));
+    } catch {
+      /* storage unavailable (e.g. private mode): the list just lasts for this session */
+    }
+  }
+
+  // ---------- JSON parsing ----------
+  const toText = (v) => (typeof v === 'string' || typeof v === 'number') ? String(v).trim() : '';
+  const toImage = (v) => (typeof v === 'string') ? v.trim() : '';
+
+  function parseCards(text) {
+    if (!text.trim()) throw new Error('Paste some JSON first.');
+
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      throw new Error(`That isn't valid JSON.\n${e.message}`);
+    }
+
+    // Accept { "Questions": [...] }, { "questions": [...] } or a bare array.
+    const list = Array.isArray(data) ? data : (data && (data.Questions ?? data.questions));
+    if (!Array.isArray(list)) throw new Error('Expected an object with a "Questions" array.');
+
+    const parsed = [];
+    const skipped = [];
+    list.forEach((item, i) => {
+      const question = toText(item?.question);
+      const answer = toText(item?.answer);
+      if (!question || !answer) { skipped.push(i + 1); return; }
+      parsed.push({
+        name: toText(item.name) || String(i + 1),
+        question,
+        answer,
+        // "image" is shown on both sides; "questionImage" is accepted as another name for it.
+        image: toImage(item.image) || toImage(item.questionImage),
+        // "answerImage" (optional) replaces the picture on the back.
+        answerImage: toImage(item.answerImage),
+      });
+    });
+
+    if (!parsed.length) throw new Error('No usable cards found. Each entry needs a "question" and an "answer".');
+    return { parsed, skipped };
+  }
+
+  // Card object → JSON entry (only includes picture fields that are used)
+  function toEntry(c, fallbackName) {
+    const entry = { name: c.name.trim() || fallbackName, question: c.question.trim(), answer: c.answer.trim() };
+    const image = (c.image || '').trim();
+    const answerImage = (c.answerImage || '').trim();
+    if (image) entry.image = image;
+    if (answerImage && answerImage !== image) entry.answerImage = answerImage;
+    return entry;
+  }
+
+  // ---------- Views ----------
+  function showView(name) {
+    els.setupView.hidden = name !== 'setup';
+    els.studyView.hidden = name !== 'study';
+    els.editorView.hidden = name !== 'editor';
+    window.scrollTo(0, 0);
+  }
+
+  function showError(msg) {
+    els.error.textContent = msg;
+    els.error.hidden = !msg;
+    if (msg) els.input.setAttribute('aria-invalid', 'true');
+    else els.input.removeAttribute('aria-invalid');
+  }
+
+  // Live status under the text box: "✓ 42 cards ready" or what's wrong. Returns true if usable.
+  function updateInputStatus(source = '') {
+    const text = els.input.value.trim();
+    const s = els.inputStatus;
+    s.classList.remove('is-ok', 'is-bad', 'is-empty');
+    if (!text) {
+      s.textContent = 'No cards yet. Open a file, paste JSON or try the sample set.';
+      s.classList.add('is-empty');
+      els.input.removeAttribute('aria-invalid');
+      return false;
+    }
+    try {
+      const { parsed, skipped } = parseCards(text);
+      const n = parsed.length;
+      let msg = `✓ ${n} card${n === 1 ? '' : 's'} ready${source ? ` from “${source}”` : ''}. Now choose how to learn.`;
+      if (skipped.length) msg += ` (${skipped.length} incomplete entr${skipped.length === 1 ? 'y' : 'ies'} will be skipped.)`;
+      s.textContent = msg;
+      s.classList.add('is-ok');
+      els.input.removeAttribute('aria-invalid');
+      return true;
+    } catch (e) {
+      s.textContent = '⚠ ' + e.message.split('\n')[0] + (e.message.includes('\n') ? ' ' + e.message.split('\n').slice(1).join(' ') : '');
+      s.classList.add('is-bad');
+      els.input.setAttribute('aria-invalid', 'true');
+      return false;
+    }
+  }
+
+  async function useFile(file) {
+    if (!file) return;
+    try {
+      els.input.value = await file.text();
+      showError('');
+      if (updateInputStatus(file.name)) els.loadBtn.focus();
+    } catch {
+      showError('Could not read that file.');
+    }
+  }
+
+  // Returns true when the cards were loaded.
+  function loadCards() {
+    try {
+      const { parsed, skipped } = parseCards(els.input.value);
+      showError('');
+      cards = parsed;
+      storageKey = 'indexcards:wrong:' + hashString(cards.map((c) => c.question + '\u0000' + c.answer).join('\u0001'));
+      wrong = loadWrong();
+      shuffled = false;
+      els.shuffleBtn.setAttribute('aria-pressed', 'false');
+
+      // Start loading the formula renderer early if any card needs it.
+      if (cards.some((c) => hasMath(c.question) || hasMath(c.answer))) ensureKatex();
+
+      els.notice.hidden = skipped.length === 0;
+      els.notice.textContent = skipped.length
+        ? `Skipped ${skipped.length} entr${skipped.length === 1 ? 'y' : 'ies'} missing a question or answer (#${skipped.join(', #')}).`
+        : '';
+
+      showView('study');
+      startRound('all');
+      return true;
+    } catch (e) {
+      showError(e.message);
+      els.input.focus();
+      return false;
+    }
+  }
+
+  function backToSetup() {
+    if (exam && !confirm('Leave the exam? It will not be graded.')) return;
+    stopExam();
+    timerPause();
+    showView('setup');
+    els.input.focus();
+  }
+
+  // ---------- Pictures: helpers ----------
+  const approxBytes = (dataUrl) => {
+    const comma = dataUrl.indexOf(',');
+    const payload = dataUrl.slice(comma + 1);
+    return /;base64,/.test(dataUrl.slice(0, comma + 1)) ? Math.round(payload.length * 3 / 4) : payload.length;
+  };
+  const formatSize = (b) => b < 1024 ? `${b} B` : b < 1024 * 1024 ? `${Math.round(b / 1024)} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
+
+  function readFileAsDataURL(file) {
+    return new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(file);
+    });
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+    });
+  }
+
+  // Embeds a picture file as a data URI. Large photos/screenshots are scaled down
+  // to 1600 px on the longest side so the JSON file stays a reasonable size.
+  async function fileToDataURL(file) {
+    const raw = await readFileAsDataURL(file);
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return raw;   // SVG, GIF etc. stay untouched
+    try {
+      const img = await loadImage(raw);
+      const MAX = 1600;
+      const scale = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+      if (scale === 1 && file.size < 400 * 1024) return raw;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      const out = canvas.toDataURL(file.type, 0.85);
+      return out.length < raw.length ? out : raw;
+    } catch {
+      return raw;
+    }
+  }
+
+  // ---------- Pictures: on the study card ----------
+  function setFigure(f, src, alt) {
+    f.body.classList.toggle('has-image', Boolean(src));
+    f.fig.hidden = !src;
+    f.err.hidden = true;
+    f.btn.hidden = false;
+    f.img.onerror = null;
+    f.img.removeAttribute('src');       // avoid showing the previous card's picture
+    if (!src) return;
+
+    f.img.alt = alt;
+    f.img.onerror = () => {
+      f.btn.hidden = true;
+      f.err.textContent = src.startsWith('data:')
+        ? '⚠ The embedded picture could not be displayed.'
+        : `⚠ Picture not found: ${src}`;
+      f.err.hidden = false;
+    };
+    f.img.src = src;
+  }
+
+  function preload(card) {
+    if (!card) return;
+    [card.image, card.answerImage].forEach((src) => { if (src) new Image().src = src; });
+  }
+
+  function openLightbox(img) {
+    if (!img.getAttribute('src')) return;
+    els.lightboxImg.src = img.src;
+    els.lightboxImg.alt = img.alt;
+    els.lightbox.showModal();
+  }
+
+  // ---------- Editor ----------
+  const DRAFT_KEY = 'indexcards:draft';
+  let editorCards = [];
+  const blankCard = () => ({ name: '', question: '', answer: '', image: '', answerImage: '' });
+  const hasContent = (c) => Boolean(c.name.trim() || c.question.trim() || c.answer.trim() || c.image.trim() || c.answerImage.trim());
+
+  function showEditorMessage(el, msg) {
+    el.textContent = msg;
+    el.hidden = !msg;
+  }
+
+  function saveDraft() {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(editorCards));
+    } catch {
+      showEditorMessage(els.editorNotice, 'This set is too large to auto-save in the browser (embedded pictures take a lot of space). Download the .json to keep your work.');
+    }
+  }
+
+  function loadDraft() {
+    try {
+      const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+      if (!Array.isArray(d)) return null;
+      const list = d.map((c) => ({
+        name: toText(c?.name),
+        question: toText(c?.question),
+        answer: toText(c?.answer),
+        image: toImage(c?.image),
+        answerImage: toImage(c?.answerImage),
+      }));
+      return list.some(hasContent) ? list : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function openEditor() {
+    showError('');
+    showEditorMessage(els.editorError, '');
+    showEditorMessage(els.editorNotice, '');
+
+    let start = null;
+    const pasted = els.input.value.trim();
+    if (pasted) {
+      try {
+        start = parseCards(pasted).parsed;
+      } catch {
+        showEditorMessage(els.editorNotice, 'The JSON in the text box couldn’t be read, so the editor opened your last draft instead.');
+      }
+    }
+    if (!start) start = loadDraft();
+
+    editorCards = start && start.length ? start.map((c) => ({ ...blankCard(), ...c })) : [blankCard()];
+    showView('editor');
+    renderEditor();
+
+    const firstEmpty = editorCards.findIndex((c) => !c.question);
+    focusField(firstEmpty === -1 ? 0 : firstEmpty, 'question', false);
+  }
+
+  // Shows a picture slot's state: thumbnail + path field, or "Embedded picture · 120 KB".
+  function updateSlot(slot, value, fromTyping = false) {
+    const v = (value || '').trim();
+    const isData = v.startsWith('data:');
+    const input = slot.querySelector('.slot-path');
+    const embedded = slot.querySelector('.slot-embedded');
+    const thumb = slot.querySelector('.slot-thumb');
+    const remove = slot.querySelector('.slot-remove');
+    const err = slot.querySelector('.slot-error');
+
+    input.hidden = isData;
+    if (!fromTyping && !isData) input.value = value || '';
+    embedded.hidden = !isData;
+    embedded.textContent = isData ? `Embedded picture · ${formatSize(approxBytes(v))}` : '';
+    remove.hidden = !v;
+    err.hidden = true;
+
+    thumb.onload = thumb.onerror = null;
+    if (!v) { thumb.hidden = true; thumb.removeAttribute('src'); return; }
+    thumb.hidden = false;
+    thumb.onerror = () => {
+      thumb.hidden = true;
+      err.textContent = isData
+        ? 'This embedded picture can’t be displayed.'
+        : 'Can’t load this yet. Paths are relative to the folder of this HTML file.';
+      err.hidden = false;
+    };
+    thumb.src = v;
+  }
+
+  function renderEditor() {
+    els.editorList.innerHTML = '';
+    editorCards.forEach((card, i) => {
+      const li = els.rowTemplate.content.firstElementChild.cloneNode(true);
+      li.dataset.index = String(i);
+      li.querySelector('.edit-card-num').textContent = `Card ${i + 1}`;
+      li.querySelector('.edit-name').value = card.name;
+      li.querySelector('.edit-question').value = card.question;
+      li.querySelector('.edit-answer').value = card.answer;
+      li.querySelector('.delete-btn').setAttribute('aria-label', `Delete card ${i + 1}`);
+      li.querySelectorAll('.img-slot').forEach((slot) => updateSlot(slot, card[slot.dataset.slot]));
+      li.querySelectorAll('.slot-file').forEach((inp) => {
+        const which = inp.closest('.img-slot').dataset.slot === 'image' ? 'picture' : 'answer picture';
+        inp.setAttribute('aria-label', `Embed ${which} for card ${i + 1}`);
+      });
+      els.editorList.append(li);
+    });
+    updateEditorCount();
+  }
+
+  function updateEditorCount() {
+    const n = editorCards.filter((c) => c.question.trim() || c.answer.trim()).length;
+    els.editorCount.textContent = `${n} card${n === 1 ? '' : 's'}`;
+  }
+
+  function focusField(index, field, scroll = true) {
+    const li = els.editorList.children[index];
+    const el = li && li.querySelector(`[data-field="${field}"]`);
+    if (!el) return;
+    el.focus({ preventScroll: true });
+    if (scroll) li.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function addCard() {
+    editorCards.push(blankCard());
+    saveDraft();
+    renderEditor();
+    focusField(editorCards.length - 1, 'question');
+  }
+
+  function deleteCard(index) {
+    if (hasContent(editorCards[index]) && !confirm(`Delete card ${index + 1}?`)) return;
+    editorCards.splice(index, 1);
+    if (!editorCards.length) editorCards.push(blankCard());
+    saveDraft();
+    renderEditor();
+    focusField(Math.min(index, editorCards.length - 1), 'question', false);
+  }
+
+  function clearCards() {
+    if (editorCards.some(hasContent) && !confirm('Start a new empty set? Download your current cards first if you want to keep them.')) return;
+    editorCards = [blankCard()];
+    els.input.value = '';
+    saveDraft();
+    renderEditor();
+    showEditorMessage(els.editorError, '');
+    focusField(0, 'question', false);
+  }
+
+  // Turns the editor contents into { Questions: [...] } or shows what's missing.
+  function buildSet() {
+    const out = [];
+    const incomplete = [];
+    editorCards.forEach((c, i) => {
+      if (!hasContent(c)) return;                          // ignore fully empty cards
+      if (!c.question.trim() || !c.answer.trim()) { incomplete.push(i); return; }
+      out.push(toEntry(c, String(out.length + 1)));
+    });
+
+    [...els.editorList.children].forEach((li, i) => li.classList.toggle('is-incomplete', incomplete.includes(i)));
+
+    if (incomplete.length) {
+      const nums = incomplete.map((i) => i + 1).join(', ');
+      showEditorMessage(els.editorError, `Card${incomplete.length > 1 ? 's' : ''} ${nums} need${incomplete.length > 1 ? '' : 's'} both a question and an answer.`);
+      focusField(incomplete[0], editorCards[incomplete[0]].question.trim() ? 'answer' : 'question');
+      return null;
+    }
+    if (!out.length) {
+      showEditorMessage(els.editorError, 'Add at least one card with a question and an answer.');
+      focusField(0, 'question');
+      return null;
+    }
+    showEditorMessage(els.editorError, '');
+    return { Questions: out };
+  }
+
+  function safeFilename(raw) {
+    let name = (raw || '').trim().replace(/[\\/:*?"<>|]+/g, '-') || 'index-cards';
+    if (!/\.json$/i.test(name)) name += '.json';
+    return name;
+  }
+
+  function downloadSet() {
+    const set = buildSet();
+    if (!set) return;
+    const text = JSON.stringify(set, null, 2);
+    const filename = safeFilename(els.filenameInput.value);
+    els.filenameInput.value = filename;
+
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    els.input.value = text;
+    showEditorMessage(els.editorNotice, `Downloaded ${set.Questions.length} card${set.Questions.length === 1 ? '' : 's'} as “${filename}”.`);
+  }
+
+  function studyFromEditor() {
+    const set = buildSet();
+    if (!set) return;
+    els.input.value = JSON.stringify(set, null, 2);
+    loadCards();
+  }
+
+  function leaveEditor() {
+    // Copy finished cards back into the text box (silently; incomplete work stays in the draft).
+    const complete = editorCards.every((c) => (c.question.trim() && c.answer.trim()) || !hasContent(c));
+    const cardsToCopy = editorCards.filter((c) => c.question.trim() && c.answer.trim());
+    if (complete && cardsToCopy.length) {
+      els.input.value = JSON.stringify({
+        Questions: cardsToCopy.map((c, i) => toEntry(c, String(i + 1))),
+      }, null, 2);
+    }
+    backToSetup();
+  }
+
+  // ---------- Rounds ----------
+  // `customDeck` is used by exam mode (randomly picked questions).
+  function startRound(newMode, customDeck) {
+    const base = customDeck
+      || (newMode === 'review'
+        ? [...wrong].sort((a, b) => a - b)
+        : cards.map((_, i) => i));
+    if (!base.length) return;
+
+    if (newMode !== 'exam') stopExam();
+    mode = newMode;
+    deck = customDeck ? customDeck : (shuffled ? shuffleArray(base) : base);
+    pos = 0;
+    results = new Map();
+    els.summary.hidden = true;
+    els.examSetup.hidden = true;
+    els.subbar.hidden = false;
+    els.studyMain.hidden = false;
+    els.shuffleBtn.disabled = mode === 'exam';
+    timerReset();
+    render();
+    els.card.focus();
+  }
+
+  // The review page shown after the last card (or when the exam time runs out).
+  function showSummary() {
+    timerPause();
+
+    const isExam = mode === 'exam' && lastExam !== null;
+    const total = deck.length;
+    const right = deck.filter((i) => results.get(i) === 'right').length;
+    const wrongThisRound = deck.filter((i) => results.get(i) === 'wrong').length;
+    const unrated = total - right - wrongThisRound;
+    const exact = total ? (right / total) * 100 : 0;
+    const pct = Math.round(exact);
+    const usedMs = isExam ? lastExam.usedMs : elapsedMs;
+
+    els.studyMain.hidden = true;
+    els.examSetup.hidden = true;
+    els.subbar.hidden = false;
+    els.summary.hidden = false;
+
+    // Title
+    els.summaryTitle.textContent =
+      isExam ? (lastExam.timedOut ? '⏱ Time’s up!' : 'Exam finished')
+      : right === total ? 'Perfect round! 🎉'
+      : pct >= 80 ? 'Great job!'
+      : mode === 'review' ? 'Review finished'
+      : 'Round finished';
+
+    // Percentage ring (exact shares for the colours; one decimal in exam mode so it matches the grade)
+    const pctText = isExam ? `${Math.round(exact * 10) / 10}%` : `${pct}%`;
+    els.resultRing.style.setProperty('--right-end', `${(right / total) * 100}%`);
+    els.resultRing.style.setProperty('--wrong-end', `${((right + wrongThisRound) / total) * 100}%`);
+    els.resultPct.textContent = pctText;
+    els.resultPct.classList.toggle('is-long', pctText.length > 4);
+    els.resultRing.setAttribute('aria-label', `${pctText} correct: ${right} of ${total} ${isExam ? 'questions' : 'cards'} right`);
+
+    // Grade (exam only)
+    els.grade.hidden = !isExam;
+    if (isExam) {
+      const g = gradeFor(exact);
+      els.grade.dataset.grade = String(g);
+      els.gradeNum.textContent = String(g);
+      els.gradeLabel.textContent = GRADE_LABELS[g];
+      els.grade.setAttribute('aria-label', `Grade ${g}, ${GRADE_LABELS[g]}`);
+    }
+
+    // Stats
+    els.statTime.textContent = formatDuration(usedMs);
+    els.statRight.textContent = String(right);
+    els.statWrong.textContent = String(wrongThisRound);
+
+    const notes = [`${total} ${isExam ? 'question' : 'card'}${total === 1 ? '' : 's'}`, `Ø ${formatDuration(usedMs / total)} per ${isExam ? 'question' : 'card'}`];
+    if (isExam) notes.push(`time limit ${formatDuration(lastExam.limitMs)}`);
+    if (unrated) notes.push(isExam ? `${unrated} not answered (counted as wrong)` : `${unrated} not rated (counted as not correct)`);
+    els.summaryNote.textContent = notes.join(' · ');
+
+    // List of the cards answered wrong (in an exam also the unanswered ones)
+    const missedIdx = deck.filter((i) => results.get(i) === 'wrong' || (isExam && !results.has(i)));
+    els.missedList.innerHTML = '';
+    missedIdx.forEach((i) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'missed-name';
+      name.textContent = cards[i].name;
+      li.append(name, plainText(cards[i].question));
+      if (!results.has(i)) {
+        const tag = document.createElement('span');
+        tag.className = 'missed-tag';
+        tag.textContent = '(not answered)';
+        li.append(tag);
+      }
+      els.missedList.append(li);
+    });
+    els.missedTitle.textContent = isExam && unrated
+      ? `Show the ${missedIdx.length} question${missedIdx.length === 1 ? '' : 's'} you got wrong or didn’t answer`
+      : `Show the ${missedIdx.length} card${missedIdx.length === 1 ? '' : 's'} you got wrong`;
+    els.missed.open = false;
+    els.missed.hidden = missedIdx.length === 0;
+
+    // Actions
+    els.summaryReviewBtn.textContent = wrong.size
+      ? `Review wrong cards (${wrong.size})`
+      : 'No wrong cards left';
+    els.summaryReviewBtn.disabled = wrong.size === 0;
+    els.summaryExamBtn.textContent = isExam ? '🎓 New exam' : '🎓 Exam mode';
+
+    els.progress.textContent = `${total} / ${total}`;
+    els.progressFill.style.width = '100%';
+    updateSubbar();
+    els.summaryTitle.focus();
+  }
+
+  // ---------- Card rendering ----------
+  function setFlipped(value, instant = false) {
+    flipped = value;
+    if (instant) {
+      // Snap back to the front without animating, so the next card's answer is never glimpsed.
+      els.card.classList.add('no-anim');
+      els.card.classList.toggle('is-flipped', value);
+      void els.card.offsetWidth; // force reflow before re-enabling the transition
+      els.card.classList.remove('no-anim');
+    } else {
+      els.card.classList.toggle('is-flipped', value);
+    }
+    els.front.setAttribute('aria-hidden', String(value));
+    els.back.setAttribute('aria-hidden', String(!value));
+    // Only the visible side's picture button and links can be reached with Tab.
+    figs.front.btn.tabIndex = value ? -1 : 0;
+    figs.back.btn.tabIndex = value ? 0 : -1;
+    syncLinkTabs();
+    els.rateRow.classList.toggle('is-visible', value);
+  }
+
+  function setBadge(idx) {
+    const result = results.get(idx);
+    let text = '';
+    let cls = '';
+    if (result === 'right') { text = '✓ Right'; cls = 'is-right'; }
+    else if (result === 'wrong') { text = '✗ Wrong'; cls = 'is-wrong'; }
+    else if (mode === 'all' && wrong.has(idx)) { text = 'Missed before'; cls = 'is-wrong'; }
+
+    [els.badgeFront, els.badgeBack].forEach((b) => {
+      b.textContent = text;
+      b.className = 'badge ' + cls;
+      b.hidden = !text;
+    });
+  }
+
+  function updateSubbar() {
+    const right = [...results.values()].filter((r) => r === 'right').length;
+    const wrongThisRound = results.size - right;
+
+    els.score.innerHTML = '';
+    const ok = document.createElement('span');
+    ok.className = 'ok';
+    ok.textContent = `✓ ${right}`;
+    const no = document.createElement('span');
+    no.className = 'no';
+    no.textContent = `✗ ${wrongThisRound}`;
+    els.score.append(ok, '  ', no);
+
+    // Mode badge
+    els.modeLabel.hidden = mode === 'all';
+    if (mode === 'exam') {
+      updateExamLabel();
+    } else {
+      els.modeLabel.classList.remove('is-exam', 'is-low');
+      els.modeLabel.title = '';
+      els.modeLabel.textContent = 'Reviewing wrong cards';
+    }
+
+    // Buttons
+    els.examBtn.hidden = Boolean(exam);
+    if (exam) {
+      els.reviewBtn.textContent = 'Hand in exam';
+      els.reviewBtn.disabled = false;
+    } else if (mode === 'review') {
+      els.reviewBtn.textContent = 'All cards';
+      els.reviewBtn.disabled = false;
+    } else {
+      els.reviewBtn.textContent = `Review wrong (${wrong.size})`;
+      els.reviewBtn.disabled = wrong.size === 0;
+    }
+  }
+
+  function render() {
+    const idx = deck[pos];
+    const card = cards[idx];
+    const total = deck.length;
+
+    setFlipped(false, true);
+    paintCardText();
+    els.nameFront.textContent = card.name;
+    els.nameBack.textContent = card.name;
+    setFigure(figs.front, card.image, `Picture for question ${card.name}`);
+    setFigure(figs.back, card.answerImage || card.image, `Picture for answer ${card.name}`);
+    els.card.classList.toggle('has-image', Boolean(card.image || card.answerImage));
+    preload(cards[deck[pos + 1]]);
+    setBadge(idx);
+
+    els.progress.textContent = `${pos + 1} / ${total}`;
+    els.progressFill.style.width = `${((pos + 1) / total) * 100}%`;
+    els.prevBtn.disabled = pos === 0;
+    els.nextBtn.textContent = pos === total - 1 ? (exam ? 'Hand in' : 'Finish') : 'Next →';
+    updateSubbar();
+  }
+
+  function next() {
+    if (els.studyMain.hidden) return;
+    if (pos < deck.length - 1) { pos++; render(); }
+    else if (exam) {
+      const unanswered = deck.length - results.size;
+      if (unanswered) endExamEarly();
+      else finishExam(false);
+    }
+    else showSummary();
+  }
+
+  function prev() {
+    if (els.studyMain.hidden) return;
+    if (pos > 0) { pos--; render(); }
+  }
+
+  function rate(isRight) {
+    if (!flipped || els.studyMain.hidden) return;
+    const idx = deck[pos];
+    results.set(idx, isRight ? 'right' : 'wrong');
+    if (isRight) wrong.delete(idx); else wrong.add(idx);
+    saveWrong();
+    if (exam && pos === deck.length - 1 && deck.length - results.size > 0) {
+      // Last question rated but some earlier ones are still open: stay so they can go back.
+      render();
+      endExamEarly();
+    } else {
+      next();
+    }
+    if (!els.studyMain.hidden) els.card.focus(); // so Space flips the next card
+  }
+
+  // Fisher–Yates shuffle (returns a new array)
+  function shuffleArray(input) {
+    const arr = input.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function toggleShuffle() {
+    if (exam) return;
+    shuffled = !shuffled;
+    els.shuffleBtn.setAttribute('aria-pressed', String(shuffled));
+    if (els.studyMain.hidden) return; // takes effect when the next round starts
+
+    const current = deck[pos];
+    if (shuffled) {
+      deck = shuffleArray(deck);
+      pos = 0;
+    } else {
+      deck = deck.slice().sort((a, b) => a - b);
+      pos = deck.indexOf(current); // stay on the same card
+    }
+    render();
+  }
+
+  // ---------- Events ----------
+  els.loadBtn.addEventListener('click', loadCards);
+  els.backBtn.addEventListener('click', backToSetup);
+  els.shuffleBtn.addEventListener('click', toggleShuffle);
+  els.nextBtn.addEventListener('click', next);
+  els.prevBtn.addEventListener('click', prev);
+  els.wrongBtn.addEventListener('click', () => rate(false));
+  els.rightBtn.addEventListener('click', () => rate(true));
+  els.reviewBtn.addEventListener('click', () => {
+    if (exam) { endExamEarly(); return; }
+    startRound(mode === 'review' ? 'all' : 'review');
+  });
+  els.summaryReviewBtn.addEventListener('click', () => startRound('review'));
+  els.summaryRestartBtn.addEventListener('click', () => startRound('all'));
+
+  // Exam events
+  els.setupExamBtn.addEventListener('click', () => { if (loadCards()) openExamSetup(); });
+  els.examBtn.addEventListener('click', openExamSetup);
+  els.summaryExamBtn.addEventListener('click', openExamSetup);
+  els.examCancelBtn.addEventListener('click', cancelExamSetup);
+  els.examSetup.addEventListener('submit', submitExamSetup);
+  els.examSetup.addEventListener('input', () => { updateExamHint(); showExamError(''); });
+  els.examSetup.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); cancelExamSetup(); }
+  });
+
+  // Pause the study timer while the tab is in the background (the exam countdown keeps running)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) timerPause(); else { timerResume(); examTick(); }
+  });
+
+  // Lightbox: click anywhere or press Esc to close
+  els.lightbox.addEventListener('click', () => els.lightbox.close());
+  els.lightbox.addEventListener('close', () => els.lightboxImg.removeAttribute('src'));
+
+  // Editor events
+  els.editorBtn.addEventListener('click', openEditor);
+  els.editorBackBtn.addEventListener('click', leaveEditor);
+  els.addCardBtn.addEventListener('click', addCard);
+  els.clearCardsBtn.addEventListener('click', clearCards);
+  els.downloadBtn.addEventListener('click', downloadSet);
+  els.editorStudyBtn.addEventListener('click', studyFromEditor);
+
+  els.editorList.addEventListener('input', (e) => {
+    const field = e.target.dataset.field;
+    const li = e.target.closest('.edit-card');
+    if (!field || !li) return;
+    editorCards[Number(li.dataset.index)][field] = e.target.value;
+    li.classList.remove('is-incomplete');
+    if (field === 'image' || field === 'answerImage') updateSlot(e.target.closest('.img-slot'), e.target.value, true);
+    updateEditorCount();
+    saveDraft();
+  });
+
+  els.editorList.addEventListener('click', (e) => {
+    const del = e.target.closest('.delete-btn');
+    if (del) { deleteCard(Number(del.closest('.edit-card').dataset.index)); return; }
+
+    const remove = e.target.closest('.slot-remove');
+    if (remove) {
+      const slot = remove.closest('.img-slot');
+      const i = Number(remove.closest('.edit-card').dataset.index);
+      editorCards[i][slot.dataset.slot] = '';
+      updateSlot(slot, '');
+      saveDraft();
+      slot.querySelector('.slot-path').focus();
+    }
+  });
+
+  // Embedding a picture file as a data URI
+  els.editorList.addEventListener('change', async (e) => {
+    const input = e.target;
+    if (!input.classList.contains('slot-file')) return;
+    const file = input.files[0];
+    input.value = '';                      // allow choosing the same file again
+    if (!file) return;
+    const slot = input.closest('.img-slot');
+    const i = Number(input.closest('.edit-card').dataset.index);
+
+    if (!file.type.startsWith('image/')) {
+      const err = slot.querySelector('.slot-error');
+      err.textContent = 'That file isn’t a picture.';
+      err.hidden = false;
+      return;
+    }
+    try {
+      const dataUrl = await fileToDataURL(file);
+      editorCards[i][slot.dataset.slot] = dataUrl;
+      updateSlot(slot, dataUrl);
+      saveDraft();
+    } catch {
+      const err = slot.querySelector('.slot-error');
+      err.textContent = 'Could not read that file.';
+      err.hidden = false;
+    }
+  });
+
+  els.editorList.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addCard(); }
+  });
+
+  els.sampleBtn.addEventListener('click', () => {
+    els.input.value = JSON.stringify(SAMPLE, null, 2);
+    showError('');
+    updateInputStatus('the sample set');
+  });
+
+  els.input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); loadCards(); }
+  });
+
+  // Check the pasted JSON while typing (short delay so big files don't slow typing down)
+  let statusTimer = null;
+  els.input.addEventListener('input', () => {
+    showError('');
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => updateInputStatus(), 350);
+  });
+
+  els.fileInput.addEventListener('change', async () => {
+    await useFile(els.fileInput.files[0]);
+    els.fileInput.value = ''; // allow re-selecting the same file
+  });
+
+  // Drag & drop onto the file area
+  ['dragenter', 'dragover'].forEach((type) => els.dropzone.addEventListener(type, (e) => {
+    e.preventDefault();
+    els.dropzone.classList.add('is-dragover');
+  }));
+  ['dragleave', 'drop'].forEach((type) => els.dropzone.addEventListener(type, () => {
+    els.dropzone.classList.remove('is-dragover');
+  }));
+  els.dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    useFile(e.dataTransfer.files[0]);
+  });
+
+  updateInputStatus();
+
+  // Click/tap to flip, but not right after a swipe. Clicking a picture enlarges it instead,
+  // and clicking a link in the text opens the link instead of flipping.
+  let touchStart = null;
+  let swiped = false;
+
+  els.card.addEventListener('click', (e) => {
+    if (swiped) { swiped = false; return; }
+    if (e.target.closest('a')) return;
+    const figBtn = e.target.closest('.figure-btn');
+    if (figBtn) { openLightbox(figBtn.querySelector('img')); return; }
+    setFlipped(!flipped);
+  });
+
+  els.card.addEventListener('touchstart', (e) => {
+    const t = e.changedTouches[0];
+    touchStart = { x: t.clientX, y: t.clientY };
+  }, { passive: true });
+
+  els.card.addEventListener('touchend', (e) => {
+    if (!touchStart) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - touchStart.x;
+    const dy = t.clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      swiped = true;
+      dx < 0 ? next() : prev();
+      setTimeout(() => { swiped = false; }, 400);
+    }
+  });
+
+  // Keyboard shortcuts in study view
+  document.addEventListener('keydown', (e) => {
+    if (els.lightbox.open) return;         // Esc / buttons handle the enlarged picture
+    if (els.studyView.hidden || els.studyMain.hidden) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if (tag === 'TEXTAREA' || tag === 'INPUT') return;
+
+    switch (e.key) {
+      case 'ArrowRight': e.preventDefault(); next(); break;
+      case 'ArrowLeft':  e.preventDefault(); prev(); break;
+      case '1': rate(false); break;
+      case '2': rate(true); break;
+      case ' ':
+      case 'Enter':
+        if (tag === 'BUTTON' || tag === 'A') return; // let focused buttons and links do their own thing
+        e.preventDefault();
+        setFlipped(!flipped);
+        break;
+    }
+  });
+})();
+</script>
+</body>
+</html>

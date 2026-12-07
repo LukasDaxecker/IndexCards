@@ -1,0 +1,20 @@
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# Local scratch and backups
+*.bak
+*.tmp
+scratch/
+private/
+
+# Local tooling (if ever used for previews or linting)
+node_modules/
+.env
