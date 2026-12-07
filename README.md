@@ -14,6 +14,8 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 - **Card editor** – create and edit cards in the browser and download them as `.json`
 - **Markdown & formulas** – bold, lists, code and LaTeX formulas via KaTeX
 - **Pictures** on cards (path, URL or embedded image)
+- **Anki import & export** – open Anki's plain-text export, or download a file for Anki's *File → Import*
+- **Print layout** – two-sided A4 sheets with cut lines, backs mirrored for duplex printing
 - Mobile-friendly, dark mode, keyboard accessible
 
 ## Usage
@@ -50,6 +52,16 @@ Questions and answers support simple Markdown: `**bold**`, `*italic*`, lists (`-
 Formulas use LaTeX: `$a^2 + b^2 = c^2$` inline or `$$\\frac{a}{b}$$` on its own line. In JSON, backslashes must be doubled.
 
 Markdown and formula rendering load from a CDN; offline, cards fall back to plain text.
+
+## Anki
+
+**Import:** in Anki choose *File → Export…* → *Notes in Plain Text (.txt)* and open the file in Index Cards (button or drag & drop). The first field becomes the question, the second the answer; Anki HTML is converted to Markdown, MathJax formulas (`\(…\)`, `\[…\]`) keep working and cloze notes become gap cards. Pictures refer to files in Anki's media folder; copy them next to `index.html` to see them. The imported set appears as JSON, so it can be edited and saved with the card editor.
+
+**Export:** *⇩ Export to Anki or print* → *Download for Anki (.txt)*, then in Anki *File → Import…*. Deck, note type (Basic) and fields are set by the file's header; formatting is kept as HTML, formulas become MathJax and card names become tags (and turn back into names when re-imported).
+
+## Printing
+
+*⇩ Export to Anki or print* shows a print preview of A4 sheets in three card sizes (90 × 55, 99 × 70 or 148 × 105 mm). Odd pages hold the questions, even pages the answers, mirrored so each answer lands on the back of its question. Print at 100 % scale, two-sided, with the flip edge chosen on the page, then cut along the dashed lines. Long texts are shrunk to fit; cards that still don't fit get a red frame in the preview.
 
 ## Keyboard shortcuts
 

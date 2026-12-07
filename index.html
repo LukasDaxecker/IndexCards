@@ -70,6 +70,7 @@ h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.2rem); letter-spacing: -.02em; }
 
 /* ---------- Setup ---------- */
 textarea,
+select,
 input[type="text"],
 input[type="number"] {
   width: 100%;
@@ -82,6 +83,7 @@ input[type="number"] {
 }
 textarea { resize: vertical; }
 textarea:focus-visible,
+select:focus-visible,
 input[type="text"]:focus-visible,
 input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -845,6 +847,85 @@ kbd {
 }
 .filename input { font-weight: 400; color: var(--ink); font-size: 1rem; }
 
+/* ---------- Export & print ---------- */
+.app:has(> #export-view:not([hidden])) { max-width: 1120px; }
+.export-panels { display: grid; gap: 16px; }
+@media (min-width: 900px) { .export-panels { grid-template-columns: 1fr 1fr; align-items: start; } }
+.export-panels .step-title { font-size: 1.15rem; }
+.export-panels .exam-field input,
+.export-panels .exam-field select { background: var(--bg); color: var(--ink); font-size: 1rem; font-weight: 400; }
+.panel-text { margin: 0; color: var(--muted); font-size: .95rem; }
+.panel-note { margin: 0; color: var(--accent); font-size: .9rem; font-weight: 600; }
+.print-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.check { display: flex; align-items: center; gap: 8px; min-height: 32px; font-weight: 600; font-size: .9rem; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* Preview: real A4 sheets (mm), scaled down with `zoom` to fit the screen */
+.sheets { width: 100%; overflow: hidden; padding: 4px 0 24px; }
+.sheets-inner { display: flex; flex-direction: column; align-items: center; gap: 24px; }
+.sheet {
+  /* the printed page always uses light colours */
+  --ink: #111111; --muted: #666666; --line: #c8c8c8; --accent: #2f5d50;
+  position: relative;
+  flex: none;
+  width: 210mm;
+  height: 296mm;
+  display: grid;
+  place-content: center;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.sheet-label {
+  position: absolute;
+  top: 2.5mm;
+  left: 0;
+  right: 0;
+  color: #999;
+  font-size: 7pt;
+  text-align: center;
+  letter-spacing: .05em;
+}
+.sheet-grid { display: grid; }
+.pcard {
+  display: flex;
+  flex-direction: column;
+  gap: 1mm;
+  min-width: 0;
+  min-height: 0;
+  padding: 4mm 5mm;
+  border: .25mm dashed #b5b5b5;
+  margin: -.125mm;                    /* neighbouring borders overlap into one cut line */
+  overflow: hidden;
+}
+.sheet.no-cut .pcard { border-color: transparent; }
+.pcard-name { color: var(--muted); font-size: 6.5pt; font-weight: 700; letter-spacing: .06em; text-align: right; }
+.pcard.is-back .pcard-name { text-align: left; }
+.pcard-body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.pcard-inner { margin: auto 0; display: flex; flex-direction: column; gap: 2mm; }  /* centred; overflows downwards */
+.pcard-img { display: block; max-width: 100%; margin: 0 auto; object-fit: contain; }
+.pcard .card-text { margin: 0; line-height: 1.35; overflow-wrap: anywhere; }
+.pcard.is-front .card-text { text-align: center; font-weight: 600; }
+.pcard.is-front .card-text.md ul,
+.pcard.is-front .card-text.md ol { display: inline-block; text-align: left; }
+.pcard.is-overflow { border: .4mm solid #d92d20; }
+.sheet.no-cut .pcard.is-overflow { border-color: #d92d20; }
+
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  html, body { background: #fff !important; }
+  .app { max-width: none !important; padding: 0; min-height: 0; display: block; }
+  .no-print, #setup-view, #editor-view, #study-view, .lightbox { display: none !important; }
+  .sheets { padding: 0; overflow: visible; }
+  .sheets-inner { zoom: 1 !important; display: block; }
+  .sheet { box-shadow: none; break-after: page; page-break-after: always; }
+  .sheet:last-child { break-after: auto; page-break-after: auto; }
+  .pcard.is-overflow, .sheet.no-cut .pcard.is-overflow { border: .25mm dashed #b5b5b5; }
+  .sheet.no-cut .pcard.is-overflow { border-color: transparent; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
 /* ---------- Adaptations ---------- */
 @media (hover: none) { .kbd-hint { display: none; } }
 @media (prefers-reduced-motion: reduce) {
@@ -869,10 +950,10 @@ kbd {
         <h2 id="step1-title" class="step-title"><span class="step-num" aria-hidden="true">1</span>Add your cards</h2>
 
         <label id="dropzone" class="dropzone">
-          <input type="file" id="file-input" class="visually-hidden" accept=".json,application/json" aria-describedby="dz-sub">
+          <input type="file" id="file-input" class="visually-hidden" accept=".json,application/json,.txt,.tsv,.csv,text/plain,text/tab-separated-values,text/csv" aria-describedby="dz-sub">
           <span class="dz-icon" aria-hidden="true">📂</span>
           <span class="dz-title">Open a .json file</span>
-          <span id="dz-sub" class="dz-sub">Click to choose a file, or drag it here</span>
+          <span id="dz-sub" class="dz-sub">or an Anki export (.txt) · click to choose a file, or drag it here</span>
         </label>
 
         <div class="or-divider" aria-hidden="true"><span>or paste the JSON</span></div>
@@ -891,6 +972,7 @@ kbd {
         <div class="step-actions">
           <button type="button" id="sample-btn" class="btn btn-secondary">Try the sample set</button>
           <button type="button" id="editor-btn" class="btn btn-secondary">✎ Create or edit cards</button>
+          <button type="button" id="export-btn" class="btn btn-secondary">⇩ Export to Anki or print</button>
         </div>
       </section>
 
@@ -911,7 +993,7 @@ kbd {
       </div>
 
       <details class="help">
-        <summary>Help: file format, formatting, pictures and keyboard shortcuts</summary>
+        <summary>Help: file format, formatting, pictures, Anki, printing and keyboard shortcuts</summary>
         <div class="help-body">
           <h3>File format</h3>
           <p>Each card needs a <code>question</code> and an <code>answer</code>. The <code>name</code> (for example a chapter number) is optional.</p>
@@ -935,6 +1017,13 @@ kbd {
           <p>Formulas use LaTeX. In a JSON file, backslashes must be doubled: <code>"$\\frac{a}{b}$"</code>. Write <code>\$</code> for a plain dollar sign. Formatting and formulas load from the internet; without a connection the cards show plain text.</p>
           <h3>Pictures (optional)</h3>
           <p>Add <code>"image"</code> to show a picture with the question and the answer, and <code>"answerImage"</code> for a different picture on the back. Use a path like <code>images/uml.png</code>, a web address, or an embedded <code>data:image/…</code> picture.</p>
+          <h3>Import from Anki</h3>
+          <p>In Anki choose <strong>File → Export…</strong>, format <strong>Notes in Plain Text (.txt)</strong>, and open that file here. The first field becomes the question, the second the answer. Cloze notes become “fill in the gap” cards. The cards are converted to JSON, so you can edit and save them with the card editor.</p>
+          <p>Pictures in Anki notes refer to files in Anki’s media folder. To see them, copy those files next to this <code>index.html</code>.</p>
+          <h3>Export to Anki</h3>
+          <p><strong>⇩ Export to Anki or print</strong> downloads a <code>.txt</code> file. In Anki choose <strong>File → Import…</strong> and select it: the deck, note type (Basic) and fields are set automatically. Formatting is kept and formulas are converted to Anki’s MathJax format.</p>
+          <h3>Print two-sided cards</h3>
+          <p>The print page puts the questions on odd pages and the answers on even pages, mirrored so each answer lands on the back of its question. Print on A4 at 100 % scale, two-sided, with the same flip edge you chose on the page, then cut along the dashed lines.</p>
           <h3>Keyboard</h3>
           <ul>
             <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the text box starts studying</li>
@@ -973,8 +1062,65 @@ kbd {
         </label>
         <div class="actions">
           <button type="button" id="download-btn" class="btn btn-secondary">⬇ Download .json</button>
+          <button type="button" id="editor-export-btn" class="btn btn-secondary">⇩ Anki / print</button>
           <button type="button" id="editor-study-btn" class="btn btn-primary">Study these cards</button>
         </div>
+      </div>
+    </section>
+
+    <!-- ========== Export view: Anki file + print layout ========== -->
+    <section id="export-view" class="view" aria-labelledby="export-title" hidden>
+      <div class="toolbar no-print">
+        <button type="button" id="export-back-btn" class="btn btn-ghost">← Back</button>
+        <h2 id="export-title" class="editor-title">Export &amp; print</h2>
+        <span id="export-count" class="progress"></span>
+      </div>
+
+      <div class="export-panels no-print">
+        <section class="step" aria-labelledby="anki-title">
+          <h3 id="anki-title" class="step-title">Anki</h3>
+          <p class="panel-text">Download a file for Anki’s <strong>File → Import…</strong>. Formatting, formulas and pictures are kept; card names become tags.</p>
+          <label class="exam-field">
+            Deck name
+            <input type="text" id="anki-deck" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="step-actions">
+            <button type="button" id="anki-btn" class="btn btn-primary">⬇ Download for Anki (.txt)</button>
+          </div>
+          <p id="anki-note" class="panel-note" role="status" hidden></p>
+        </section>
+
+        <section class="step" aria-labelledby="print-title">
+          <h3 id="print-title" class="step-title">Print two-sided cards</h3>
+          <div class="print-options">
+            <label class="exam-field">
+              Card size
+              <select id="print-size">
+                <option value="small">Small 90 × 55 mm (10/page)</option>
+                <option value="medium" selected>Medium 99 × 70 mm (8/page)</option>
+                <option value="large">Large A6 148 × 105 mm (2/page)</option>
+              </select>
+            </label>
+            <label class="exam-field">
+              Two-sided printing
+              <select id="print-flip">
+                <option value="long" selected>Flip on long edge (usual)</option>
+                <option value="short">Flip on short edge</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="print-cutlines" checked> Dashed cut lines</label>
+            <label class="check"><input type="checkbox" id="print-names" checked> Card names</label>
+          </div>
+          <p class="panel-text">In the print dialog choose <strong>A4</strong>, scale <strong>100 %</strong> (“Actual size”) and <strong>two-sided</strong> with the same flip edge. No duplex printer? Print the odd pages, put the stack back in, then print the even pages.</p>
+          <div class="step-actions">
+            <button type="button" id="print-btn" class="btn btn-primary">🖨 Print</button>
+          </div>
+        </section>
+      </div>
+
+      <p id="print-status" class="notice no-print" role="status" aria-live="polite"></p>
+      <div id="sheets" class="sheets" aria-label="Print preview">
+        <div id="sheets-inner" class="sheets-inner"></div>
       </div>
     </section>
 
@@ -1263,7 +1409,24 @@ kbd {
     filenameInput: $('filename-input'),
     downloadBtn: $('download-btn'),
     editorStudyBtn: $('editor-study-btn'),
+    editorExportBtn: $('editor-export-btn'),
     rowTemplate: $('card-row-template'),
+    // export & print
+    exportBtn: $('export-btn'),
+    exportView: $('export-view'),
+    exportBackBtn: $('export-back-btn'),
+    exportCount: $('export-count'),
+    ankiDeck: $('anki-deck'),
+    ankiBtn: $('anki-btn'),
+    ankiNote: $('anki-note'),
+    printSize: $('print-size'),
+    printFlip: $('print-flip'),
+    printCutlines: $('print-cutlines'),
+    printNames: $('print-names'),
+    printBtn: $('print-btn'),
+    printStatus: $('print-status'),
+    sheets: $('sheets'),
+    sheetsInner: $('sheets-inner'),
   };
 
   // Picture elements on each card face
@@ -1365,19 +1528,21 @@ kbd {
 
   const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-  function renderMath(tex, display, asText) {
-    if (!asText && katexState === 'ready') {
+  // mathMode: 'katex' = rendered formula, 'text' = raw $…$, 'anki' = Anki's MathJax \(…\) / \[…\]
+  function renderMath(tex, display, mathMode = 'katex') {
+    if (mathMode === 'anki') return escapeHtml(display ? `\\[${tex}\\]` : `\\(${tex}\\)`);
+    if (mathMode === 'katex' && katexState === 'ready') {
       try {
         return window.katex.renderToString(tex, { displayMode: display, throwOnError: false, output: 'htmlAndMathml' });
       } catch { /* fall through to the raw formula */ }
     }
     const raw = display ? `$$${tex}$$` : `$${tex}$`;
-    return asText ? escapeHtml(raw) : `<code class="tex">${escapeHtml(raw)}</code>`;
+    return mathMode === 'text' ? escapeHtml(raw) : `<code class="tex">${escapeHtml(raw)}</code>`;
   }
 
   // Markdown text → safe HTML. Formulas are taken out first (so Markdown doesn't touch
   // their _ and *), the rest is converted and sanitised, then the formulas are put back.
-  function toHtml(text, { mathAsText = false } = {}) {
+  function toHtml(text, { mathMode = 'katex' } = {}) {
     const math = [];
     const src = text.replace(MATH_RE, (all, keep, d1, d2, i1, i2) => {
       if (keep) return keep;
@@ -1385,16 +1550,19 @@ kbd {
       return `KXMATH${math.length - 1}XK`;
     });
     const html = window.DOMPurify.sanitize(window.marked.parse(src, { gfm: true, breaks: true }));
-    return html.replace(/KXMATH(\d+)XK/g, (_, n) => renderMath(math[n].tex, math[n].display, mathAsText));
+    return html.replace(/KXMATH(\d+)XK/g, (_, n) => renderMath(math[n].tex, math[n].display, mathMode));
   }
 
+  // Resolves when KaTeX is ready (or has failed to load), so callers can wait for it.
+  let katexPromise = null;
   function ensureKatex() {
-    if (katexState !== 'idle') return;
+    if (katexPromise) return katexPromise;
     katexState = 'loading';
     loadCss(LIBS.katexCss);
-    loadScript(LIBS.katexJs)
+    katexPromise = loadScript(LIBS.katexJs)
       .then(() => { katexState = window.katex ? 'ready' : 'failed'; repaint(); })
       .catch(() => { katexState = 'failed'; });
+    return katexPromise;
   }
 
   // Puts a question/answer into an element: formatted if possible, plain text otherwise.
@@ -1416,7 +1584,7 @@ kbd {
     if (!mdReady) return text;
     try {
       const div = document.createElement('div');
-      div.innerHTML = toHtml(text, { mathAsText: true });
+      div.innerHTML = toHtml(text, { mathMode: 'text' });
       return div.textContent.replace(/\s+/g, ' ').trim();
     } catch {
       return text;
@@ -1440,6 +1608,7 @@ kbd {
   // Called when a library has finished loading: redraw what's on screen (without flipping back).
   function repaint() {
     if (!els.studyView.hidden && !els.studyMain.hidden && deck.length) paintCardText();
+    if (!els.exportView.hidden && exportCards.length) buildPrintPreview();
   }
 
   Promise.all([loadScript(LIBS.marked), loadScript(LIBS.purify)])
@@ -1728,6 +1897,175 @@ kbd {
     }
   }
 
+  // ---------- Anki import ----------
+  // Reads Anki's "Notes in Plain Text (.txt)" export (and older plain tab-separated exports).
+  // Header lines like "#separator:tab", "#html:true", "#tags column:4" describe the columns;
+  // the first note field becomes the question, the second the answer.
+  const looksLikeAnki = (text) => {
+    const t = text.replace(/^﻿/, '').trimStart();
+    if (/^[\[{]/.test(t)) return false;
+    if (/^#(separator|html|notetype|deck|columns|tags|guid)\b/i.test(t)) return true;
+    return (t.split('\n', 1)[0] || '').includes('\t');
+  };
+
+  const SEPARATORS = { tab: '\t', comma: ',', semicolon: ';', space: ' ', pipe: '|', colon: ':' };
+
+  // CSV-style splitting: quoted fields may contain the separator, line breaks and "" for a quote.
+  function splitRows(text, sep) {
+    const rows = [];
+    let row = [];
+    let field = '';
+    let quoted = false;
+    let wasQuoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (quoted) {
+        if (ch === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else quoted = false;
+        } else field += ch;
+      } else if (ch === '"' && field === '' && !wasQuoted) {
+        quoted = true;
+        wasQuoted = true;
+      } else if (ch === sep) {
+        row.push(field); field = ''; wasQuoted = false;
+      } else if (ch === '\n') {
+        row.push(field); rows.push(row); row = []; field = ''; wasQuoted = false;
+      } else if (ch !== '\r') {
+        field += ch;
+      }
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  // Anki field HTML → the Markdown this app uses. Pictures are collected separately.
+  function ankiHtmlToMarkdown(html, images) {
+    const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');   // inert: nothing runs
+    const inner = (node) => [...node.childNodes].map(walk).join('');
+    const wrap = (mark, s) => (s.trim() ? `${mark}${s.trim()}${mark}` : s);
+
+    function walk(node) {
+      if (node.nodeType === Node.TEXT_NODE) return node.textContent.replace(/ /g, ' ');
+      if (node.nodeType !== Node.ELEMENT_NODE) return '';
+      const tag = node.tagName.toLowerCase();
+      switch (tag) {
+        case 'br': return '\n';
+        case 'div': case 'p': case 'section': case 'article': return `\n${inner(node)}\n`;
+        case 'b': case 'strong': return wrap('**', inner(node));
+        case 'i': case 'em': return wrap('*', inner(node));
+        case 'code': return wrap('`', node.textContent);
+        case 'pre': return `\n\`\`\`\n${node.textContent.replace(/\n$/, '')}\n\`\`\`\n`;
+        case 'h1': case 'h2': case 'h3': case 'h4': case 'h5': case 'h6': return `\n${wrap('**', inner(node))}\n`;
+        case 'ul': case 'ol': {
+          const items = [...node.children].filter((li) => li.tagName.toLowerCase() === 'li');
+          return '\n' + items.map((li, n) => `${tag === 'ol' ? `${n + 1}.` : '-'} ${inner(li).replace(/\n+/g, ' ').trim()}`).join('\n') + '\n';
+        }
+        case 'li': return `\n- ${inner(node).trim()}`;
+        case 'a': {
+          const href = node.getAttribute('href');
+          const text = inner(node);
+          return href && /^(https?:|mailto:)/i.test(href) ? `[${text.trim() || href}](${href})` : text;
+        }
+        case 'img': {
+          const src = (node.getAttribute('src') || '').trim();
+          if (src) images.push(src);
+          return '';
+        }
+        case 'tr': return '\n' + [...node.children].map((c) => inner(c).trim()).join(' | ');
+        case 'script': case 'style': case 'audio': case 'video': return '';
+        default: return inner(node);
+      }
+    }
+
+    return inner(doc.body)
+      .replace(/\[sound:[^\]]*\]/g, '')         // Anki audio tags
+      .replace(/[ \t]+\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
+  // Anki cloze "{{c1::text::hint}}": the front shows a gap, the back the filled-in text.
+  const CLOZE_RE = /\{\{c\d+::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g;
+
+  // Returns { set: { Questions: [...] }, deck, mediaRefs, skipped }
+  function ankiToSet(raw) {
+    const text = raw.replace(/^﻿/, '');
+    const lines = text.split('\n');
+    const header = {};
+    let start = 0;
+    while (start < lines.length) {
+      const m = /^#([^:\n]+):(.*)$/.exec(lines[start].replace(/\r$/, ''));
+      if (!m) break;
+      header[m[1].trim().toLowerCase()] = m[2].trim();
+      start++;
+    }
+    const body = lines.slice(start).join('\n');
+
+    let sep = header.separator;
+    sep = sep ? (SEPARATORS[sep.toLowerCase()] ?? sep[0]) : null;
+    if (!sep) {
+      const first = body.split('\n').find((l) => l.trim()) || '';
+      sep = first.includes('\t') ? '\t' : first.includes(';') ? ';' : ',';
+    }
+    const isHtml = header.html ? header.html.toLowerCase() === 'true' : null;   // null = guess per field
+
+    const col = (key) => { const n = parseInt(header[key], 10); return Number.isInteger(n) && n > 0 ? n - 1 : -1; };
+    const notetypeCol = col('notetype column');
+    const deckCol = col('deck column');
+    const tagsCol = col('tags column');
+    const meta = new Set([col('guid column'), notetypeCol, deckCol, tagsCol].filter((n) => n >= 0));
+    // A tag that looks like a card number (e.g. "1.1", "4.2b", written by this app's Anki export)
+    // becomes the card name again; otherwise cards are numbered.
+    const nameFromTags = (tags) => (tags || '').trim().split(/\s+/).find((t) => /^[\w.\-]{1,12}$/.test(t) && /\d/.test(t)) || '';
+
+    let deck = header.deck || '';
+    let mediaRefs = 0;
+    const questions = [];
+    const skipped = [];
+    const convert = (field, images) => (isHtml === true || (isHtml === null && /<[a-z][^>]*>|&[a-z]+;|&#\d+;/i.test(field)))
+      ? ankiHtmlToMarkdown(field, images)
+      : field.replace(/\[sound:[^\]]*\]/g, '').trim();
+    const firstImage = (list) => {
+      const src = list[0] || '';
+      if (src && !/^(data:|https?:)/i.test(src)) mediaRefs++;
+      return src;
+    };
+
+    splitRows(body, sep).forEach((row, i) => {
+      if (row.every((f) => !f.trim())) return;
+      if (!deck && deckCol >= 0) deck = (row[deckCol] || '').trim();
+      const notetype = notetypeCol >= 0 ? (row[notetypeCol] || '') : header.notetype || '';
+      const fields = row.filter((_, n) => !meta.has(n));
+
+      const qImages = [];
+      const aImages = [];
+      let question = convert(fields[0] || '', qImages);
+      let answer = convert(fields[1] || '', aImages);
+
+      if (/cloze/i.test(notetype) || CLOZE_RE.test(question)) {
+        CLOZE_RE.lastIndex = 0;
+        const full = question;
+        question = full.replace(CLOZE_RE, (_, t, hint) => (hint ? `[${hint.trim()}]` : '[…]'));
+        CLOZE_RE.lastIndex = 0;
+        answer = full.replace(CLOZE_RE, (_, t) => `**${t.trim()}**`) + (answer ? `\n\n${answer}` : '');
+        aImages.unshift(...qImages);
+      }
+      CLOZE_RE.lastIndex = 0;
+
+      if (!question || !answer) { skipped.push(i + 1); return; }
+      const entry = { name: nameFromTags(tagsCol >= 0 ? row[tagsCol] : '') || String(questions.length + 1), question, answer };
+      const image = firstImage(qImages);
+      const answerImage = aImages.length ? firstImage(aImages) : '';
+      if (image) entry.image = image;
+      if (answerImage && answerImage !== image) entry.answerImage = answerImage;
+      questions.push(entry);
+    });
+
+    if (!questions.length) throw new Error('No cards found in this Anki file. Export it from Anki as “Notes in Plain Text (.txt)”.');
+    return { set: { Questions: questions }, deck: deck.split('::').pop().trim(), mediaRefs, skipped };
+  }
+
   // ---------- JSON parsing ----------
   const toText = (v) => (typeof v === 'string' || typeof v === 'number') ? String(v).trim() : '';
   const toImage = (v) => (typeof v === 'string') ? v.trim() : '';
@@ -1736,10 +2074,14 @@ kbd {
     if (!text.trim()) throw new Error('Paste some JSON first.');
 
     let data;
-    try {
-      data = JSON.parse(text);
-    } catch (e) {
-      throw new Error(`That isn't valid JSON.\n${e.message}`);
+    if (looksLikeAnki(text)) {
+      data = ankiToSet(text).set;                     // pasted Anki export
+    } else {
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error(`That isn't valid JSON.\n${e.message}`);
+      }
     }
 
     // Accept { "Questions": [...] }, { "questions": [...] } or a bare array.
@@ -1782,6 +2124,7 @@ kbd {
     els.setupView.hidden = name !== 'setup';
     els.studyView.hidden = name !== 'study';
     els.editorView.hidden = name !== 'editor';
+    els.exportView.hidden = name !== 'export';
     window.scrollTo(0, 0);
   }
 
@@ -1793,7 +2136,7 @@ kbd {
   }
 
   // Live status under the text box: "✓ 42 cards ready" or what's wrong. Returns true if usable.
-  function updateInputStatus(source = '') {
+  function updateInputStatus(source = '', extra = '') {
     const text = els.input.value.trim();
     const s = els.inputStatus;
     s.classList.remove('is-ok', 'is-bad', 'is-empty');
@@ -1808,6 +2151,7 @@ kbd {
       const n = parsed.length;
       let msg = `✓ ${n} card${n === 1 ? '' : 's'} ready${source ? ` from “${source}”` : ''}. Now choose how to learn.`;
       if (skipped.length) msg += ` (${skipped.length} incomplete entr${skipped.length === 1 ? 'y' : 'ies'} will be skipped.)`;
+      if (extra) msg += ` ${extra}`;
       s.textContent = msg;
       s.classList.add('is-ok');
       els.input.removeAttribute('aria-invalid');
@@ -1820,15 +2164,42 @@ kbd {
     }
   }
 
+  let setName = '';          // name of the current set (file name or Anki deck), used for exports
+  const baseName = (filename) => filename.replace(/\.[^.]+$/, '');
+
   async function useFile(file) {
     if (!file) return;
+    let text;
     try {
-      els.input.value = await file.text();
-      showError('');
-      if (updateInputStatus(file.name)) els.loadBtn.focus();
+      text = await file.text();
     } catch {
       showError('Could not read that file.');
+      return;
     }
+    showError('');
+
+    // Anki export (.txt/.tsv/.csv): convert to this app's JSON format right away,
+    // so it can be edited and saved as .json like any other set.
+    if (!/\.json$/i.test(file.name) && looksLikeAnki(text)) {
+      try {
+        const { set, deck, mediaRefs, skipped } = ankiToSet(text);
+        els.input.value = JSON.stringify(set, null, 2);
+        setName = deck || baseName(file.name);
+        const notes = [];
+        if (skipped.length) notes.push(`${skipped.length} note${skipped.length === 1 ? '' : 's'} without question or answer skipped.`);
+        if (mediaRefs) notes.push(`${mediaRefs} picture${mediaRefs === 1 ? '' : 's'} refer${mediaRefs === 1 ? 's' : ''} to Anki media files: copy them next to index.html to see them.`);
+        if (updateInputStatus(`${file.name} (Anki)`, notes.join(' '))) els.loadBtn.focus();
+      } catch (e) {
+        els.input.value = '';
+        updateInputStatus();
+        showError(e.message);
+      }
+      return;
+    }
+
+    els.input.value = text;
+    setName = baseName(file.name);
+    if (updateInputStatus(file.name)) els.loadBtn.focus();
   }
 
   // Returns true when the cards were loaded.
@@ -2124,20 +2495,14 @@ kbd {
     return { Questions: out };
   }
 
-  function safeFilename(raw) {
+  function safeFilename(raw, ext = 'json') {
     let name = (raw || '').trim().replace(/[\\/:*?"<>|]+/g, '-') || 'index-cards';
-    if (!/\.json$/i.test(name)) name += '.json';
+    if (!new RegExp(`\\.${ext}$`, 'i').test(name)) name += `.${ext}`;
     return name;
   }
 
-  function downloadSet() {
-    const set = buildSet();
-    if (!set) return;
-    const text = JSON.stringify(set, null, 2);
-    const filename = safeFilename(els.filenameInput.value);
-    els.filenameInput.value = filename;
-
-    const blob = new Blob([text], { type: 'application/json' });
+  function downloadText(text, filename, type) {
+    const blob = new Blob([text], { type });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -2146,6 +2511,16 @@ kbd {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function downloadSet() {
+    const set = buildSet();
+    if (!set) return;
+    const text = JSON.stringify(set, null, 2);
+    const filename = safeFilename(els.filenameInput.value);
+    els.filenameInput.value = filename;
+    downloadText(text, filename, 'application/json');
+    setName = baseName(filename);
 
     els.input.value = text;
     showEditorMessage(els.editorNotice, `Downloaded ${set.Questions.length} card${set.Questions.length === 1 ? '' : 's'} as “${filename}”.`);
@@ -2168,6 +2543,225 @@ kbd {
       }, null, 2);
     }
     backToSetup();
+  }
+
+  // ---------- Export: Anki file + print layout ----------
+  let exportCards = [];
+
+  function openExport() {
+    let parsed;
+    try {
+      parsed = parseCards(els.input.value).parsed;
+    } catch (e) {
+      showView('setup');
+      showError(e.message);
+      els.input.focus();
+      return;
+    }
+    exportCards = parsed;
+    const n = parsed.length;
+    els.exportCount.textContent = `${n} card${n === 1 ? '' : 's'}`;
+    els.ankiDeck.value = setName || 'Index Cards';
+    showEditorMessage(els.ankiNote, '');
+    showView('export');
+    buildPrintPreview();
+    els.exportBackBtn.focus();
+  }
+
+  function exportFromEditor() {
+    const set = buildSet();
+    if (!set) return;
+    els.input.value = JSON.stringify(set, null, 2);
+    if (!setName) setName = baseName(safeFilename(els.filenameInput.value));
+    openExport();
+  }
+
+  // --- Anki ---
+  // One card field: Markdown → HTML on one line; formulas in Anki's MathJax syntax.
+  function ankiField(text) {
+    let html = null;
+    if (mdReady) {
+      try { html = toHtml(text, { mathMode: 'anki' }); } catch { /* plain fallback below */ }
+    }
+    if (html === null) {
+      html = escapeHtml(text).replace(MATH_RE, (all, keep, d1, d2, i1, i2) => {
+        if (keep) return keep;
+        const display = d1 !== undefined || d2 !== undefined;
+        const tex = (d1 ?? d2 ?? i1 ?? i2).trim();
+        return display ? `\\[${tex}\\]` : `\\(${tex}\\)`;
+      });
+    }
+    return html
+      .replace(/<pre>[\s\S]*?<\/pre>/g, (block) => block.replace(/\n/g, '<br>'))   // keep code line breaks
+      .replace(/\r?\n/g, html.includes('<') ? '' : '<br>')
+      .replace(/\t/g, ' ')
+      .trim();
+  }
+
+  function downloadAnki() {
+    const deck = (els.ankiDeck.value.trim() || 'Index Cards').replace(/[\t\r\n]+/g, ' ');
+    const quote = (s) => `"${s.replace(/"/g, '""')}"`;
+    let mediaRefs = 0;
+    const img = (src) => {
+      if (!src) return '';
+      let s = src;
+      if (!/^(data:|https?:)/i.test(s)) { s = s.split(/[\\/]/).pop(); mediaRefs++; }   // Anki looks in its media folder
+      return `<img src="${escapeHtml(s)}"><br>`;
+    };
+
+    const lines = [
+      '#separator:tab',
+      '#html:true',
+      '#notetype:Basic',
+      `#deck:${deck}`,
+      '#columns:Front\tBack\tTags',
+      '#tags column:3',
+    ];
+    exportCards.forEach((c) => {
+      const front = img(c.image) + ankiField(c.question);
+      const back = img(c.answerImage || c.image) + ankiField(c.answer);
+      const tag = c.name.trim().replace(/\s+/g, '_');
+      lines.push([front, back, tag].map(quote).join('\t'));
+    });
+
+    const filename = safeFilename(deck.replace(/::/g, ' - '), 'txt');
+    downloadText(lines.join('\n') + '\n', filename, 'text/plain;charset=utf-8');
+
+    let msg = `✓ Downloaded ${exportCards.length} card${exportCards.length === 1 ? '' : 's'} as “${filename}”. In Anki: File → Import… → choose the file → Import.`;
+    if (mediaRefs) msg += ` ${mediaRefs} picture${mediaRefs === 1 ? ' uses a file path' : 's use file paths'}: copy those files into Anki’s media folder (Tools → Check Media → View Files).`;
+    if (!mdReady) msg += ' Formatting library not loaded (offline?), so the text was exported without formatting.';
+    showEditorMessage(els.ankiNote, msg);
+  }
+
+  // --- Print layout ---
+  // Sizes in mm on an A4 portrait page (210 × 297). fs/fsBack = starting font size in pt.
+  const PRINT_SIZES = {
+    small:  { cols: 2, rows: 5, w: 90,  h: 55,  fs: 10, fsBack: 8.5 },
+    medium: { cols: 2, rows: 4, w: 99,  h: 70,  fs: 12, fsBack: 9.5 },
+    large:  { cols: 1, rows: 2, w: 148, h: 105, fs: 15, fsBack: 11.5 },
+  };
+  const MM_TO_PX = 96 / 25.4;
+  let previewToken = 0;
+
+  function makePrintFace(card, side, size) {
+    const cell = document.createElement('div');
+    cell.className = `pcard is-${side}`;
+    if (!card) return cell;                          // empty slot on the last page
+
+    if (els.printNames.checked && card.name) {
+      const name = document.createElement('div');
+      name.className = 'pcard-name';
+      name.textContent = card.name;
+      cell.append(name);
+    }
+    const body = document.createElement('div');
+    body.className = 'pcard-body';
+    const inner = document.createElement('div');
+    inner.className = 'pcard-inner';
+
+    const src = side === 'front' ? card.image : (card.answerImage || card.image);
+    if (src) {
+      const img = document.createElement('img');
+      img.className = 'pcard-img';
+      img.alt = '';
+      img.style.maxHeight = `${size.h * 0.45}mm`;
+      img.onerror = () => img.remove();
+      img.src = src;
+      inner.append(img);
+    }
+
+    const text = document.createElement('div');
+    text.className = 'card-text';
+    text.style.fontSize = `${side === 'front' ? size.fs : size.fsBack}pt`;
+    setText(text, side === 'front' ? card.question : card.answer);
+    inner.append(text);
+
+    body.append(inner);
+    cell.append(body);
+    return cell;
+  }
+
+  function makeSheet(label, size) {
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet' + (els.printCutlines.checked ? '' : ' no-cut');
+    const lab = document.createElement('div');
+    lab.className = 'sheet-label';
+    lab.textContent = label;
+    const grid = document.createElement('div');
+    grid.className = 'sheet-grid';
+    grid.style.gridTemplateColumns = `repeat(${size.cols}, ${size.w}mm)`;
+    grid.style.gridTemplateRows = `repeat(${size.rows}, ${size.h}mm)`;
+    sheet.append(lab, grid);
+    return { sheet, grid };
+  }
+
+  // Shrinks the text of one card face until it fits (down to 6 pt). Returns false if it still doesn't.
+  function fitFace(cell) {
+    const body = cell.querySelector('.pcard-body');
+    const text = cell.querySelector('.card-text');
+    if (!body || !text) return true;
+    let size = parseFloat(text.style.fontSize);
+    while (body.scrollHeight > body.clientHeight + 1 && size > 6) {
+      size = Math.max(6, size - 0.5);
+      text.style.fontSize = `${size}pt`;
+    }
+    const img = cell.querySelector('.pcard-img');
+    if (img && body.scrollHeight > body.clientHeight + 1) img.style.maxHeight = `${parseFloat(img.style.maxHeight) * 0.5}mm`;
+    return body.scrollHeight <= body.clientHeight + 1;
+  }
+
+  function zoomSheets() {
+    const available = els.sheets.clientWidth;
+    if (!available) return;
+    els.sheetsInner.style.zoom = String(Math.min(1, available / (210 * MM_TO_PX + 8)));
+  }
+
+  async function buildPrintPreview() {
+    const token = ++previewToken;
+    const size = PRINT_SIZES[els.printSize.value] || PRINT_SIZES.medium;
+    const flipShort = els.printFlip.value === 'short';
+    els.printStatus.textContent = 'Preparing the print preview…';
+
+    if (exportCards.some((c) => hasMath(c.question) || hasMath(c.answer))) await ensureKatex();
+    if (token !== previewToken) return;
+
+    els.sheetsInner.style.zoom = '1';
+    els.sheetsInner.innerHTML = '';
+    const per = size.cols * size.rows;
+    const pages = Math.ceil(exportCards.length / per);
+
+    for (let p = 0; p < pages; p++) {
+      const chunk = exportCards.slice(p * per, (p + 1) * per);
+      const front = makeSheet(`Page ${p * 2 + 1} · questions`, size);
+      const back = makeSheet(`Page ${p * 2 + 2} · answers`, size);
+      for (let k = 0; k < per; k++) {
+        front.grid.append(makePrintFace(chunk[k], 'front', size));
+
+        // Which card's answer goes in back-page slot k? The back is the front seen from behind:
+        // flipping on the long edge mirrors the columns, on the short edge the rows.
+        const r = Math.floor(k / size.cols);
+        const c = k % size.cols;
+        const src = flipShort ? (size.rows - 1 - r) * size.cols + c : r * size.cols + (size.cols - 1 - c);
+        back.grid.append(makePrintFace(chunk[src], 'back', size));
+      }
+      els.sheetsInner.append(front.sheet, back.sheet);
+    }
+
+    // Wait for pictures so the text can be fitted around them.
+    await Promise.all([...els.sheetsInner.querySelectorAll('img')].map((img) => (img.decode ? img.decode().catch(() => {}) : null)));
+    if (token !== previewToken) return;
+
+    let tooLong = 0;
+    els.sheetsInner.querySelectorAll('.pcard').forEach((cell) => {
+      const fits = fitFace(cell);
+      cell.classList.toggle('is-overflow', !fits);
+      if (!fits) tooLong++;
+    });
+    zoomSheets();
+
+    let msg = `${pages * 2} page${pages * 2 === 1 ? '' : 's'} = ${pages} sheet${pages === 1 ? '' : 's'} of paper printed on both sides. Long texts are made smaller to fit.`;
+    if (tooLong) msg += ` ⚠ ${tooLong} card side${tooLong === 1 ? ' is' : 's are'} still too long and will be cut off (red frame): choose a larger card size.`;
+    els.printStatus.textContent = msg;
   }
 
   // ---------- Rounds ----------
@@ -2480,6 +3074,19 @@ kbd {
   els.clearCardsBtn.addEventListener('click', clearCards);
   els.downloadBtn.addEventListener('click', downloadSet);
   els.editorStudyBtn.addEventListener('click', studyFromEditor);
+  els.editorExportBtn.addEventListener('click', exportFromEditor);
+
+  // Export & print events
+  els.exportBtn.addEventListener('click', openExport);
+  els.exportBackBtn.addEventListener('click', backToSetup);
+  els.ankiBtn.addEventListener('click', downloadAnki);
+  els.printBtn.addEventListener('click', () => window.print());
+  [els.printSize, els.printFlip, els.printCutlines, els.printNames].forEach((el) => el.addEventListener('change', buildPrintPreview));
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (!els.exportView.hidden) zoomSheets(); }, 150);
+  });
 
   els.editorList.addEventListener('input', (e) => {
     const field = e.target.dataset.field;
@@ -2541,6 +3148,7 @@ kbd {
 
   els.sampleBtn.addEventListener('click', () => {
     els.input.value = JSON.stringify(SAMPLE, null, 2);
+    setName = 'Index Cards sample';
     showError('');
     updateInputStatus('the sample set');
   });
