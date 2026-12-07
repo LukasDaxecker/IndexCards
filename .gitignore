@@ -12,6 +12,7 @@ desktop.ini
 # Local scratch and backups
 *.bak
 *.tmp
+*.json
 scratch/
 private/
 
