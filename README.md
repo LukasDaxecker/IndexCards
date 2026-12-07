@@ -7,7 +7,7 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 - **Load cards** by opening/dragging a `.json` file or pasting JSON
 - **3D flip cards** – tap, click or press <kbd>Space</kbd> to flip
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)
-- **Shuffle** the deck
+- Cards come in **random order** in every mode (turn **Shuffle** off for the original order)
 - **Rate yourself** ✓ Right / ✗ Wrong and **review only the wrong cards** (remembered per card set in the browser)
 - **Wrong cards come back** 3–5 cards later in the same round, so you fix them while they’re fresh (not in exam mode)
 - **Multiple choice** – pick the right answer out of four; the wrong options are answers from other cards (same chapter first). Switch between flip cards and multiple choice any time

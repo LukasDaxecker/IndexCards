@@ -1132,12 +1132,14 @@ kbd {
             <li><kbd>1</kbd> = wrong, <kbd>2</kbd> = right</li>
             <li><kbd>F</kbd> turns focus mode on or off (only the card, full screen), <kbd>Esc</kbd> leaves it</li>
           </ul>
+          <h3>Card order</h3>
+          <p>Cards come in a new random order every time, in every mode. Turn <strong>Shuffle</strong> off to go through them in the order of the file instead; it stays off until you load a set again.</p>
           <h3>Wrong cards come back</h3>
           <p>When you rate a card ✗ Wrong while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
           <h3>Multiple choice</h3>
           <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
           <h3>Quick session</h3>
-          <p><strong>⚡ Quick session</strong> studies just 15 cards for a short break. Each quick session takes the next cards you haven’t had yet (in order, or random ones with <strong>Shuffle</strong> on), even after closing the page; at the end, <strong>Next 15 cards</strong> continues. Once every card has come up, it starts over. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
+          <p><strong>⚡ Quick session</strong> studies just 15 cards for a short break. Each quick session takes random cards you haven’t had yet (or the next ones in order with <strong>Shuffle</strong> off), even after closing the page; at the end, <strong>Next 15 cards</strong> continues. Once every card has come up, it starts over. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
         </div>
       </details>
     </section>
@@ -1284,7 +1286,7 @@ kbd {
         <button type="button" id="back-btn" class="btn btn-ghost">← New set</button>
         <p id="progress" class="progress" aria-live="polite"></p>
         <div class="toolbar-end">
-          <button type="button" id="shuffle-btn" class="btn btn-ghost" aria-pressed="false">Shuffle</button>
+          <button type="button" id="shuffle-btn" class="btn btn-ghost" aria-pressed="true" title="Cards come in random order; turn off for the original order">Shuffle</button>
           <button type="button" id="focus-btn" class="btn btn-ghost" aria-pressed="false" aria-label="Focus mode" title="Focus mode (F)"><span aria-hidden="true">⛶</span><span class="focus-btn-text"> Focus</span></button>
         </div>
       </div>
@@ -1612,7 +1614,7 @@ kbd {
   let retrySlots = [];       // parallel to `deck`: null for a first showing, else { result } for a retry
   let retryStats = new Map();// card index → { tries, fixed } for cards retried this round
   let flipped = false;
-  let shuffled = false;
+  let shuffled = true;       // random card order in every mode (Shuffle off = original order)
   let mode = 'all';          // 'all' | 'review' | 'exam'
   let results = new Map();   // card index → 'right' | 'wrong' (first rating this round; counts for the score)
   let wrong = new Set();     // card indices currently marked wrong (saved in the browser)
@@ -2468,8 +2470,8 @@ kbd {
       storageKey = 'indexcards:wrong:' + hashString(cards.map((c) => c.question + '\u0000' + c.answer).join('\u0001'));
       wrong = loadWrong();
       covered = loadCovered();
-      shuffled = false;
-      els.shuffleBtn.setAttribute('aria-pressed', 'false');
+      shuffled = true;   // every new start of a set comes in random order
+      els.shuffleBtn.setAttribute('aria-pressed', 'true');
 
       // Start loading the formula renderer early if any card needs it.
       if (cards.some((c) => hasMath(c.question) || hasMath(c.answer))) ensureKatex();
