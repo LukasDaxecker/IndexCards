@@ -101,6 +101,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 
 ```
 index.html   the complete app (HTML, CSS and JavaScript in one file)
+LICENSE      MIT license
 sets/        card sets (*.json) – optional
 images/      pictures used by card sets – optional
 ```
@@ -112,3 +113,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `ty
 - **Types:** `feat`, `fix`, `ui`, `a11y`, `refactor`, `perf`, `docs`, `chore`
 - **Scopes:** `cards`, `study`, `review`, `exam`, `editor`, `import`, `render`, `images`, `theme`, `storage`
 - The body explains *what* and *why*; a `Todoist: <task>` footer links a commit to its task.
+
+## License
+
+[MIT](LICENSE) © 2026 Lukas Daxecker – free to use, copy, modify and share, as long as the copyright notice stays in.
