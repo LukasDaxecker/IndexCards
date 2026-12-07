@@ -5,6 +5,7 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 ## Features
 
 - **Load cards** by opening/dragging a `.json` file or pasting JSON
+- **Spreadsheet import** – open a `.csv`, `.tsv` or Excel file (`.xlsx`, `.xls`, `.ods`), or paste cells copied from a spreadsheet
 - **3D flip cards** – tap, click or press <kbd>Space</kbd> to flip
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)
 - Cards come in **random order** in every mode (turn **Shuffle** off for the original order)
@@ -55,6 +56,22 @@ Questions and answers support simple Markdown: `**bold**`, `*italic*`, lists (`-
 Formulas use LaTeX: `$a^2 + b^2 = c^2$` inline or `$$\\frac{a}{b}$$` on its own line. In JSON, backslashes must be doubled.
 
 Markdown and formula rendering load from a CDN; offline, cards fall back to plain text.
+
+## Spreadsheets (CSV / Excel)
+
+Write one card per row with a header row naming the columns, in any order:
+
+| name | question | answer | image | answerImage |
+|---|---|---|---|---|
+| 1.1 | What is a system? | Ein System ist … | | |
+
+`question` and `answer` are required. German headers (`Frage`, `Antwort`, `Kapitel`, `Bild`, `Antwortbild`) and `front`/`back` work too. Without a header row the columns are read in order: `name, question, answer` (or `question, answer` with only two columns).
+
+- **CSV/TSV:** comma, semicolon (German Excel) and tab separators are detected; UTF-8 and Excel's Windows-1252 "CSV" both work. Line breaks inside quoted cells are kept.
+- **Excel / LibreOffice** (`.xlsx`, `.xlsm`, `.xls`, `.ods`): the first sheet with cards is used. Reading these loads [SheetJS](https://sheetjs.com) from a CDN, so it needs an internet connection; CSV works offline.
+- **Paste:** copy the cells including the header row and paste them into the text box.
+
+Markdown and formulas work as in JSON, but backslashes are written only once (`$\frac{a}{b}$`). The imported set appears as JSON, so it can be edited and saved with the card editor.
 
 ## Anki
 

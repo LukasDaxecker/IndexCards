@@ -1083,13 +1083,13 @@ kbd {
         <h2 id="step1-title" class="step-title"><span class="step-num" aria-hidden="true">1</span>Add your cards</h2>
 
         <label id="dropzone" class="dropzone">
-          <input type="file" id="file-input" class="visually-hidden" accept=".json,application/json,.txt,.tsv,.csv,text/plain,text/tab-separated-values,text/csv" aria-describedby="dz-sub">
+          <input type="file" id="file-input" class="visually-hidden" accept=".json,application/json,.csv,.tsv,.xlsx,.xlsm,.xls,.ods,.txt,text/plain,text/tab-separated-values,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet" aria-describedby="dz-sub">
           <span class="dz-icon" aria-hidden="true">📂</span>
-          <span class="dz-title">Open a .json file</span>
-          <span id="dz-sub" class="dz-sub">or an Anki export (.txt) · click to choose a file, or drag it here</span>
+          <span class="dz-title">Open a card file</span>
+          <span id="dz-sub" class="dz-sub">.json, a spreadsheet (.csv, .xlsx) or an Anki export (.txt) · click to choose a file, or drag it here</span>
         </label>
 
-        <div class="or-divider" aria-hidden="true"><span>or paste the JSON</span></div>
+        <div class="or-divider" aria-hidden="true"><span>or paste JSON or spreadsheet cells</span></div>
 
         <label for="json-input" class="field-label">Card data (JSON)</label>
         <textarea
@@ -1134,7 +1134,7 @@ kbd {
       </div>
 
       <details class="help">
-        <summary>Help: file format, formatting, pictures, Anki, printing and keyboard shortcuts</summary>
+        <summary>Help: file format, spreadsheets, formatting, pictures, Anki, printing and keyboard shortcuts</summary>
         <div class="help-body">
           <h3>File format</h3>
           <p>Each card needs a <code>question</code> and an <code>answer</code>. The <code>name</code> (for example a chapter number) is optional.</p>
@@ -1143,6 +1143,9 @@ kbd {
     "question": "What is a system?",
     "answer": "Ein System ist …" }
 ] }</code></pre>
+          <h3>Cards from a spreadsheet (CSV / Excel)</h3>
+          <p>Write one card per row in Excel, LibreOffice or Google Sheets, with a header row naming the columns: <code>name</code>, <code>question</code>, <code>answer</code> and optionally <code>image</code> and <code>answerImage</code> (German <code>Frage</code>/<code>Antwort</code> works too). Then open the <code>.xlsx</code> or <code>.csv</code> file here, or copy the cells including the header row and paste them into the text box. Without a header row the columns are read in order: name, question, answer.</p>
+          <p>Line breaks inside a cell stay line breaks, and Markdown and formulas work as in JSON, but backslashes are written only once: <code>$\frac{a}{b}$</code>. The cards are converted to JSON, so you can edit and save them with the card editor. Opening <code>.xlsx</code> files needs an internet connection; CSV files work offline.</p>
           <h3>Formatting (Markdown)</h3>
           <p>Questions and answers can use simple Markdown. In a JSON file, write a line break as <code>\n</code>.</p>
           <table>
@@ -1707,15 +1710,19 @@ kbd {
     purify: CDN + 'dompurify@3.1.6/dist/purify.min.js',
     katexJs: CDN + 'katex@0.16.11/dist/katex.min.js',
     katexCss: CDN + 'katex@0.16.11/dist/katex.min.css',
+    // SheetJS (Excel files) only loads when an Excel file is opened. Current versions are
+    // published on SheetJS's own CDN; jsDelivr's older build is the fallback.
+    xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+    xlsxFallback: CDN + 'xlsx@0.18.5/dist/xlsx.full.min.js',
   };
   let mdReady = false;
   let katexState = 'idle';   // 'idle' | 'loading' | 'ready' | 'failed'
 
-  function loadScript(src) {
+  function loadScript(src, cors = true) {
     return new Promise((resolve, reject) => {
       const s = document.createElement('script');
       s.src = src;
-      s.crossOrigin = 'anonymous';
+      if (cors) s.crossOrigin = 'anonymous';
       s.onload = resolve;
       s.onerror = reject;
       document.head.append(s);
@@ -2396,6 +2403,129 @@ kbd {
     return { set: { Questions: questions }, deck: deck.split('::').pop().trim(), mediaRefs, skipped };
   }
 
+  // ---------- Spreadsheet import (CSV / TSV / Excel) ----------
+  // A header row names the columns: name, question, answer, image, answerImage (English or
+  // German, any order, any case). Without a header row the columns are read by position:
+  // question, answer, or name, question, answer when there are three or more.
+  const COLUMN_NAMES = {
+    name: ['name', 'id', 'nr', 'no', 'number', 'nummer', 'chapter', 'kapitel', '#'],
+    question: ['question', 'questions', 'frage', 'fragen', 'front', 'vorderseite'],
+    answer: ['answer', 'answers', 'antwort', 'antworten', 'back', 'rückseite', 'rueckseite'],
+    image: ['image', 'questionimage', 'picture', 'bild', 'fragebild'],
+    answerImage: ['answerimage', 'answerpicture', 'antwortbild'],
+  };
+  const EXCEL_FILE = /\.(xlsx|xlsm|xls|ods)$/i;
+  const normHeader = (s) => String(s ?? '').replace(/^﻿/, '').trim().toLowerCase().replace(/[\s_\-.:]+/g, '');
+
+  // Header cells → { field: column index }, or null if the row isn't a header.
+  function headerColumns(row) {
+    const cols = {};
+    row.forEach((cell, i) => {
+      const h = normHeader(cell);
+      const field = Object.keys(COLUMN_NAMES).find((f) => COLUMN_NAMES[f].includes(h));
+      if (field && !(field in cols)) cols[field] = i;
+    });
+    return ('question' in cols && 'answer' in cols) ? cols : null;
+  }
+
+  // Separator of a CSV text: tab, semicolon (Excel in German) or comma, whichever the
+  // first line uses most (quoted parts ignored).
+  function detectSeparator(text) {
+    const first = (text.split('\n').find((l) => l.trim()) || '').replace(/"[^"]*"/g, '');
+    const count = (c) => first.split(c).length - 1;
+    return ['\t', ';'].reduce((best, c) => (count(c) > count(best) ? c : best), ',');
+  }
+
+  const hasAnkiHeader = (text) => /^#(separator|html|notetype|deck|columns|tags|guid)\b/i.test(text.replace(/^﻿/, '').trimStart());
+
+  // Pasted text or a .txt file counts as a spreadsheet only when it starts with a header row.
+  const looksLikeSpreadsheet = (text) => {
+    const t = text.replace(/^﻿/, '').trimStart();
+    if (!t || /^[\[{#]/.test(t)) return false;
+    const firstLine = splitRows(t.split('\n', 1)[0], detectSeparator(t))[0] || [];
+    return firstLine.length >= 2 && !!headerColumns(firstLine);
+  };
+
+  // rows: arrays of cell values. Returns { set, skipped, hasHeader, order }
+  // (order: how a file without header row was read, e.g. "question, answer").
+  function rowsToSet(rawRows) {
+    const rows = rawRows.map((r) => r.map((c) => (c == null ? '' : String(c).replace(/\r\n?/g, '\n'))));
+    const first = rows.findIndex((r) => r.some((c) => c.trim()));
+    if (first < 0) throw new Error('This file has no cards in it.');
+
+    let cols = headerColumns(rows[first]);
+    const hasHeader = !!cols;
+    if (!cols) {
+      // Width = the rightmost column that has text in any row.
+      const width = rows.reduce((w, r) => {
+        let last = r.length;
+        while (last > 0 && !r[last - 1].trim()) last--;
+        return Math.max(w, last);
+      }, 0);
+      cols = width >= 3 ? { name: 0, question: 1, answer: 2 } : { question: 0, answer: 1 };
+      if (width < 2) throw new Error('Each row needs at least a question and an answer column. Tip: add a header row “name, question, answer”.');
+    }
+
+    const cell = (row, field) => (field in cols ? (row[cols[field]] || '').trim() : '');
+    const questions = [];
+    const skipped = [];
+    rows.slice(hasHeader ? first + 1 : first).forEach((row, i) => {
+      if (row.every((c) => !c.trim())) return;
+      const question = cell(row, 'question');
+      const answer = cell(row, 'answer');
+      if (!question || !answer) { skipped.push(i + 1); return; }
+      const entry = { name: cell(row, 'name') || String(questions.length + 1), question, answer };
+      const image = cell(row, 'image');
+      const answerImage = cell(row, 'answerImage');
+      if (image) entry.image = image;
+      if (answerImage && answerImage !== image) entry.answerImage = answerImage;
+      questions.push(entry);
+    });
+
+    if (!questions.length) throw new Error('No cards found. Every row needs a question and an answer.');
+    const order = hasHeader ? '' : ('name' in cols ? 'name, question, answer' : 'question, answer');
+    return { set: { Questions: questions }, skipped, hasHeader, order };
+  }
+
+  const csvToSet = (text) => {
+    const t = text.replace(/^﻿/, '');
+    return rowsToSet(splitRows(t, detectSeparator(t)));
+  };
+
+  // Excel's "CSV" (not "CSV UTF-8") is saved in Windows-1252; decode that so umlauts survive.
+  async function readTextFile(file) {
+    const buf = await file.arrayBuffer();
+    try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch { return new TextDecoder('windows-1252').decode(buf); }
+  }
+
+  let xlsxPromise = null;
+  function loadSheetJS() {
+    if (window.XLSX) return Promise.resolve();
+    xlsxPromise ??= loadScript(LIBS.xlsx, false)
+      .catch(() => loadScript(LIBS.xlsxFallback))
+      .catch((e) => { xlsxPromise = null; throw e; });
+    return xlsxPromise;
+  }
+
+  // Uses the first sheet that has cards. Returns rowsToSet's result plus the sheet name.
+  async function excelToSet(file) {
+    const buf = await file.arrayBuffer();
+    try { await loadSheetJS(); } catch {
+      throw new Error('Opening Excel files needs an internet connection. Save the sheet as CSV (File → Save As → CSV UTF-8) and open that instead.');
+    }
+    let wb;
+    try { wb = window.XLSX.read(buf, { type: 'array' }); } catch {
+      throw new Error('Could not read that Excel file.');
+    }
+    let firstError = null;
+    for (const sheet of wb.SheetNames) {
+      const rows = window.XLSX.utils.sheet_to_json(wb.Sheets[sheet], { header: 1, raw: false, defval: '', blankrows: false });
+      try { return { ...rowsToSet(rows), sheet }; } catch (e) { firstError ??= e; }
+    }
+    throw firstError || new Error('This Excel file has no sheets.');
+  }
+
   // ---------- JSON parsing ----------
   const toText = (v) => (typeof v === 'string' || typeof v === 'number') ? String(v).trim() : '';
   const toImage = (v) => (typeof v === 'string') ? v.trim() : '';
@@ -2404,7 +2534,9 @@ kbd {
     if (!text.trim()) throw new Error('Paste some JSON first.');
 
     let data;
-    if (looksLikeAnki(text)) {
+    if (looksLikeSpreadsheet(text)) {
+      data = csvToSet(text).set;                      // pasted CSV, or cells copied from Excel (with header row)
+    } else if (looksLikeAnki(text)) {
       data = ankiToSet(text).set;                     // pasted Anki export
     } else {
       try {
@@ -2543,32 +2675,77 @@ kbd {
   let setName = '';          // name of the current set (file name or Anki deck), used for exports
   const baseName = (filename) => filename.replace(/\.[^.]+$/, '');
 
+  // Puts a converted set (spreadsheet or Anki) into the text box as JSON,
+  // so it can be edited and saved as .json like any other set.
+  function useConvertedSet(set, name, label, notes = []) {
+    els.input.value = JSON.stringify(set, null, 2);
+    setName = name;
+    if (updateInputStatus(label, notes.join(' '))) els.loadBtn.focus();
+  }
+
+  function failConversion(e) {
+    els.input.value = '';
+    updateInputStatus();
+    showError(e.message);
+  }
+
+  const skippedRowsNote = (skipped) =>
+    `${skipped.length} row${skipped.length === 1 ? '' : 's'} without question or answer skipped.`;
+
   async function useFile(file) {
     if (!file) return;
+    showError('');
+
+    // Excel / LibreOffice: read with SheetJS (loaded on demand).
+    if (EXCEL_FILE.test(file.name)) {
+      els.inputStatus.className = 'input-status is-empty';
+      els.inputStatus.textContent = `Reading “${file.name}”…`;
+      try {
+        const { set, skipped, hasHeader, order, sheet } = await excelToSet(file);
+        const notes = [];
+        if (skipped.length) notes.push(skippedRowsNote(skipped));
+        if (!hasHeader) notes.push(`No header row found, so the columns were read in order (${order}).`);
+        useConvertedSet(set, baseName(file.name), `${file.name}, sheet ${sheet}`, notes);
+      } catch (e) {
+        failConversion(e);
+      }
+      return;
+    }
+
     let text;
     try {
-      text = await file.text();
+      text = await readTextFile(file);
     } catch {
       showError('Could not read that file.');
       return;
     }
-    showError('');
+    const isJson = /\.json$/i.test(file.name);
 
-    // Anki export (.txt/.tsv/.csv): convert to this app's JSON format right away,
-    // so it can be edited and saved as .json like any other set.
-    if (!/\.json$/i.test(file.name) && looksLikeAnki(text)) {
+    // CSV / TSV: a header row anywhere, or a .csv/.tsv file without Anki header lines.
+    if (!isJson && (looksLikeSpreadsheet(text)
+        || (/\.(csv|tsv)$/i.test(file.name) && !hasAnkiHeader(text) && !/^\s*[\[{]/.test(text)))) {
+      try {
+        const { set, skipped, hasHeader, order } = csvToSet(text);
+        const notes = [];
+        if (skipped.length) notes.push(skippedRowsNote(skipped));
+        if (!hasHeader) notes.push(`No header row found, so the columns were read in order (${order}).`);
+        useConvertedSet(set, baseName(file.name), `${file.name} (spreadsheet)`, notes);
+      } catch (e) {
+        failConversion(e);
+      }
+      return;
+    }
+
+    // Anki export (.txt/.tsv/.csv): convert to this app's JSON format right away.
+    if (!isJson && looksLikeAnki(text)) {
       try {
         const { set, deck, mediaRefs, skipped } = ankiToSet(text);
-        els.input.value = JSON.stringify(set, null, 2);
-        setName = deck || baseName(file.name);
         const notes = [];
         if (skipped.length) notes.push(`${skipped.length} note${skipped.length === 1 ? '' : 's'} without question or answer skipped.`);
         if (mediaRefs) notes.push(`${mediaRefs} picture${mediaRefs === 1 ? '' : 's'} refer${mediaRefs === 1 ? 's' : ''} to Anki media files: copy them next to index.html to see them.`);
-        if (updateInputStatus(`${file.name} (Anki)`, notes.join(' '))) els.loadBtn.focus();
+        useConvertedSet(set, deck || baseName(file.name), `${file.name} (Anki)`, notes);
       } catch (e) {
-        els.input.value = '';
-        updateInputStatus();
-        showError(e.message);
+        failConversion(e);
       }
       return;
     }
