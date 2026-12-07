@@ -672,7 +672,6 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 @media (min-width: 900px) {
   .app:has(> #setup-view:not([hidden])) { max-width: 1120px; }
   .steps { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
-  .steps .mode-grid { grid-template-columns: 1fr; }
 }
 
 .step {
@@ -733,7 +732,13 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 
 .step-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.mode-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }   /* 2 × 2: study, MC / exam, quick */
+@media (max-width: 520px) { .mode-grid { grid-template-columns: 1fr; } }
+@media (min-width: 521px) {
+  .mode-grid .mode-btn { padding: 16px; }
+  .mode-grid .mode-title { font-size: 1.08rem; }
+  .mode-grid .mode-desc { font-size: .92rem; }
+}
 .mode-btn {
   appearance: none;
   display: flex;
@@ -756,10 +761,6 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .mode-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .mode-btn.is-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .mode-btn.is-primary:hover { filter: brightness(1.08); }
-.session-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 14px; }
-.session-label { font-weight: 600; }
-.session-row select { width: auto; min-width: 140px; }
-.session-hint { flex-basis: 100%; color: var(--muted); font-size: .9rem; }
 .mode-title { font-size: 1.2rem; font-weight: 700; }
 .mode-desc { font-size: .98rem; line-height: 1.45; opacity: .92; }
 
@@ -1058,18 +1059,10 @@ kbd {
             <span class="mode-title"><span aria-hidden="true">🎓</span> Exam mode</span>
             <span class="mode-desc">Random questions with a time limit. You get a grade at the end.</span>
           </button>
-        </div>
-        <div class="session-row">
-          <label for="session-size" class="session-label">Cards per session</label>
-          <select id="session-size" aria-describedby="session-hint">
-            <option value="0">All cards</option>
-            <option value="10">10 cards</option>
-            <option value="15">15 cards</option>
-            <option value="20">20 cards</option>
-            <option value="30">30 cards</option>
-            <option value="50">50 cards</option>
-          </select>
-          <span id="session-hint" class="session-hint">Short sessions for quick study breaks. The next session continues with cards you haven’t had yet.</span>
+          <button type="button" id="setup-quick-btn" class="mode-btn">
+            <span class="mode-title"><span aria-hidden="true">⚡</span> Quick session</span>
+            <span class="mode-desc">15 cards for a short study break. The next one continues with cards you haven’t had yet.</span>
+          </button>
         </div>
       </section>
       </div>
@@ -1116,8 +1109,8 @@ kbd {
           <p>When you rate a card ✗ Wrong while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
           <h3>Multiple choice</h3>
           <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
-          <h3>Short sessions</h3>
-          <p>Under <strong>Cards per session</strong> choose e.g. <strong>15 cards</strong> for a quick break. Each session takes the next cards you haven’t had yet (in order, or random ones with <strong>Shuffle</strong> on); after the last one, <strong>Next 15 cards</strong> continues. Once every card has come up, it starts over. Reviewing wrong cards is limited to the same number; exam mode keeps its own question count.</p>
+          <h3>Quick session</h3>
+          <p><strong>⚡ Quick session</strong> studies just 15 cards for a short break. Each quick session takes the next cards you haven’t had yet (in order, or random ones with <strong>Shuffle</strong> on), even after closing the page; at the end, <strong>Next 15 cards</strong> continues. Once every card has come up, it starts over. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
         </div>
       </details>
     </section>
@@ -1434,7 +1427,7 @@ kbd {
     sampleBtn: $('sample-btn'),
     backBtn: $('back-btn'),
     shuffleBtn: $('shuffle-btn'),
-    sessionSize: $('session-size'),
+    setupQuickBtn: $('setup-quick-btn'),
     prevBtn: $('prev-btn'),
     nextBtn: $('next-btn'),
     progress: $('progress'),
@@ -1595,9 +1588,9 @@ kbd {
   let choiceSlots = [];      // parallel to `deck`: null until shown, then { options: [card indices], picked: card index | null }
   let answerKeys = [];       // normalised answer per card, to keep duplicate answers out of the options
   let mcSize = 0;            // options per question (≤ 4, fewer if the set has fewer different answers)
-  let sessionSize = 0;       // cards per session (0 = all cards)
-  let covered = new Set();   // card indices already had in earlier short sessions of this cycle
-  let session = null;        // current short session: { num, of } (null when studying all cards or reviewing)
+  let sessionSize = 0;       // cards per session: QUICK_SIZE in a quick session, 0 = all cards
+  let covered = new Set();   // card indices already had in earlier quick sessions of this cycle
+  let session = null;        // current quick session: { num, of } or { review, of } (null otherwise)
 
   // ---------- Formatting: Markdown + formulas ----------
   // marked (Markdown → HTML) and DOMPurify (removes anything unsafe) load from a CDN in the
@@ -2054,21 +2047,10 @@ kbd {
     }
   }
 
-  // ---------- Short sessions: size setting + which cards were already had (per card set) ----------
-  const SESSION_KEY = 'indexcards:session-size';
+  // ---------- Quick sessions: which cards were already had (per card set) ----------
+  const QUICK_SIZE = 15;
   const coveredKey = () => storageKey.replace(':wrong:', ':covered:');
 
-  function loadSessionSize() {
-    let n = 0;
-    try { n = Math.floor(Number(localStorage.getItem(SESSION_KEY))) || 0; } catch { /* default: all cards */ }
-    if (![...els.sessionSize.options].some((o) => Number(o.value) === n)) n = 0;
-    sessionSize = n;
-    els.sessionSize.value = String(n);
-  }
-  function saveSessionSize() {
-    sessionSize = Math.max(0, Math.floor(Number(els.sessionSize.value)) || 0);
-    try { localStorage.setItem(SESSION_KEY, String(sessionSize)); } catch { /* not critical */ }
-  }
   function loadCovered() {
     try {
       const saved = JSON.parse(localStorage.getItem(coveredKey()) || '[]');
@@ -2386,8 +2368,9 @@ kbd {
     if (updateInputStatus(file.name)) els.loadBtn.focus();
   }
 
-  // Returns true when the cards were loaded. `style`: 'flip' or 'mc' (multiple choice).
-  function loadCards(style = 'flip') {
+  // Returns true when the cards were loaded. `style`: 'flip' or 'mc' (multiple choice);
+  // `quick`: study QUICK_SIZE cards per session instead of all of them.
+  function loadCards(style = 'flip', quick = false) {
     try {
       const { parsed, skipped } = parseCards(els.input.value);
       const keys = parsed.map(answerKey);
@@ -2401,6 +2384,7 @@ kbd {
       answerKeys = keys;
       mcSize = options;
       answerStyle = style;
+      sessionSize = quick ? QUICK_SIZE : 0;
       storageKey = 'indexcards:wrong:' + hashString(cards.map((c) => c.question + '\u0000' + c.answer).join('\u0001'));
       wrong = loadWrong();
       covered = loadCovered();
@@ -3054,7 +3038,7 @@ kbd {
     const notes = [`${total} ${isExam ? 'question' : 'card'}${total === 1 ? '' : 's'}`, `Ø ${formatDuration(usedMs / total)} per ${isExam ? 'question' : 'card'}`];
     if (isExam) notes.push(`time limit ${formatDuration(lastExam.limitMs)}`);
     if (unrated) notes.push(isExam ? `${unrated} not answered (counted as wrong)` : `${unrated} not rated (counted as not correct)`);
-    if (!isExam && session && !session.review) notes.push(`session ${session.num} of ${session.of}`);
+    if (!isExam && session && !session.review) notes.push(`quick session ${session.num} of ${session.of}`);
     if (!isExam && answerStyle === 'mc') notes.push('multiple choice');
     if (!isExam && retryStats.size) {
       const fixed = [...retryStats.values()].filter((r) => r.fixed).length;
@@ -3154,7 +3138,7 @@ kbd {
       els.modeLabel.title = '';
       if (mode === 'all') {
         if (session) {
-          els.modeLabel.textContent = `Session ${session.num} / ${session.of}`;
+          els.modeLabel.textContent = `⚡ Quick session ${session.num} / ${session.of}`;
           els.modeLabel.title = `${roundCards.length} of ${cards.length} cards`;
         }
       } else {
@@ -3447,8 +3431,7 @@ kbd {
   els.loadBtn.addEventListener('click', () => loadCards());
   els.setupMcBtn.addEventListener('click', () => loadCards('mc'));
   els.mcBtn.addEventListener('click', toggleAnswerStyle);
-  els.sessionSize.addEventListener('change', saveSessionSize);
-  loadSessionSize();
+  els.setupQuickBtn.addEventListener('click', () => loadCards('flip', true));
   els.choiceList.addEventListener('click', (e) => {
     const btn = e.target.closest('.choice');
     if (btn) pick(Number(btn.dataset.k));
