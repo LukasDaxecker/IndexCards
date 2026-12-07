@@ -1,6 +1,8 @@
 # Index Cards
 
-A lightweight flashcard app for studying from a simple JSON file. Everything runs in the browser: no server, no account, no build step, no install. Just open `index.html`.
+A lightweight flashcard app for studying from a simple JSON file. Everything runs in the browser: no server, no account, no build step, no install. Use it online or just open `index.html`.
+
+**▶ Use it online: [lukasdaxecker.github.io/IndexCards](https://lukasdaxecker.github.io/IndexCards/)**, nothing to install. It works the same on phones, tablets and computers.
 
 Your cards never leave your device: files you open are read in the browser, and progress is saved only in that browser (see [Privacy](#privacy)).
 
@@ -30,15 +32,14 @@ Your cards never leave your device: files you open are read in the browser, and 
 
 ## Usage
 
-1. Download or clone this repository (*Code → Download ZIP* works too).
-2. Open `index.html` in any modern browser.
-3. Open a card file (or click **Try the sample set**) and choose **Study cards**, **Multiple choice**, **Exam mode** or **Quick session**.
+1. Open [the live site](https://lukasdaxecker.github.io/IndexCards/), or for offline use download this repository (*Code → Download ZIP*) and open `index.html` in any modern browser.
+2. Open a card file (or click **Try the sample set**) and choose **Study cards**, **Multiple choice**, **Exam mode** or **Quick session**.
 
 ### Try the example set
 
 [`sets/example.json`](sets/example.json) is a small set about learning with index cards (active recall, spaced repetition, the forgetting curve). It shows the main features in one file: Markdown, lists, a formula, a code block, a link and a picture ([`images/example-forgetting-curve.svg`](images/example-forgetting-curve.svg)).
 
-Open `index.html`, click **Open a card file** and choose `sets/example.json`, or drag the file onto the page.
+Download [`example.json`](https://lukasdaxecker.github.io/IndexCards/sets/example.json), then click **Open a card file** on the site and choose it, or drag it onto the page. In a downloaded copy, open `sets/example.json` from the repository folder.
 
 To use your own sets, put the `.json` files anywhere you like. Card sets (`*.json`, `*.txt`) are ignored by git, so a private set in your copy of this folder is not committed by accident; only the example set is part of the repository.
 
