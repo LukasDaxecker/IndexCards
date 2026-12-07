@@ -945,6 +945,32 @@ kbd {
 .edit-question { min-height: 3.2em; }
 .edit-answer { min-height: 4.6em; }
 
+/* Duplicate question warning (editor and edit dialog) */
+.dup-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin: -4px 0 0;
+  color: var(--warn);
+  font-size: .85rem;
+  font-weight: 600;
+}
+.dup-warning[hidden] { display: none; }
+.dup-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.dup-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+.edit-card.is-duplicate { border-color: var(--warn); }
+.editor-dups { color: var(--warn); }
+
 /* Image slots in the editor */
 .img-slots { display: grid; gap: 10px; }
 @media (min-width: 640px) { .img-slots { grid-template-columns: 1fr 1fr; } }
@@ -1199,7 +1225,7 @@ kbd {
             <li><kbd>H</kbd> (or <strong>💡 Hint</strong>) shows the start of the answer on the front: first the first word, then the first line</li>
             <li><kbd>1</kbd> = wrong, <kbd>2</kbd> = right</li>
             <li><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> (or <strong>↶ Undo</strong>) takes back your last rating or multiple-choice pick and goes back to that card, e.g. after a mis-tap. Press it again to go further back.</li>
-            <li><kbd>E</kbd> (or <strong>✎ Edit</strong>) fixes a typo in the card on screen without leaving the session. The change goes into the set and your editor draft, and your progress is kept. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels. Not available during an exam.</li>
+            <li><kbd>E</kbd> (or <strong>✎ Edit</strong>) fixes a typo in the card on screen without leaving the session. The change goes into the set and your editor draft, and your progress is kept. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels. Not available during an exam. If the new question matches another card, a warning says which one.</li>
             <li><kbd>F</kbd> turns focus mode on or off (only the card, full screen), <kbd>Esc</kbd> leaves it</li>
           </ul>
           <h3>Card order</h3>
@@ -1315,6 +1341,7 @@ kbd {
           Question
           <textarea class="edit-question" data-field="question" rows="2"></textarea>
         </label>
+        <p class="dup-warning" hidden></p>
         <label class="edit-label">
           Answer
           <textarea class="edit-answer" data-field="answer" rows="3"></textarea>
@@ -1541,8 +1568,9 @@ kbd {
         </label>
         <label class="edit-label">
           Question
-          <textarea id="edit-question" rows="3"></textarea>
+          <textarea id="edit-question" rows="3" aria-describedby="edit-dup"></textarea>
         </label>
+        <p id="edit-dup" class="dup-warning" hidden></p>
         <label class="edit-label">
           Answer
           <textarea id="edit-answer" rows="5"></textarea>
@@ -1691,6 +1719,7 @@ kbd {
     editDialogName: $('edit-dialog-name'),
     editName: $('edit-name'),
     editQuestion: $('edit-question'),
+    editDup: $('edit-dup'),
     editAnswer: $('edit-answer'),
     editError: $('edit-error'),
     editCancelBtn: $('edit-cancel-btn'),
@@ -3048,7 +3077,10 @@ kbd {
       li.dataset.index = String(i);
       li.querySelector('.edit-card-num').textContent = `Card ${i + 1}`;
       li.querySelector('.edit-name').value = card.name;
-      li.querySelector('.edit-question').value = card.question;
+      const q = li.querySelector('.edit-question');
+      q.value = card.question;
+      li.querySelector('.dup-warning').id = `dup-${i}`;
+      q.setAttribute('aria-describedby', `dup-${i}`);
       li.querySelector('.edit-answer').value = card.answer;
       li.querySelector('.delete-btn').setAttribute('aria-label', `Delete card ${i + 1}`);
       li.querySelectorAll('.img-slot').forEach((slot) => updateSlot(slot, card[slot.dataset.slot]));
@@ -3058,12 +3090,80 @@ kbd {
       });
       els.editorList.append(li);
     });
+    updateDuplicates();
     updateEditorCount();
+  }
+
+  // ---------- Duplicate questions ----------
+  // Two questions count as the same when they only differ in case, spacing, Markdown emphasis
+  // or the punctuation at the end ("What is a system?" = "what is a  **system**").
+  const dupKey = (text) => toText(text)
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/[*_`]/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/[\s?!.:;,]+$/, '')
+    .trim();
+
+  let editorDupCount = 0;   // cards whose question also appears on another card
+
+  // Marks every editor card whose question already exists on another card, with links to
+  // the other cards. Only a warning: the set can still be saved and studied.
+  function updateDuplicates() {
+    const groups = new Map();
+    editorCards.forEach((c, i) => {
+      const key = dupKey(c.question);
+      if (!key) return;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(i);
+    });
+
+    editorDupCount = 0;
+    [...els.editorList.children].forEach((li, i) => {
+      const key = dupKey(editorCards[i]?.question);
+      const others = key ? groups.get(key).filter((j) => j !== i) : [];
+      const warn = li.querySelector('.dup-warning');
+      const sig = others.join(',');
+      li.classList.toggle('is-duplicate', others.length > 0);
+      if (others.length) editorDupCount++;
+      if (warn.dataset.sig === sig) return;   // unchanged: don't rebuild (keeps focus on the links)
+      warn.dataset.sig = sig;
+      warn.replaceChildren();
+      warn.hidden = !others.length;
+      if (!others.length) return;
+      warn.append(`⚠ Same question as`);
+      others.forEach((j, k) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'dup-link';
+        b.dataset.target = String(j);
+        const name = editorCards[j].name.trim();
+        b.textContent = `card ${j + 1}${name ? ` (${name})` : ''}`;
+        b.setAttribute('aria-label', `Go to card ${j + 1}, which has the same question`);
+        const item = document.createElement('span');   // keeps the comma next to its link
+        item.append(b, k < others.length - 1 ? ',' : '');
+        warn.append(item);
+      });
+    });
   }
 
   function updateEditorCount() {
     const n = editorCards.filter((c) => c.question.trim() || c.answer.trim()).length;
-    els.editorCount.textContent = `${n} card${n === 1 ? '' : 's'}`;
+    els.editorCount.replaceChildren(`${n} card${n === 1 ? '' : 's'}`);
+    if (editorDupCount) {
+      const span = document.createElement('span');
+      span.className = 'editor-dups';
+      span.textContent = ` · ${editorDupCount} with a duplicate question`;
+      els.editorCount.append(span);
+    }
+  }
+
+  // Edit dialog while studying: warns when the edited question matches another card in the set.
+  function updateEditDup() {
+    const key = dupKey(els.editQuestion.value);
+    const other = key ? cards.findIndex((c, i) => i !== editingIdx && dupKey(c.question) === key) : -1;
+    els.editDup.hidden = other === -1;
+    els.editDup.textContent = other === -1 ? '' : `⚠ Card ${cards[other].name} already has this question.`;
   }
 
   function focusField(index, field, scroll = true) {
@@ -4079,6 +4179,7 @@ kbd {
     els.editQuestion.value = card.question;
     els.editAnswer.value = card.answer;
     showEditorMessage(els.editError, '');
+    updateEditDup();
     timerPause();
     els.editDialog.showModal();
     // Start in the field on screen: the answer once the card is flipped, otherwise the question.
@@ -4190,7 +4291,10 @@ kbd {
   els.editCardBtn.addEventListener('click', openCardEdit);
   els.editCancelBtn.addEventListener('click', cancelCardEdit);
   els.editForm.addEventListener('submit', (e) => { e.preventDefault(); saveCardEdit(); });
-  els.editForm.addEventListener('input', () => showEditorMessage(els.editError, ''));
+  els.editForm.addEventListener('input', (e) => {
+    showEditorMessage(els.editError, '');
+    if (e.target === els.editQuestion) updateEditDup();
+  });
   els.editForm.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); saveCardEdit(); }
   });
@@ -4281,11 +4385,15 @@ kbd {
     editorCards[Number(li.dataset.index)][field] = e.target.value;
     li.classList.remove('is-incomplete');
     if (field === 'image' || field === 'answerImage') updateSlot(e.target.closest('.img-slot'), e.target.value, true);
+    if (field === 'question' || field === 'name') updateDuplicates();   // names appear in the warning links
     updateEditorCount();
     saveDraft();
   });
 
   els.editorList.addEventListener('click', (e) => {
+    const dup = e.target.closest('.dup-link');
+    if (dup) { focusField(Number(dup.dataset.target), 'question'); return; }
+
     const del = e.target.closest('.delete-btn');
     if (del) { deleteCard(Number(del.closest('.edit-card').dataset.index)); return; }
 

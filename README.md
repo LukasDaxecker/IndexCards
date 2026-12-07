@@ -15,7 +15,7 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 - **Multiple choice** – pick the right answer out of four; the wrong options are answers from other cards (same chapter first). Switch between flip cards and multiple choice any time
 - **Round summary** with percentage, time and the list of missed cards
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend)
-- **Card editor** – create and edit cards in the browser and download them as `.json`
+- **Card editor** – create and edit cards in the browser and download them as `.json`; warns when a question already exists in the set
 - **Markdown & formulas** – bold, lists, code and LaTeX formulas via KaTeX
 - **Pictures** on cards (path, URL or embedded image)
 - **Anki import & export** – open Anki's plain-text export, or download a file for Anki's *File → Import*
