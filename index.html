@@ -507,6 +507,13 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .missed ol { margin: 8px 0 0; padding-left: 1.4em; display: flex; flex-direction: column; gap: 6px; font-size: .92rem; }
 .missed-name { margin-right: 6px; color: var(--wrong); font-size: .78rem; font-weight: 700; }
 .missed-tag { margin-left: 6px; color: var(--muted); font-size: .8rem; font-style: italic; }
+.missed li { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.missed li:last-child { padding-bottom: 0; border-bottom: none; }
+.missed-q { font-weight: 600; }
+.missed-answer { margin: 4px 0 0; color: var(--ink); font-size: .9rem; }
+.missed-answer-label { display: block; margin-bottom: 1px; color: var(--right); font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.missed-answer .card-text { margin: 0; }
+.missed-answer .card-text.md { overflow-x: auto; }
 
 .summary-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 
@@ -1591,6 +1598,44 @@ kbd {
     }
   }
 
+  // Missed cards on the summary page: the question on one line, the correct answer below it
+  // (formatted like on the card, so lists, code and formulas stay readable).
+  let missedCards = [];      // [{ i: card index, answered: bool }]
+  function buildMissedList() {
+    els.missedList.innerHTML = '';
+    missedCards.forEach(({ i, answered }) => {
+      const card = cards[i];
+      if (!card) return;
+      const li = document.createElement('li');
+      const q = document.createElement('div');
+      q.className = 'missed-q';
+      if (card.name) {
+        const name = document.createElement('span');
+        name.className = 'missed-name';
+        name.textContent = card.name;
+        q.append(name);
+      }
+      q.append(plainText(card.question));
+      if (!answered) {
+        const tag = document.createElement('span');
+        tag.className = 'missed-tag';
+        tag.textContent = '(not answered)';
+        q.append(tag);
+      }
+      const ans = document.createElement('div');
+      ans.className = 'missed-answer';
+      const label = document.createElement('span');
+      label.className = 'missed-answer-label';
+      label.textContent = 'Answer';
+      const body = document.createElement('div');
+      body.className = 'card-text';
+      setText(body, card.answer);
+      ans.append(label, body);
+      li.append(q, ans);
+      els.missedList.append(li);
+    });
+  }
+
   // Links on the hidden side of the card must not be reachable with Tab.
   function syncLinkTabs() {
     els.question.querySelectorAll('a').forEach((a) => { a.tabIndex = flipped ? -1 : 0; });
@@ -1609,6 +1654,7 @@ kbd {
   function repaint() {
     if (!els.studyView.hidden && !els.studyMain.hidden && deck.length) paintCardText();
     if (!els.exportView.hidden && exportCards.length) buildPrintPreview();
+    if (!els.summary.hidden && missedCards.length) buildMissedList();
   }
 
   Promise.all([loadScript(LIBS.marked), loadScript(LIBS.purify)])
@@ -2844,21 +2890,8 @@ kbd {
 
     // List of the cards answered wrong (in an exam also the unanswered ones)
     const missedIdx = deck.filter((i) => results.get(i) === 'wrong' || (isExam && !results.has(i)));
-    els.missedList.innerHTML = '';
-    missedIdx.forEach((i) => {
-      const li = document.createElement('li');
-      const name = document.createElement('span');
-      name.className = 'missed-name';
-      name.textContent = cards[i].name;
-      li.append(name, plainText(cards[i].question));
-      if (!results.has(i)) {
-        const tag = document.createElement('span');
-        tag.className = 'missed-tag';
-        tag.textContent = '(not answered)';
-        li.append(tag);
-      }
-      els.missedList.append(li);
-    });
+    missedCards = missedIdx.map((i) => ({ i, answered: results.has(i) }));
+    buildMissedList();
     els.missedTitle.textContent = isExam && unrated
       ? `Show the ${missedIdx.length} question${missedIdx.length === 1 ? '' : 's'} you got wrong or didn’t answer`
       : `Show the ${missedIdx.length} card${missedIdx.length === 1 ? '' : 's'} you got wrong`;
