@@ -9,6 +9,7 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)
 - **Shuffle** the deck
 - **Rate yourself** ✓ Right / ✗ Wrong and **review only the wrong cards** (remembered per card set in the browser)
+- **Wrong cards come back** 3–5 cards later in the same round, so you fix them while they’re fresh (not in exam mode)
 - **Round summary** with percentage, time and the list of missed cards
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend)
 - **Card editor** – create and edit cards in the browser and download them as `.json`

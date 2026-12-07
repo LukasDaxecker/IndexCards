@@ -230,6 +230,7 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 }
 .badge.is-wrong { color: var(--wrong); }
 .badge.is-right { color: var(--right); }
+.badge.is-retry { color: var(--accent); }
 
 /* Body of a face: picture (optional) + text */
 .card-body {
@@ -1037,6 +1038,8 @@ kbd {
             <li><kbd>Space</kbd> flips a card, <kbd>←</kbd> <kbd>→</kbd> move between cards</li>
             <li><kbd>1</kbd> = wrong, <kbd>2</kbd> = right</li>
           </ul>
+          <h3>Wrong cards come back</h3>
+          <p>When you rate a card ✗ Wrong while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
         </div>
       </details>
     </section>
@@ -1479,12 +1482,15 @@ kbd {
 
   // ---------- State ----------
   let cards = [];            // all parsed cards, original order
-  let deck = [];             // indices into `cards` for the current round
+  let deck = [];             // indices into `cards` for the current round (a card can appear again as a retry)
   let pos = 0;               // position within `deck`
+  let roundCards = [];       // the cards of this round, each once (used for the score)
+  let retrySlots = [];       // parallel to `deck`: null for a first showing, else { result } for a retry
+  let retryStats = new Map();// card index → { tries, fixed } for cards retried this round
   let flipped = false;
   let shuffled = false;
   let mode = 'all';          // 'all' | 'review' | 'exam'
-  let results = new Map();   // card index → 'right' | 'wrong' (this round)
+  let results = new Map();   // card index → 'right' | 'wrong' (first rating this round; counts for the score)
   let wrong = new Set();     // card indices currently marked wrong (saved in the browser)
   let storageKey = null;
 
@@ -2822,6 +2828,9 @@ kbd {
     if (newMode !== 'exam') stopExam();
     mode = newMode;
     deck = customDeck ? customDeck : (shuffled ? shuffleArray(base) : base);
+    roundCards = deck.slice();
+    retrySlots = deck.map(() => null);
+    retryStats = new Map();
     pos = 0;
     results = new Map();
     els.summary.hidden = true;
@@ -2839,9 +2848,9 @@ kbd {
     timerPause();
 
     const isExam = mode === 'exam' && lastExam !== null;
-    const total = deck.length;
-    const right = deck.filter((i) => results.get(i) === 'right').length;
-    const wrongThisRound = deck.filter((i) => results.get(i) === 'wrong').length;
+    const total = roundCards.length;
+    const right = roundCards.filter((i) => results.get(i) === 'right').length;
+    const wrongThisRound = roundCards.filter((i) => results.get(i) === 'wrong').length;
     const unrated = total - right - wrongThisRound;
     const exact = total ? (right / total) * 100 : 0;
     const pct = Math.round(exact);
@@ -2886,10 +2895,14 @@ kbd {
     const notes = [`${total} ${isExam ? 'question' : 'card'}${total === 1 ? '' : 's'}`, `Ø ${formatDuration(usedMs / total)} per ${isExam ? 'question' : 'card'}`];
     if (isExam) notes.push(`time limit ${formatDuration(lastExam.limitMs)}`);
     if (unrated) notes.push(isExam ? `${unrated} not answered (counted as wrong)` : `${unrated} not rated (counted as not correct)`);
+    if (!isExam && retryStats.size) {
+      const fixed = [...retryStats.values()].filter((r) => r.fixed).length;
+      notes.push(`${fixed} of ${retryStats.size} wrong card${retryStats.size === 1 ? '' : 's'} right on retry`);
+    }
     els.summaryNote.textContent = notes.join(' · ');
 
     // List of the cards answered wrong (in an exam also the unanswered ones)
-    const missedIdx = deck.filter((i) => results.get(i) === 'wrong' || (isExam && !results.has(i)));
+    const missedIdx = roundCards.filter((i) => results.get(i) === 'wrong' || (isExam && !results.has(i)));
     missedCards = missedIdx.map((i) => ({ i, answered: results.has(i) }));
     buildMissedList();
     els.missedTitle.textContent = isExam && unrated
@@ -2933,10 +2946,12 @@ kbd {
   }
 
   function setBadge(idx) {
-    const result = results.get(idx);
+    const slot = retrySlots[pos];
+    const result = slot ? slot.result : results.get(idx);
     let text = '';
     let cls = '';
-    if (result === 'right') { text = '✓ Right'; cls = 'is-right'; }
+    if (slot && !result) { text = '↻ Retry'; cls = 'is-retry'; }
+    else if (result === 'right') { text = '✓ Right'; cls = 'is-right'; }
     else if (result === 'wrong') { text = '✗ Wrong'; cls = 'is-wrong'; }
     else if (mode === 'all' && wrong.has(idx)) { text = 'Missed before'; cls = 'is-wrong'; }
 
@@ -3025,9 +3040,22 @@ kbd {
   function rate(isRight) {
     if (!flipped || els.studyMain.hidden) return;
     const idx = deck[pos];
-    results.set(idx, isRight ? 'right' : 'wrong');
-    if (isRight) wrong.delete(idx); else wrong.add(idx);
-    saveWrong();
+    const slot = retrySlots[pos];
+    if (slot) {
+      // A retry: the first rating still counts for the score and the review list.
+      slot.result = isRight ? 'right' : 'wrong';
+      const stats = retryStats.get(idx);
+      stats.fixed = isRight;
+    } else {
+      results.set(idx, isRight ? 'right' : 'wrong');
+      if (isRight) wrong.delete(idx); else wrong.add(idx);
+      saveWrong();
+    }
+    if (!exam) {
+      dropPendingRetries(idx);
+      if (!isRight) queueRetry(idx);
+      else if (!slot && !deck.some((d, p) => d === idx && retrySlots[p])) retryStats.delete(idx); // corrected before any retry
+    }
     if (exam && pos === deck.length - 1 && deck.length - results.size > 0) {
       // Last question rated but some earlier ones are still open: stay so they can go back.
       render();
@@ -3036,6 +3064,33 @@ kbd {
       next();
     }
     if (!els.studyMain.hidden) els.card.focus(); // so Space flips the next card
+  }
+
+  // ---------- Retry wrong cards within the round ----------
+  // A card rated wrong comes back 3–5 cards later, while the answer is still fresh.
+  // If fewer cards are left, it goes to the end of the round.
+  const RETRY_MIN_GAP = 3;
+  const RETRY_MAX_GAP = 5;
+
+  function queueRetry(idx) {
+    const gap = RETRY_MIN_GAP + Math.floor(Math.random() * (RETRY_MAX_GAP - RETRY_MIN_GAP + 1));
+    const at = Math.min(pos + 1 + gap, deck.length);
+    deck.splice(at, 0, idx);
+    retrySlots.splice(at, 0, { result: null });
+    const stats = retryStats.get(idx) || { tries: 0, fixed: false };
+    stats.tries++;
+    retryStats.set(idx, stats);
+  }
+
+  // Removes retries of this card that are still waiting further on
+  // (e.g. it was rated again after going back with ←).
+  function dropPendingRetries(idx) {
+    for (let p = deck.length - 1; p > pos; p--) {
+      if (deck[p] === idx && retrySlots[p] && !retrySlots[p].result) {
+        deck.splice(p, 1);
+        retrySlots.splice(p, 1);
+      }
+    }
   }
 
   // Fisher–Yates shuffle (returns a new array)
@@ -3054,14 +3109,17 @@ kbd {
     els.shuffleBtn.setAttribute('aria-pressed', String(shuffled));
     if (els.studyMain.hidden) return; // takes effect when the next round starts
 
+    // Re-order the cards of the round; retries still waiting are dropped.
     const current = deck[pos];
     if (shuffled) {
-      deck = shuffleArray(deck);
+      deck = shuffleArray(roundCards);
       pos = 0;
     } else {
-      deck = deck.slice().sort((a, b) => a - b);
+      deck = roundCards.slice().sort((a, b) => a - b);
       pos = deck.indexOf(current); // stay on the same card
     }
+    roundCards = deck.slice();
+    retrySlots = deck.map(() => null);
     render();
   }
 
