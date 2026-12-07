@@ -15,15 +15,20 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Spreadsheet import** – open a `.csv`, `.tsv` or Excel file (`.xlsx`, `.xls`, `.ods`), or paste cells copied from a spreadsheet
 - **3D flip cards** – tap, click or press <kbd>Space</kbd> to flip
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)
+- **Hints** – reveal the first word, then the first line of the answer before flipping (<kbd>H</kbd>)
+- **Focus mode** – full screen with only the card (<kbd>F</kbd>)
 - Cards come in **random order** in every mode (turn **Shuffle** off for the original order)
 - **Rate yourself** ✓ Right / ✗ Wrong and **review only the wrong cards** (remembered per card set in the browser)
 - **Undo the last rating** – take back a mis-tap with *↶ Undo*, <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd>, even from the end-of-round page
 - **Wrong cards come back** 3–5 cards later in the same round, so you fix them while they’re fresh (not in exam mode)
 - **Multiple choice** – pick the right answer out of four; the wrong options are answers from other cards (same chapter first). Switch between flip cards and multiple choice any time
 - **Reverse cards** – study question → answer, answer → question, or **both directions** (like Anki's *Basic and reversed*); works in every mode and is remembered in the browser
-- **Round summary** with percentage, time and the list of missed cards
-- **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend)
+- **Quick session** – 15 cards for a short break, mixing wrong, new and already known cards; the next session continues with cards you haven't had yet
+- **Round summary** with percentage, time and the list of missed cards with their answers
+- **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend), with the grading table shown before you start
+- **Study calendar** – a heatmap of the last 20 weeks on the home page shows how many cards you rated each day
 - **Card editor** – create and edit cards in the browser and download them as `.json`; warns when a question already exists in the set
+- **Edit while studying** – fix a typo in the card on screen without leaving the session (<kbd>E</kbd>); the change goes into the set and your progress is kept
 - **Markdown & formulas** – bold, lists, code and LaTeX formulas via KaTeX
 - **Pictures** on cards (path, URL or embedded image)
 - **Anki import & export** – open Anki's plain-text export, or download a file for Anki's *File → Import*
@@ -114,6 +119,9 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 | <kbd>2</kbd> | Mark right |
 | <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> | Pick an option (multiple choice) |
 | <kbd>U</kbd> / <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> | Undo the last rating or pick (press again to go further back) |
+| <kbd>H</kbd> | Show a hint (press again for more) |
+| <kbd>E</kbd> | Edit the card on screen (not during an exam) |
+| <kbd>F</kbd> | Focus mode on/off (<kbd>Esc</kbd> leaves it) |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> | Start studying (in the JSON box) / add card (in the editor) |
 
 ## Project structure
