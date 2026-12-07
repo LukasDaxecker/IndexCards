@@ -2236,7 +2236,7 @@ kbd {
   const GRADE_LABELS = { 1: 'Sehr gut', 2: 'Gut', 3: 'Befriedigend', 4: 'Genügend', 5: 'Nicht genügend' };
   let exam = null;           // running exam: { limitMs, startedAt, endsAt, interval }
   let lastExam = null;       // finished exam, for the review page: { limitMs, usedMs, timedOut }
-  let examSetupFrom = null;  // 'main' | 'summary' (where Cancel returns to)
+  let examSetupFrom = null;  // 'setup' (start page) | 'main' | 'summary' (where Cancel returns to)
 
   // ≤60 % → 5, ≤70 % → 4, ≤80 % → 3, ≤90 % → 2, above → 1 (uses the exact percentage)
   function gradeFor(pct) {
@@ -2320,10 +2320,11 @@ kbd {
     });
   }
 
-  function openExamSetup() {
+  // from: 'setup' when opened from the start page; otherwise worked out from the screen on show.
+  function openExamSetup(from) {
     if (exam || !cards.length) return;
     timerPause();
-    examSetupFrom = els.summary.hidden ? 'main' : 'summary';
+    examSetupFrom = from === 'setup' ? 'setup' : els.summary.hidden ? 'main' : 'summary';
 
     const n = cards.length;
     const saved = loadExamSettings();
@@ -2352,7 +2353,13 @@ kbd {
   function cancelExamSetup() {
     els.examSetup.hidden = true;
     els.subbar.hidden = false;
-    if (examSetupFrom === 'summary') {
+    if (examSetupFrom === 'setup') {
+      // Opened from the start page: go back there instead of revealing the
+      // study round that loading the set started behind the exam form.
+      timerPause();
+      showView('setup');
+      els.setupExamBtn.focus();
+    } else if (examSetupFrom === 'summary') {
       els.summary.hidden = false;
       els.progress.textContent = `${deck.length} / ${deck.length}`;
       els.summaryTitle.focus();
@@ -4853,9 +4860,9 @@ kbd {
   els.summaryRestartBtn.addEventListener('click', () => startRound('all'));
 
   // Exam events
-  els.setupExamBtn.addEventListener('click', () => { if (loadCards()) openExamSetup(); });
-  els.examBtn.addEventListener('click', openExamSetup);
-  els.summaryExamBtn.addEventListener('click', openExamSetup);
+  els.setupExamBtn.addEventListener('click', () => { if (loadCards()) openExamSetup('setup'); });
+  els.examBtn.addEventListener('click', () => openExamSetup());
+  els.summaryExamBtn.addEventListener('click', () => openExamSetup());
   els.examCancelBtn.addEventListener('click', cancelExamSetup);
   els.examSetup.addEventListener('submit', submitExamSetup);
   els.examSetup.addEventListener('input', () => { updateExamHint(); showExamError(''); });
