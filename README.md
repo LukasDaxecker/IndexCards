@@ -10,6 +10,7 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 - **Shuffle** the deck
 - **Rate yourself** ✓ Right / ✗ Wrong and **review only the wrong cards** (remembered per card set in the browser)
 - **Wrong cards come back** 3–5 cards later in the same round, so you fix them while they’re fresh (not in exam mode)
+- **Multiple choice** – pick the right answer out of four; the wrong options are answers from other cards (same chapter first). Switch between flip cards and multiple choice any time
 - **Round summary** with percentage, time and the list of missed cards
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend)
 - **Card editor** – create and edit cards in the browser and download them as `.json`
@@ -23,7 +24,7 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 
 1. Download or clone this repository.
 2. Open `index.html` in any modern browser.
-3. Open a card file (or click **Try the sample set**) and choose **Study cards** or **Exam mode**.
+3. Open a card file (or click **Try the sample set**) and choose **Study cards**, **Multiple choice** or **Exam mode**.
 
 ## JSON format
 
@@ -72,6 +73,7 @@ Markdown and formula rendering load from a CDN; offline, cards fall back to plai
 | <kbd>←</kbd> <kbd>→</kbd> | Previous / next card |
 | <kbd>1</kbd> | Mark wrong |
 | <kbd>2</kbd> | Mark right |
+| <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> | Pick an option (multiple choice) |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> | Start studying (in the JSON box) / add card (in the editor) |
 
 ## Project structure

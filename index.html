@@ -125,7 +125,8 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .btn-primary:hover:not(:disabled) { filter: brightness(1.08); }
 .btn-secondary { background: var(--surface); border-color: var(--line); }
 .btn-ghost:hover:not(:disabled), .btn-secondary:hover:not(:disabled) { background: var(--surface); border-color: var(--line); }
-.btn-ghost[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.btn-ghost[aria-pressed="true"],
+.btn-ghost[aria-pressed="true"]:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn-small { min-height: 36px; padding: 6px 12px; font-size: .88rem; }
 
 .btn-right { background: var(--right); color: #fff; }
@@ -396,6 +397,58 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
   transform: none;
   transition: opacity .25s .15s, transform .25s .15s, visibility 0s;
 }
+
+/* ---------- Multiple choice ---------- */
+.study-main.is-mc .card-face { min-height: clamp(170px, 28vh, 300px); }
+.study-main.is-mc .card[aria-disabled="true"] { cursor: default; }
+.choices { display: flex; flex-direction: column; gap: 8px; }
+.choice-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+@media (min-width: 760px) { .choice-list { grid-template-columns: 1fr 1fr; } }
+.choice-list li { display: flex; }
+.choice {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background .15s, opacity .2s, transform .1s;
+}
+.choice:hover:not([aria-disabled="true"]) { border-color: var(--accent); }
+.choice:active:not([aria-disabled="true"]) { transform: scale(.98); }
+.choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.choice[aria-disabled="true"] { cursor: default; }
+.choice-key {
+  flex: none;
+  width: 1.9em;
+  height: 1.9em;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 700;
+}
+.choice .card-text { flex: 1; margin: 0; font-size: .98rem; line-height: 1.45; }
+.choice .card-text.md strong { color: inherit; }
+.choice.is-correct { border-color: var(--right); background: color-mix(in srgb, var(--right) 14%, var(--surface)); }
+.choice.is-correct .choice-key { background: var(--right); border-color: var(--right); color: var(--on-color); }
+.choice.is-incorrect { border-color: var(--wrong); background: color-mix(in srgb, var(--wrong) 12%, var(--surface)); }
+.choice.is-incorrect .choice-key { background: var(--wrong); border-color: var(--wrong); color: var(--on-color); }
+.choice.is-dimmed { opacity: .5; }
+.choice-feedback { margin: 0; min-height: 1.5em; text-align: center; font-weight: 700; }
+.choice-feedback.is-right { color: var(--right); }
+.choice-feedback.is-wrong { color: var(--wrong); }
 
 /* ---------- Navigation ---------- */
 .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -937,7 +990,7 @@ kbd {
 /* ---------- Adaptations ---------- */
 @media (hover: none) { .kbd-hint { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .card-inner, #progress-fill, .rate-row, .rate-row.is-visible { transition: none; }
+  .card-inner, #progress-fill, .rate-row, .rate-row.is-visible, .choice { transition: none; }
   .mode-label.is-exam.is-low { animation: none; }
 }
 </style>
@@ -992,6 +1045,10 @@ kbd {
             <span class="mode-title">Study cards <span aria-hidden="true">→</span></span>
             <span class="mode-desc">Go through all cards, flip them, rate yourself and repeat the ones you got wrong.</span>
           </button>
+          <button type="button" id="setup-mc-btn" class="mode-btn">
+            <span class="mode-title"><span aria-hidden="true">☑</span> Multiple choice</span>
+            <span class="mode-desc">Pick the right answer out of four. The wrong options are answers from other cards.</span>
+          </button>
           <button type="button" id="setup-exam-btn" class="mode-btn">
             <span class="mode-title"><span aria-hidden="true">🎓</span> Exam mode</span>
             <span class="mode-desc">Random questions with a time limit. You get a grade at the end.</span>
@@ -1040,6 +1097,8 @@ kbd {
           </ul>
           <h3>Wrong cards come back</h3>
           <p>When you rate a card ✗ Wrong while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
+          <h3>Multiple choice</h3>
+          <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
         </div>
       </details>
     </section>
@@ -1192,6 +1251,7 @@ kbd {
       <div id="subbar" class="subbar">
         <span id="mode-label" class="mode-label" hidden></span>
         <span id="score" class="score"></span>
+        <button type="button" id="mc-btn" class="btn btn-ghost btn-small" aria-pressed="false">☑ Multiple choice</button>
         <button type="button" id="exam-btn" class="btn btn-ghost btn-small">🎓 Exam</button>
         <button type="button" id="review-btn" class="btn btn-ghost btn-small"></button>
       </div>
@@ -1238,6 +1298,16 @@ kbd {
         <p id="flip-hint" class="hint">
           Tap the card to flip<span class="kbd-hint"> · Space to flip · ← → to navigate · 1 = wrong · 2 = right</span>
         </p>
+        <p id="mc-hint" class="hint" hidden>
+          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate</span>
+        </p>
+
+        <!-- Multiple choice: the right answer + answers from other cards -->
+        <div id="choices" class="choices" role="group" aria-labelledby="choices-label" hidden>
+          <p id="choices-label" class="visually-hidden">Possible answers</p>
+          <ol id="choice-list" class="choice-list"></ol>
+          <p id="choice-feedback" class="choice-feedback" role="status" aria-live="polite"></p>
+        </div>
 
         <div id="rate-row" class="rate-row" role="group" aria-label="Did you know the answer?">
           <button type="button" id="wrong-btn" class="btn btn-wrong">✗ Wrong</button>
@@ -1367,6 +1437,14 @@ kbd {
     rateRow: $('rate-row'),
     wrongBtn: $('wrong-btn'),
     rightBtn: $('right-btn'),
+    flipHint: $('flip-hint'),
+    // multiple choice
+    setupMcBtn: $('setup-mc-btn'),
+    mcBtn: $('mc-btn'),
+    mcHint: $('mc-hint'),
+    choices: $('choices'),
+    choiceList: $('choice-list'),
+    choiceFeedback: $('choice-feedback'),
     // review page
     summary: $('summary'),
     summaryTitle: $('summary-title'),
@@ -1493,6 +1571,10 @@ kbd {
   let results = new Map();   // card index → 'right' | 'wrong' (first rating this round; counts for the score)
   let wrong = new Set();     // card indices currently marked wrong (saved in the browser)
   let storageKey = null;
+  let answerStyle = 'flip';  // 'flip' (flip + rate yourself) | 'mc' (multiple choice); exams always flip
+  let choiceSlots = [];      // parallel to `deck`: null until shown, then { options: [card indices], picked: card index | null }
+  let answerKeys = [];       // normalised answer per card, to keep duplicate answers out of the options
+  let mcSize = 0;            // options per question (≤ 4, fewer if the set has fewer different answers)
 
   // ---------- Formatting: Markdown + formulas ----------
   // marked (Markdown → HTML) and DOMPurify (removes anything unsafe) load from a CDN in the
@@ -1658,7 +1740,7 @@ kbd {
 
   // Called when a library has finished loading: redraw what's on screen (without flipping back).
   function repaint() {
-    if (!els.studyView.hidden && !els.studyMain.hidden && deck.length) paintCardText();
+    if (!els.studyView.hidden && !els.studyMain.hidden && deck.length) { paintCardText(); paintChoiceTexts(); }
     if (!els.exportView.hidden && exportCards.length) buildPrintPreview();
     if (!els.summary.hidden && missedCards.length) buildMissedList();
   }
@@ -2254,12 +2336,21 @@ kbd {
     if (updateInputStatus(file.name)) els.loadBtn.focus();
   }
 
-  // Returns true when the cards were loaded.
-  function loadCards() {
+  // Returns true when the cards were loaded. `style`: 'flip' or 'mc' (multiple choice).
+  function loadCards(style = 'flip') {
     try {
       const { parsed, skipped } = parseCards(els.input.value);
+      const keys = parsed.map(answerKey);
+      const options = Math.min(MC_OPTIONS, new Set(keys).size);
+      if (style === 'mc' && options < 2) {
+        showError('Multiple choice needs at least two cards with different answers.');
+        return false;
+      }
       showError('');
       cards = parsed;
+      answerKeys = keys;
+      mcSize = options;
+      answerStyle = style;
       storageKey = 'indexcards:wrong:' + hashString(cards.map((c) => c.question + '\u0000' + c.answer).join('\u0001'));
       wrong = loadWrong();
       shuffled = false;
@@ -2830,6 +2921,7 @@ kbd {
     deck = customDeck ? customDeck : (shuffled ? shuffleArray(base) : base);
     roundCards = deck.slice();
     retrySlots = deck.map(() => null);
+    choiceSlots = deck.map(() => null);
     retryStats = new Map();
     pos = 0;
     results = new Map();
@@ -2895,6 +2987,7 @@ kbd {
     const notes = [`${total} ${isExam ? 'question' : 'card'}${total === 1 ? '' : 's'}`, `Ø ${formatDuration(usedMs / total)} per ${isExam ? 'question' : 'card'}`];
     if (isExam) notes.push(`time limit ${formatDuration(lastExam.limitMs)}`);
     if (unrated) notes.push(isExam ? `${unrated} not answered (counted as wrong)` : `${unrated} not rated (counted as not correct)`);
+    if (!isExam && answerStyle === 'mc') notes.push('multiple choice');
     if (!isExam && retryStats.size) {
       const fixed = [...retryStats.values()].filter((r) => r.fixed).length;
       notes.push(`${fixed} of ${retryStats.size} wrong card${retryStats.size === 1 ? '' : 's'} right on retry`);
@@ -2987,6 +3080,10 @@ kbd {
 
     // Buttons
     els.examBtn.hidden = Boolean(exam);
+    els.mcBtn.hidden = Boolean(exam);
+    els.mcBtn.setAttribute('aria-pressed', String(answerStyle === 'mc'));
+    els.mcBtn.disabled = mcSize < 2;
+    els.mcBtn.title = mcSize < 2 ? 'Needs at least two cards with different answers' : 'Pick the answer from several options';
     if (exam) {
       els.reviewBtn.textContent = 'Hand in exam';
       els.reviewBtn.disabled = false;
@@ -3013,12 +3110,17 @@ kbd {
     els.card.classList.toggle('has-image', Boolean(card.image || card.answerImage));
     preload(cards[deck[pos + 1]]);
     setBadge(idx);
+    renderChoices();
+    updateNav();
+    updateSubbar();
+  }
 
+  function updateNav() {
+    const total = deck.length;
     els.progress.textContent = `${pos + 1} / ${total}`;
     els.progressFill.style.width = `${((pos + 1) / total) * 100}%`;
     els.prevBtn.disabled = pos === 0;
     els.nextBtn.textContent = pos === total - 1 ? (exam ? 'Hand in' : 'Finish') : 'Next →';
-    updateSubbar();
   }
 
   function next() {
@@ -3038,7 +3140,20 @@ kbd {
   }
 
   function rate(isRight) {
-    if (!flipped || els.studyMain.hidden) return;
+    if (!flipped || els.studyMain.hidden || isMc()) return;
+    record(isRight);
+    if (exam && pos === deck.length - 1 && deck.length - results.size > 0) {
+      // Last question rated but some earlier ones are still open: stay so they can go back.
+      render();
+      endExamEarly();
+    } else {
+      next();
+    }
+    if (!els.studyMain.hidden) els.card.focus(); // so Space flips the next card
+  }
+
+  // Saves the answer for the card on screen (score, review list, retries). Used by rating and multiple choice.
+  function record(isRight) {
     const idx = deck[pos];
     const slot = retrySlots[pos];
     if (slot) {
@@ -3056,14 +3171,130 @@ kbd {
       if (!isRight) queueRetry(idx);
       else if (!slot && !deck.some((d, p) => d === idx && retrySlots[p])) retryStats.delete(idx); // corrected before any retry
     }
-    if (exam && pos === deck.length - 1 && deck.length - results.size > 0) {
-      // Last question rated but some earlier ones are still open: stay so they can go back.
-      render();
-      endExamEarly();
-    } else {
-      next();
+  }
+
+  // ---------- Multiple choice ----------
+  // The right answer plus up to three answers from other cards, preferably from the same chapter
+  // (the part of the card name before the first dot, e.g. "4" for "4.1"). Options are drawn when a
+  // card is first shown, so a retry of the same card gets new options in a new order.
+  const MC_OPTIONS = 4;
+  const OPTION_KEYS = 'ABCD';
+
+  const isMc = () => answerStyle === 'mc' && mode !== 'exam' && mcSize >= 2;
+  const answerKey = (card) => card.answer.toLowerCase().replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+  const chapterOf = (name) => (String(name || '').trim().match(/^([^.\s]+)[.\s]/) || [])[1] || '';
+
+  function buildChoices(idx) {
+    const want = Math.min(MC_OPTIONS, mcSize) - 1;
+    const chapter = chapterOf(cards[idx].name);
+    const pool = shuffleArray(cards.map((_, i) => i).filter((i) => i !== idx));
+    if (chapter) {
+      const same = (i) => (chapterOf(cards[i].name) === chapter ? 1 : 0);
+      pool.sort((a, b) => same(b) - same(a));   // stable: stays shuffled within each group
     }
-    if (!els.studyMain.hidden) els.card.focus(); // so Space flips the next card
+    const seen = new Set([answerKeys[idx]]);
+    const picked = [];
+    for (const i of pool) {
+      if (picked.length >= want) break;
+      if (seen.has(answerKeys[i])) continue;    // no option may read like another one
+      seen.add(answerKeys[i]);
+      picked.push(i);
+    }
+    return shuffleArray([idx, ...picked]);
+  }
+
+  function renderChoices() {
+    const mc = isMc();
+    els.studyMain.classList.toggle('is-mc', mc);
+    els.choices.hidden = !mc;
+    els.rateRow.hidden = mc;
+    els.flipHint.hidden = mc;
+    els.mcHint.hidden = !mc;
+    els.card.setAttribute('aria-describedby', mc ? 'mc-hint' : 'flip-hint');
+    if (!mc) {
+      els.card.removeAttribute('aria-disabled');
+      els.choiceList.innerHTML = '';
+      return;
+    }
+
+    if (!choiceSlots[pos]) choiceSlots[pos] = { options: buildChoices(deck[pos]), picked: null };
+    const slot = choiceSlots[pos];
+    els.choiceList.innerHTML = '';
+    slot.options.forEach((ci, k) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choice';
+      btn.dataset.k = String(k);
+      const key = document.createElement('span');
+      key.className = 'choice-key';
+      key.textContent = OPTION_KEYS[k];
+      const text = document.createElement('div');
+      text.className = 'card-text';
+      text.dataset.ci = String(ci);
+      setText(text, cards[ci].answer);
+      btn.append(key, text);
+      li.append(btn);
+      els.choiceList.append(li);
+    });
+    paintChoiceState();
+  }
+
+  // Re-draws the option texts (when Markdown or KaTeX finishes loading) without rebuilding the buttons.
+  function paintChoiceTexts() {
+    els.choiceList.querySelectorAll('.card-text[data-ci]').forEach((el) => setText(el, cards[Number(el.dataset.ci)].answer));
+  }
+
+  function paintChoiceState() {
+    const slot = choiceSlots[pos];
+    if (!slot) return;
+    const correct = deck[pos];
+    const answered = slot.picked !== null;
+    els.choiceList.querySelectorAll('.choice').forEach((btn) => {
+      const ci = slot.options[Number(btn.dataset.k)];
+      btn.setAttribute('aria-disabled', String(answered));
+      btn.classList.toggle('is-correct', answered && ci === correct);
+      btn.classList.toggle('is-incorrect', answered && ci === slot.picked && ci !== correct);
+      btn.classList.toggle('is-dimmed', answered && ci !== correct && ci !== slot.picked);
+    });
+    const fb = els.choiceFeedback;
+    fb.classList.remove('is-right', 'is-wrong');
+    if (!answered) {
+      fb.textContent = '';
+    } else if (slot.picked === correct) {
+      fb.textContent = '✓ Right!';
+      fb.classList.add('is-right');
+    } else {
+      fb.textContent = `✗ Wrong. The right answer is ${OPTION_KEYS[slot.options.indexOf(correct)]}.`;
+      fb.classList.add('is-wrong');
+    }
+    // The card can only be flipped once an option has been picked.
+    els.card.setAttribute('aria-disabled', String(!answered));
+  }
+
+  function pick(k) {
+    if (!isMc() || els.studyMain.hidden) return;
+    const slot = choiceSlots[pos];
+    if (!slot || slot.picked !== null || k < 0 || k >= slot.options.length) return;
+    slot.picked = slot.options[k];
+    record(slot.picked === deck[pos]);
+    paintChoiceState();
+    setBadge(deck[pos]);
+    updateNav();          // a wrong answer may have added a retry further on
+    updateSubbar();
+    setFlipped(true);     // show the full answer
+    els.nextBtn.focus();
+  }
+
+  function toggleAnswerStyle() {
+    if (exam || mcSize < 2) return;
+    answerStyle = answerStyle === 'mc' ? 'flip' : 'mc';
+    if (!els.studyMain.hidden) {
+      render();
+      els.card.focus();
+    } else {
+      updateSubbar();
+    }
   }
 
   // ---------- Retry wrong cards within the round ----------
@@ -3077,6 +3308,7 @@ kbd {
     const at = Math.min(pos + 1 + gap, deck.length);
     deck.splice(at, 0, idx);
     retrySlots.splice(at, 0, { result: null });
+    choiceSlots.splice(at, 0, null);
     const stats = retryStats.get(idx) || { tries: 0, fixed: false };
     stats.tries++;
     retryStats.set(idx, stats);
@@ -3089,6 +3321,7 @@ kbd {
       if (deck[p] === idx && retrySlots[p] && !retrySlots[p].result) {
         deck.splice(p, 1);
         retrySlots.splice(p, 1);
+        choiceSlots.splice(p, 1);
       }
     }
   }
@@ -3120,11 +3353,18 @@ kbd {
     }
     roundCards = deck.slice();
     retrySlots = deck.map(() => null);
+    choiceSlots = deck.map(() => null);
     render();
   }
 
   // ---------- Events ----------
-  els.loadBtn.addEventListener('click', loadCards);
+  els.loadBtn.addEventListener('click', () => loadCards());
+  els.setupMcBtn.addEventListener('click', () => loadCards('mc'));
+  els.mcBtn.addEventListener('click', toggleAnswerStyle);
+  els.choiceList.addEventListener('click', (e) => {
+    const btn = e.target.closest('.choice');
+    if (btn) pick(Number(btn.dataset.k));
+  });
   els.backBtn.addEventListener('click', backToSetup);
   els.shuffleBtn.addEventListener('click', toggleShuffle);
   els.nextBtn.addEventListener('click', next);
@@ -3286,6 +3526,7 @@ kbd {
     if (e.target.closest('a')) return;
     const figBtn = e.target.closest('.figure-btn');
     if (figBtn) { openLightbox(figBtn.querySelector('img')); return; }
+    if (mcLocked()) { focusFirstChoice(); return; }
     setFlipped(!flipped);
   });
 
@@ -3307,6 +3548,10 @@ kbd {
     }
   });
 
+  // Multiple choice: the card stays on the question until an option is picked.
+  const mcLocked = () => isMc() && choiceSlots[pos] && choiceSlots[pos].picked === null;
+  const focusFirstChoice = () => { const b = els.choiceList.querySelector('.choice'); if (b) b.focus(); };
+
   // Keyboard shortcuts in study view
   document.addEventListener('keydown', (e) => {
     if (els.lightbox.open) return;         // Esc / buttons handle the enlarged picture
@@ -3318,14 +3563,20 @@ kbd {
     switch (e.key) {
       case 'ArrowRight': e.preventDefault(); next(); break;
       case 'ArrowLeft':  e.preventDefault(); prev(); break;
-      case '1': rate(false); break;
-      case '2': rate(true); break;
       case ' ':
       case 'Enter':
         if (tag === 'BUTTON' || tag === 'A') return; // let focused buttons and links do their own thing
         e.preventDefault();
+        if (mcLocked()) { focusFirstChoice(); break; }
         setFlipped(!flipped);
         break;
+      default:
+        if (isMc()) {
+          // 1–4 or A–D picks an option
+          const k = /^[1-4]$/.test(e.key) ? Number(e.key) - 1 : OPTION_KEYS.indexOf(e.key.toUpperCase());
+          if (e.key.length === 1 && k >= 0) { e.preventDefault(); pick(k); }
+        } else if (e.key === '1') rate(false);
+        else if (e.key === '2') rate(true);
     }
   });
 })();
