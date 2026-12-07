@@ -854,6 +854,20 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .mode-title { font-size: 1.2rem; font-weight: 700; }
 .mode-desc { font-size: .98rem; line-height: 1.45; opacity: .92; }
 
+/* Card direction (L-08): question → answer, answer → question, or both */
+.direction { margin: 4px 0 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.direction-legend { padding: 0; font-weight: 700; font-size: 1rem; margin-bottom: 8px; }
+.segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+@media (max-width: 520px) { .segmented { grid-template-columns: 1fr; } }
+.segmented label { position: relative; display: block; cursor: pointer; }
+.segmented input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.segmented span { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 10px; border-radius: 8px; font-weight: 600; font-size: .95rem; text-align: center; color: var(--muted); transition: background .15s, color .15s; }
+.segmented label:hover span { color: var(--ink); }
+.segmented input:checked + span { background: var(--accent); color: var(--accent-ink); }
+.segmented input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.direction-desc { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.45; }
+.side-rev { color: var(--accent); }
+
 /* Study activity heatmap (P-07): one square per day, columns are weeks (Mon at the top) */
 .activity {
   display: flex;
@@ -1210,6 +1224,16 @@ kbd {
             <span class="mode-desc">15 cards for a short study break. The next one continues with cards you haven’t had yet.</span>
           </button>
         </div>
+
+        <fieldset class="direction" aria-describedby="direction-desc">
+          <legend class="direction-legend">Card direction</legend>
+          <div class="segmented">
+            <label><input type="radio" name="direction" value="forward" checked><span>Question → Answer</span></label>
+            <label><input type="radio" name="direction" value="reverse"><span>Answer → Question</span></label>
+            <label><input type="radio" name="direction" value="both"><span>⇄ Both directions</span></label>
+          </div>
+          <p id="direction-desc" class="direction-desc"></p>
+        </fieldset>
       </section>
       </div>
 
@@ -1273,6 +1297,8 @@ kbd {
             <li><kbd>E</kbd> (or <strong>✎ Edit</strong>) fixes a typo in the card on screen without leaving the session. The change goes into the set and your editor draft, and your progress is kept. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels. Not available during an exam. If the new question matches another card, a warning says which one.</li>
             <li><kbd>F</kbd> turns focus mode on or off (only the card, full screen), <kbd>Esc</kbd> leaves it</li>
           </ul>
+          <h3>Card direction</h3>
+          <p>Under <strong>Card direction</strong> on the home page, choose what you see first. <strong>Answer → Question</strong> shows the answer and you recall the question, which is useful for terms and definitions. <strong>⇄ Both directions</strong> works like Anki’s “Basic and reversed”: every card comes once each way, so a set of 20 cards gives 40 to study. Reversed cards are labelled <strong>⇄ Answer</strong> on the front. The choice applies to every mode and is remembered in this browser. Each direction keeps its own list of wrong cards and quick-session progress; editing a reversed card still changes the original question and answer.</p>
           <h3>Card order</h3>
           <p>Cards come in a new random order every time, in every mode. Turn <strong>Shuffle</strong> off to go through them in the order of the file instead; it stays off until you load a set again.</p>
           <h3>Wrong cards come back</h3>
@@ -1440,6 +1466,7 @@ kbd {
 
       <div id="subbar" class="subbar">
         <span id="mode-label" class="mode-label" hidden></span>
+        <span id="dir-label" class="mode-label is-session" hidden></span>
         <span id="score" class="score"></span>
         <button type="button" id="mc-btn" class="btn btn-ghost btn-small" aria-pressed="false">☑ Multiple choice</button>
         <button type="button" id="exam-btn" class="btn btn-ghost btn-small">🎓 Exam</button>
@@ -1455,7 +1482,7 @@ kbd {
             <div class="card-inner">
               <div class="card-face card-front" id="card-front">
                 <div class="card-meta">
-                  <span>Question</span>
+                  <span id="side-front">Question</span>
                   <span class="meta-right"><span class="badge" id="badge-front" hidden></span><span id="name-front"></span></span>
                 </div>
                 <div class="card-body" id="body-front">
@@ -1473,7 +1500,7 @@ kbd {
               </div>
               <div class="card-face card-back" id="card-back" aria-hidden="true">
                 <div class="card-meta">
-                  <span>Answer</span>
+                  <span id="side-back">Answer</span>
                   <span class="meta-right"><span class="badge" id="badge-back" hidden></span><span id="name-back"></span></span>
                 </div>
                 <div class="card-body" id="body-back">
@@ -1639,6 +1666,11 @@ kbd {
   const $ = (id) => document.getElementById(id);
   const els = {
     setupView: $('setup-view'),
+    directionDesc: $('direction-desc'),
+    directionInputs: document.querySelectorAll('input[name="direction"]'),
+    sideFront: $('side-front'),
+    sideBack: $('side-back'),
+    dirLabel: $('dir-label'),
     activity: $('activity'),
     activitySummary: $('activity-summary'),
     heatmap: $('heatmap'),
@@ -1818,7 +1850,10 @@ kbd {
   };
 
   // ---------- State ----------
-  let cards = [];            // all parsed cards, original order
+  let setCards = [];         // the cards of the set as loaded (what edits change)
+  let cards = [];            // the cards studied, original order: copies of `setCards`, flipped round
+                             // for the reverse direction; each has `base` (index in setCards) and `rev`
+  let direction = 'forward'; // 'forward' (question → answer) | 'reverse' | 'both' (see Card direction)
   let deck = [];             // indices into `cards` for the current round (a card can appear again as a retry)
   let pos = 0;               // position within `deck`
   let roundCards = [];       // the cards of this round, each once (used for the score)
@@ -1972,6 +2007,13 @@ kbd {
         name.textContent = card.name;
         q.append(name);
       }
+      if (card.rev) {
+        const rev = document.createElement('span');
+        rev.className = 'missed-name side-rev';
+        rev.textContent = '⇄';
+        rev.title = 'Reversed card';
+        q.append(rev);
+      }
       q.append(plainText(card.question));
       if (!answered) {
         const tag = document.createElement('span');
@@ -1983,7 +2025,7 @@ kbd {
       ans.className = 'missed-answer';
       const label = document.createElement('span');
       label.className = 'missed-answer-label';
-      label.textContent = 'Answer';
+      label.textContent = card.rev ? 'Question' : 'Answer';
       const body = document.createElement('div');
       body.className = 'card-text';
       setText(body, card.answer);
@@ -2174,7 +2216,8 @@ kbd {
     els.examMinutes.value = String(Number(saved.minutes) > 0 ? Number(saved.minutes) : Math.max(1, count));
     els.examCountHint.textContent = `of ${n} in this set`;
     els.examPool.textContent =
-      `Questions are drawn at random from all ${n} card${n === 1 ? '' : 's'}. ` +
+      `Questions are drawn at random from all ${n} card${n === 1 ? '' : 's'}` +
+      (direction === 'both' ? ' (every card once each way). ' : direction === 'reverse' ? ' (answer → question). ' : '. ') +
       'Flip each card and rate yourself with ✓ Right or ✗ Wrong. Unanswered questions count as wrong.';
     updateExamHint();
     showExamError('');
@@ -2972,20 +3015,73 @@ kbd {
     if (updateInputStatus(file.name)) els.loadBtn.focus();
   }
 
+  // ---------- Card direction (L-08) ----------
+  // Reversed cards are copies with question and answer (and their pictures) swapped, so every
+  // study mode works on them unchanged. Progress is saved under a key made from the studied
+  // texts, so each direction keeps its own wrong cards; the forward key is the same as before.
+  const DIRECTION_KEY = 'indexcards:direction';
+  const DIRECTIONS = {
+    forward: 'You see the question and recall the answer.',
+    reverse: 'You see the answer and recall the question. Good for terms and definitions.',
+    both: 'Every card comes once each way, like Anki’s “Basic and reversed”, so you study twice as many cards.',
+  };
+
+  function loadDirection() {
+    try {
+      const d = localStorage.getItem(DIRECTION_KEY);
+      return Object.hasOwn(DIRECTIONS, d) ? d : 'forward';
+    } catch { return 'forward'; }
+  }
+
+  function setDirection(d, save = true) {
+    direction = Object.hasOwn(DIRECTIONS, d) ? d : 'forward';
+    els.directionInputs.forEach((input) => { input.checked = input.value === direction; });
+    els.directionDesc.textContent = DIRECTIONS[direction];
+    if (save) { try { localStorage.setItem(DIRECTION_KEY, direction); } catch { /* not critical */ } }
+  }
+
+  // A card as studied: the set's card itself, or with question and answer swapped. A reversed
+  // card shows the answer picture on the front and the question picture (or none) on the back.
+  const studyCopy = (c, base, rev) => rev
+    ? { ...c, question: c.answer, answer: c.question, image: c.answerImage || c.image, answerImage: c.image || '', base, rev: true }
+    : { ...c, base, rev: false };
+
+  function studyCardsFor(set) {
+    const forward = set.map((c, b) => studyCopy(c, b, false));
+    const reverse = set.map((c, b) => studyCopy(c, b, true));
+    return direction === 'reverse' ? reverse : direction === 'both' ? forward.concat(reverse) : forward;
+  }
+
+  // Multiple-choice options per question: options only come from cards of the same direction,
+  // so the number is limited by the direction with the fewest different answers.
+  function optionCount() {
+    const counts = [false, true]
+      .filter((rev) => cards.some((c) => c.rev === rev))
+      .map((rev) => new Set(answerKeys.filter((_, i) => cards[i].rev === rev)).size);
+    return Math.min(MC_OPTIONS, ...counts);
+  }
+
   // Returns true when the cards were loaded. `style`: 'flip' or 'mc' (multiple choice);
   // `quick`: study QUICK_SIZE cards per session instead of all of them.
   function loadCards(style = 'flip', quick = false) {
     try {
       const { parsed, skipped } = parseCards(els.input.value);
-      const keys = parsed.map(answerKey);
-      const options = Math.min(MC_OPTIONS, new Set(keys).size);
+      const study = studyCardsFor(parsed);
+      const prevCards = cards;
+      const prevKeys = answerKeys;
+      cards = study;
+      answerKeys = study.map(answerKey);
+      const options = optionCount();
       if (style === 'mc' && options < 2) {
-        showError('Multiple choice needs at least two cards with different answers.');
+        cards = prevCards;
+        answerKeys = prevKeys;
+        showError(direction === 'reverse'
+          ? 'Multiple choice needs at least two cards with different questions.'
+          : 'Multiple choice needs at least two cards with different answers.');
         return false;
       }
       showError('');
-      cards = parsed;
-      answerKeys = keys;
+      setCards = parsed;
       mcSize = options;
       answerStyle = style;
       sessionSize = quick ? QUICK_SIZE : 0;
@@ -3283,9 +3379,10 @@ kbd {
   // Edit dialog while studying: warns when the edited question matches another card in the set.
   function updateEditDup() {
     const key = dupKey(els.editQuestion.value);
-    const other = key ? cards.findIndex((c, i) => i !== editingIdx && dupKey(c.question) === key) : -1;
+    const base = cards[editingIdx]?.base;
+    const other = key ? setCards.findIndex((c, i) => i !== base && dupKey(c.question) === key) : -1;
     els.editDup.hidden = other === -1;
-    els.editDup.textContent = other === -1 ? '' : `⚠ Card ${cards[other].name} already has this question.`;
+    els.editDup.textContent = other === -1 ? '' : `⚠ Card ${setCards[other].name} already has this question.`;
   }
 
   function focusField(index, field, scroll = true) {
@@ -3833,6 +3930,10 @@ kbd {
       }
     }
 
+    // Card direction badge (nothing for the usual question → answer)
+    els.dirLabel.hidden = direction === 'forward';
+    els.dirLabel.textContent = direction === 'both' ? '⇄ Both directions' : '⇄ Answer → Question';
+
     // Buttons
     els.examBtn.hidden = Boolean(exam);
     els.editCardBtn.hidden = Boolean(exam);   // no peeking at (or changing) answers during an exam
@@ -3862,8 +3963,13 @@ kbd {
     paintCardText();
     els.nameFront.textContent = card.name;
     els.nameBack.textContent = card.name;
-    setFigure(figs.front, card.image, `Picture for question ${card.name}`);
-    setFigure(figs.back, card.answerImage || card.image, `Picture for answer ${card.name}`);
+    els.sideFront.textContent = card.rev ? '⇄ Answer' : 'Question';
+    els.sideFront.classList.toggle('side-rev', card.rev);
+    els.sideFront.title = card.rev ? 'Reversed card: recall the question' : '';
+    els.sideBack.textContent = card.rev ? 'Question' : 'Answer';
+    const [frontWord, backWord] = card.rev ? ['answer', 'question'] : ['question', 'answer'];
+    setFigure(figs.front, card.image, `Picture for ${frontWord} ${card.name}`);
+    setFigure(figs.back, card.rev ? card.answerImage : (card.answerImage || card.image), `Picture for ${backWord} ${card.name}`);
     els.card.classList.toggle('has-image', Boolean(card.image || card.answerImage));
     preload(cards[deck[pos + 1]]);
     setBadge(idx);
@@ -4030,7 +4136,8 @@ kbd {
   function buildChoices(idx) {
     const want = Math.min(MC_OPTIONS, mcSize) - 1;
     const chapter = chapterOf(cards[idx].name);
-    const pool = shuffleArray(cards.map((_, i) => i).filter((i) => i !== idx));
+    // Only cards of the same direction: a reversed card's options are other questions.
+    const pool = shuffleArray(cards.map((_, i) => i).filter((i) => i !== idx && cards[i].rev === cards[idx].rev));
     if (chapter) {
       const same = (i) => (chapterOf(cards[i].name) === chapter ? 1 : 0);
       pool.sort((a, b) => same(b) - same(a));   // stable: stays shuffled within each group
@@ -4280,8 +4387,11 @@ kbd {
   // box (so it is there for the editor, export and the next start) and into the editor draft,
   // and the saved progress moves along with it, because progress is stored under a key made
   // from all questions and answers.
-  let editingIdx = null;     // card index being edited, or null
+  let editingIdx = null;     // card index (in `cards`) being edited, or null
 
+  // The dialog always edits the card of the set (question and answer the right way round),
+  // also when a reversed copy of it is on screen.
+  const editingCard = () => (cards[editingIdx] ? setCards[cards[editingIdx].base] : null);
   const canEdit = () => !exam && !els.studyView.hidden && !els.studyMain.hidden && deck.length > 0;
   const editFormValues = () => ({
     name: els.editName.value.trim(),
@@ -4289,7 +4399,7 @@ kbd {
     answer: els.editAnswer.value.trim(),
   });
   const editIsDirty = () => {
-    const card = cards[editingIdx];
+    const card = editingCard();
     const v = editFormValues();
     return Boolean(card) && (v.name !== card.name || v.question !== card.question || v.answer !== card.answer);
   };
@@ -4297,7 +4407,7 @@ kbd {
   function openCardEdit() {
     if (!canEdit() || els.editDialog.open) return;
     editingIdx = deck[pos];
-    const card = cards[editingIdx];
+    const card = editingCard();
     if (!card) return;
     els.editDialogName.textContent = card.name;
     els.editName.value = card.name;
@@ -4307,8 +4417,9 @@ kbd {
     updateEditDup();
     timerPause();
     els.editDialog.showModal();
-    // Start in the field on screen: the answer once the card is flipped, otherwise the question.
-    const field = flipped ? els.editAnswer : els.editQuestion;
+    // Start in the field on screen: the back once the card is flipped, otherwise the front
+    // (on a reversed card the front is the answer).
+    const field = (flipped !== cards[editingIdx].rev) ? els.editAnswer : els.editQuestion;
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
   }
@@ -4323,8 +4434,9 @@ kbd {
   }
 
   function saveCardEdit() {
-    const card = cards[editingIdx];
+    const card = editingCard();
     if (!card) { closeCardEdit(); return; }
+    const base = cards[editingIdx].base;
     const v = editFormValues();
     if (!v.question || !v.answer) {
       showEditorMessage(els.editError, 'A card needs both a question and an answer.');
@@ -4341,12 +4453,17 @@ kbd {
 
     writeCardToSet(card, old);
     writeCardToDraft(card, old);
-    moveProgress(oldKey);
 
+    // Refresh the studied copies of this card (both of them when studying both directions).
     // Multiple choice: the answer may now read like another card's (or no longer does).
-    answerKeys[editingIdx] = answerKey(card);
+    cards.forEach((c, i) => {
+      if (c.base !== base) return;
+      cards[i] = studyCopy(card, base, c.rev);
+      answerKeys[i] = answerKey(cards[i]);
+    });
+    moveProgress(oldKey);
     const wasMc = isMc();
-    mcSize = Math.min(MC_OPTIONS, new Set(answerKeys).size);
+    mcSize = optionCount();
     if (hasMath(card.question) || hasMath(card.answer)) ensureKatex();
 
     closeCardEdit();
@@ -4378,8 +4495,9 @@ kbd {
       }
       els.input.value = JSON.stringify(data, null, 2);
     } else {
-      els.input.value = JSON.stringify({ Questions: cards.map((c, i) => toEntry(c, String(i + 1))) }, null, 2);
-      cards.forEach((c, i) => { c.src = i; });
+      els.input.value = JSON.stringify({ Questions: setCards.map((c, i) => toEntry(c, String(i + 1))) }, null, 2);
+      setCards.forEach((c, i) => { c.src = i; });
+      cards.forEach((c) => { c.src = c.base; });
     }
     updateInputStatus();
   }
@@ -4680,6 +4798,10 @@ kbd {
         else if (e.key === '2') rate(true);
     }
   });
+
+  // Card direction: remembered in this browser; applies the next time a mode is started.
+  els.directionInputs.forEach((input) => input.addEventListener('change', () => { if (input.checked) setDirection(input.value); }));
+  setDirection(loadDirection(), false);
 
   renderActivity();
 })();

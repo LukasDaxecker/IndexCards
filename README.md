@@ -13,6 +13,7 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 - **Undo the last rating** – take back a mis-tap with *↶ Undo*, <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd>, even from the end-of-round page
 - **Wrong cards come back** 3–5 cards later in the same round, so you fix them while they’re fresh (not in exam mode)
 - **Multiple choice** – pick the right answer out of four; the wrong options are answers from other cards (same chapter first). Switch between flip cards and multiple choice any time
+- **Reverse cards** – study question → answer, answer → question, or **both directions** (like Anki's *Basic and reversed*); works in every mode and is remembered in the browser
 - **Round summary** with percentage, time and the list of missed cards
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend)
 - **Card editor** – create and edit cards in the browser and download them as `.json`; warns when a question already exists in the set
