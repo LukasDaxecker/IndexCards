@@ -5,6 +5,7 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 ## Features
 
 - **Load cards** by opening/dragging a `.json` file or pasting JSON
+- **Recent sets** – the last 8 card sets you opened are kept in the browser, so you can switch subjects with one click instead of finding the file again
 - **Spreadsheet import** – open a `.csv`, `.tsv` or Excel file (`.xlsx`, `.xls`, `.ods`), or paste cells copied from a spreadsheet
 - **3D flip cards** – tap, click or press <kbd>Space</kbd> to flip
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)

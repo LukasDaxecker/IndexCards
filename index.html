@@ -808,6 +808,53 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .dz-title { font-size: 1.15rem; font-weight: 700; color: var(--accent); }
 .dz-sub { color: var(--muted); font-size: .95rem; }
 
+/* Recent card sets, kept in this browser (O-04) */
+.library { display: flex; flex-direction: column; gap: 8px; }
+.library-title { margin: 0; font-size: 1rem; font-weight: 700; }
+.library-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.library-item {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  overflow: hidden;
+  transition: border-color .15s;
+}
+.library-item.is-current { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.library-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.library-open:hover { background: color-mix(in srgb, var(--accent) 8%, var(--bg)); }
+.library-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.library-meta { color: var(--muted); font-size: .85rem; }
+.library-remove {
+  flex: none;
+  width: 44px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.library-remove:hover { color: var(--error); background: color-mix(in srgb, var(--error) 8%, var(--bg)); }
+.library-open:focus-visible,
+.library-remove:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+
 .or-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .95rem; }
 .or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
@@ -1176,6 +1223,13 @@ kbd {
       <section class="step" aria-labelledby="step1-title">
         <h2 id="step1-title" class="step-title"><span class="step-num" aria-hidden="true">1</span>Add your cards</h2>
 
+        <!-- Recently opened sets, kept in this browser (O-04) -->
+        <div id="library" class="library" hidden>
+          <h3 id="library-title" class="library-title">Recent sets</h3>
+          <ul id="library-list" class="library-list" aria-labelledby="library-title"></ul>
+          <p id="library-status" class="visually-hidden" role="status" aria-live="polite"></p>
+        </div>
+
         <label id="dropzone" class="dropzone">
           <input type="file" id="file-input" class="visually-hidden" accept=".json,application/json,.csv,.tsv,.xlsx,.xlsm,.xls,.ods,.txt,text/plain,text/tab-separated-values,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet" aria-describedby="dz-sub">
           <span class="dz-icon" aria-hidden="true">📂</span>
@@ -1262,6 +1316,8 @@ kbd {
     "question": "What is a system?",
     "answer": "Ein System ist …" }
 ] }</code></pre>
+          <h3>Recent sets</h3>
+          <p>Every set you open from a file or study is kept under <strong>Recent sets</strong> at the top of step 1, so you can switch subjects without looking for the file again. Click a set to put it back in the text box. The last 8 sets are kept, newest first; a newer version of the same file, or a set you edited, replaces its old entry. <strong>✕</strong> removes a set from the list but keeps your progress, so it comes back when you open the file again. The sets are saved in this browser only; very large sets (lots of embedded pictures) aren’t kept.</p>
           <h3>Cards from a spreadsheet (CSV / Excel)</h3>
           <p>Write one card per row in Excel, LibreOffice or Google Sheets, with a header row naming the columns: <code>name</code>, <code>question</code>, <code>answer</code> and optionally <code>image</code> and <code>answerImage</code> (German <code>Frage</code>/<code>Antwort</code> works too). Then open the <code>.xlsx</code> or <code>.csv</code> file here, or copy the cells including the header row and paste them into the text box. Without a header row the columns are read in order: name, question, answer.</p>
           <p>Line breaks inside a cell stay line breaks, and Markdown and formulas work as in JSON, but backslashes are written only once: <code>$\frac{a}{b}$</code>. The cards are converted to JSON, so you can edit and save them with the card editor. Opening <code>.xlsx</code> files needs an internet connection; CSV files work offline.</p>
@@ -1675,6 +1731,9 @@ kbd {
     activitySummary: $('activity-summary'),
     heatmap: $('heatmap'),
     heatmapMonths: $('heatmap-months'),
+    library: $('library'),
+    libraryList: $('library-list'),
+    libraryStatus: $('library-status'),
     studyView: $('study-view'),
     input: $('json-input'),
     fileInput: $('file-input'),
@@ -1848,6 +1907,7 @@ kbd {
       },
     ],
   };
+  const SAMPLE_TEXT = JSON.stringify(SAMPLE, null, 2);
 
   // ---------- State ----------
   let setCards = [];         // the cards of the set as loaded (what edits change)
@@ -2892,7 +2952,7 @@ kbd {
     els.studyView.hidden = name !== 'study';
     els.editorView.hidden = name !== 'editor';
     els.exportView.hidden = name !== 'export';
-    if (name === 'setup') renderActivity();
+    if (name === 'setup') { renderActivity(); renderLibrary(); }
     window.scrollTo(0, 0);
   }
 
@@ -2940,7 +3000,7 @@ kbd {
   function useConvertedSet(set, name, label, notes = []) {
     els.input.value = JSON.stringify(set, null, 2);
     setName = name;
-    if (updateInputStatus(label, notes.join(' '))) els.loadBtn.focus();
+    if (updateInputStatus(label, notes.join(' '))) { rememberDeck(); els.loadBtn.focus(); }
   }
 
   function failConversion(e) {
@@ -2955,6 +3015,7 @@ kbd {
   async function useFile(file) {
     if (!file) return;
     showError('');
+    libraryId = null;   // a new file, not the set that was in the text box
 
     // Excel / LibreOffice: read with SheetJS (loaded on demand).
     if (EXCEL_FILE.test(file.name)) {
@@ -3012,7 +3073,158 @@ kbd {
 
     els.input.value = text;
     setName = baseName(file.name);
-    if (updateInputStatus(file.name)) els.loadBtn.focus();
+    if (updateInputStatus(file.name)) { rememberDeck(); els.loadBtn.focus(); }
+  }
+
+  // ---------- Deck library: recently opened sets (O-04) ----------
+  // Every set that is opened from a file or studied is kept in this browser (its full text,
+  // as in the text box), newest first, so switching subjects needs no file. A set is the same
+  // entry when it has the same cards, came from that entry (e.g. edited since) or has the same
+  // file name (a newer version of the file). Removing a set keeps its progress.
+  const LIBRARY_KEY = 'indexcards:library';
+  const LIBRARY_MAX = 8;                  // sets kept
+  const LIBRARY_MAX_CHARS = 1500000;      // per set: bigger ones (many embedded pictures) aren't kept
+  const LIBRARY_TOTAL_CHARS = 2500000;    // all sets together, so progress always has room left
+  let libraryId = null;                   // library entry of the set in the text box, if any
+
+  function loadLibrary() {
+    try {
+      const list = JSON.parse(localStorage.getItem(LIBRARY_KEY) || '[]');
+      return Array.isArray(list)
+        ? list.filter((e) => e && typeof e.id === 'string' && typeof e.text === 'string')
+        : [];
+    } catch { return []; }
+  }
+
+  // Saves the list, dropping the oldest sets until it fits. Returns false if nothing could be saved.
+  function saveLibrary(list) {
+    list = list.slice(0, LIBRARY_MAX);
+    const size = () => list.reduce((n, e) => n + e.text.length, 0);
+    while (list.length > 1 && size() > LIBRARY_TOTAL_CHARS) list.pop();
+    for (;;) {
+      try {
+        localStorage.setItem(LIBRARY_KEY, JSON.stringify(list));
+        return true;
+      } catch {
+        if (!list.length) return false;
+        list.pop();                       // storage full: make room by forgetting the oldest set
+      }
+    }
+  }
+
+  const deckSig = (parsed) => hashString(parsed
+    .map((c) => [c.name, c.question, c.answer, c.image || '', c.answerImage || ''].join('\u0000'))
+    .join('\u0001'));
+  const snippet = (text, max = 60) => {
+    const t = text.replace(/[*_`#>$\\]/g, '').replace(/\s+/g, ' ').trim();
+    return t.length > max ? t.slice(0, max - 1) + '…' : t;
+  };
+  const deckLabel = (e) => e.name || `Pasted set: ${e.first || 'untitled'}`;
+
+  // Adds or moves the set in the text box to the top of the library.
+  function rememberDeck() {
+    const text = els.input.value.trim();
+    if (!text || text === SAMPLE_TEXT) return;   // the sample is one click away anyway
+    let parsed;
+    try { parsed = parseCards(text).parsed; } catch { return; }
+    const say = (msg) => { if (!els.setupView.hidden) els.inputStatus.textContent += ' ' + msg; };
+    if (text.length > LIBRARY_MAX_CHARS) {
+      libraryId = null;
+      say('This set is too large to keep under Recent sets (probably embedded pictures), so open the file again next time.');
+      renderLibrary();
+      return;
+    }
+
+    const list = loadLibrary();
+    const sig = deckSig(parsed);
+    let i = list.findIndex((e) => e.sig === sig);
+    if (i === -1 && libraryId) i = list.findIndex((e) => e.id === libraryId);
+    if (i === -1 && setName) i = list.findIndex((e) => e.name === setName);
+    const old = i === -1 ? null : list.splice(i, 1)[0];
+
+    const entry = {
+      id: old ? old.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      name: setName || (old ? old.name : ''),
+      first: snippet(parsed[0].question),
+      count: parsed.length,
+      sig,
+      opened: Date.now(),
+      text,
+    };
+    list.unshift(entry);
+    if (saveLibrary(list)) libraryId = entry.id;
+    else { libraryId = null; say('Your browser’s storage is full, so this set isn’t kept under Recent sets.'); }
+    renderLibrary();
+  }
+
+  const relTime = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
+  function timeAgo(ms) {
+    const s = (ms - Date.now()) / 1000;
+    const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+    for (const [unit, sec] of units) if (Math.abs(s) >= sec) return relTime.format(Math.round(s / sec), unit);
+    return 'just now';
+  }
+
+  function renderLibrary() {
+    const list = loadLibrary();
+    els.library.hidden = list.length === 0;
+    els.libraryList.replaceChildren(...list.map((e) => {
+      const label = deckLabel(e);
+      const li = document.createElement('li');
+      li.className = 'library-item' + (e.id === libraryId ? ' is-current' : '');
+
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'library-open';
+      open.dataset.id = e.id;
+      if (e.id === libraryId) open.setAttribute('aria-current', 'true');
+      const name = document.createElement('span');
+      name.className = 'library-name';
+      name.textContent = label;
+      name.title = label;
+      const meta = document.createElement('span');
+      meta.className = 'library-meta';
+      const n = Number(e.count) || 0;
+      meta.textContent = `${n} card${n === 1 ? '' : 's'} · opened ${timeAgo(Number(e.opened) || 0)}${e.id === libraryId ? ' · in the text box' : ''}`;
+      open.append(name, meta);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'library-remove';
+      remove.dataset.remove = e.id;
+      remove.textContent = '✕';
+      remove.title = 'Remove from recent sets (your progress is kept)';
+      remove.setAttribute('aria-label', `Remove “${label}” from recent sets`);
+      li.append(open, remove);
+      return li;
+    }));
+  }
+
+  function openFromLibrary(id) {
+    const e = loadLibrary().find((x) => x.id === id);
+    if (!e) { renderLibrary(); return; }
+    showError('');
+    clearTimeout(statusTimer);
+    els.input.value = e.text;
+    setName = e.name;
+    libraryId = e.id;
+    if (updateInputStatus(deckLabel(e))) { rememberDeck(); els.loadBtn.focus(); }
+    else renderLibrary();
+  }
+
+  function forgetDeck(id) {
+    const list = loadLibrary();
+    const i = list.findIndex((e) => e.id === id);
+    if (i === -1) return;
+    const [gone] = list.splice(i, 1);
+    saveLibrary(list);
+    if (libraryId === id) libraryId = null;
+    renderLibrary();
+    els.libraryStatus.textContent = `Removed “${deckLabel(gone)}” from recent sets.`;
+    // Keep keyboard focus in the list: the next set's remove button, else the previous one.
+    const buttons = els.libraryList.querySelectorAll('.library-remove');
+    const target = buttons[Math.min(i, buttons.length - 1)];
+    (target || els.fileInput).focus();
   }
 
   // ---------- Card direction (L-08) ----------
@@ -3100,6 +3312,7 @@ kbd {
         ? `Skipped ${skipped.length} entr${skipped.length === 1 ? 'y' : 'ies'} missing a question or answer (#${skipped.join(', #')}).`
         : '';
 
+      rememberDeck();
       showView('study');
       startRound('all');
       return true;
@@ -3413,6 +3626,7 @@ kbd {
     if (editorCards.some(hasContent) && !confirm('Start a new empty set? Download your current cards first if you want to keep them.')) return;
     editorCards = [blankCard()];
     els.input.value = '';
+    forgetCurrentSet();
     saveDraft();
     renderEditor();
     showEditorMessage(els.editorError, '');
@@ -3474,6 +3688,7 @@ kbd {
     setName = baseName(filename);
 
     els.input.value = text;
+    rememberDeck();
     showEditorMessage(els.editorNotice, `Downloaded ${set.Questions.length} card${set.Questions.length === 1 ? '' : 's'} as “${filename}”.`);
   }
 
@@ -4500,6 +4715,7 @@ kbd {
       cards.forEach((c) => { c.src = c.base; });
     }
     updateInputStatus();
+    if (libraryId) rememberDeck();   // keep the edited set under Recent sets
   }
 
   // Updates the same card in the editor draft, if the draft holds it. A draft of a different
@@ -4684,8 +4900,10 @@ kbd {
   });
 
   els.sampleBtn.addEventListener('click', () => {
-    els.input.value = JSON.stringify(SAMPLE, null, 2);
+    els.input.value = SAMPLE_TEXT;
     setName = 'Index Cards sample';
+    libraryId = null;
+    renderLibrary();
     showError('');
     updateInputStatus('the sample set');
   });
@@ -4698,9 +4916,31 @@ kbd {
   let statusTimer = null;
   els.input.addEventListener('input', () => {
     showError('');
+    if (!els.input.value.trim()) forgetCurrentSet();
     clearTimeout(statusTimer);
     statusTimer = setTimeout(() => updateInputStatus(), 350);
   });
+
+  // Pasting over the whole text box (or into an empty one) is a new set: it gets its own
+  // entry under Recent sets and no longer carries the old file name.
+  function forgetCurrentSet() {
+    setName = '';
+    if (libraryId) { libraryId = null; renderLibrary(); }
+  }
+  els.input.addEventListener('paste', () => {
+    const { selectionStart: a, selectionEnd: b, value } = els.input;
+    if (!value.trim() || (a === 0 && b === value.length)) forgetCurrentSet();
+  });
+
+  // Recent sets: open one, or remove it from the list
+  els.libraryList.addEventListener('click', (e) => {
+    const remove = e.target.closest('.library-remove');
+    if (remove) { forgetDeck(remove.dataset.remove); return; }
+    const open = e.target.closest('.library-open');
+    if (open) openFromLibrary(open.dataset.id);
+  });
+  // Another tab changed the list
+  window.addEventListener('storage', (e) => { if (e.key === LIBRARY_KEY && !els.setupView.hidden) renderLibrary(); });
 
   els.fileInput.addEventListener('change', async () => {
     await useFile(els.fileInput.files[0]);
@@ -4804,6 +5044,7 @@ kbd {
   setDirection(loadDirection(), false);
 
   renderActivity();
+  renderLibrary();
 })();
 </script>
 </body>
