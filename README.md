@@ -57,7 +57,7 @@ A lightweight flashcard app for studying from a simple JSON file. Everything run
 Questions and answers support simple Markdown: `**bold**`, `*italic*`, lists (`- item`), `` `code` `` and line breaks (`\n` in JSON).
 Formulas use LaTeX: `$a^2 + b^2 = c^2$` inline or `$$\\frac{a}{b}$$` on its own line. In JSON, backslashes must be doubled.
 
-Markdown and formula rendering load from a CDN; offline, cards fall back to plain text.
+Markdown and formula rendering load from a CDN; offline, cards fall back to plain text. The libraries are pinned to fixed versions and checked with [Subresource Integrity](https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity), and card HTML is cleaned with DOMPurify, so a card file from someone else can't run code in the page.
 
 ## Spreadsheets (CSV / Excel)
 

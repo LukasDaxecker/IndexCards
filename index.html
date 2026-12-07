@@ -1941,35 +1941,41 @@ kbd {
   // background. KaTeX (formulas) only loads once a card actually contains a formula.
   // Until they are ready, or when offline, cards show the plain text exactly as before.
   const CDN = 'https://cdn.jsdelivr.net/npm/';
+  // Versions are pinned, and every jsDelivr file carries its SHA-256 hash (Subresource
+  // Integrity): if the CDN ever served a changed file, the browser refuses to run it and
+  // cards simply stay plain text. To update a library, take the new hash from
+  // https://data.jsdelivr.com/v1/packages/npm/<name>@<version> (prefix it with "sha256-").
   const LIBS = {
-    marked: CDN + 'marked@12.0.2/marked.min.js',
-    purify: CDN + 'dompurify@3.1.6/dist/purify.min.js',
-    katexJs: CDN + 'katex@0.16.11/dist/katex.min.js',
-    katexCss: CDN + 'katex@0.16.11/dist/katex.min.css',
-    // SheetJS (Excel files) only loads when an Excel file is opened. Current versions are
-    // published on SheetJS's own CDN; jsDelivr's older build is the fallback.
-    xlsx: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
-    xlsxFallback: CDN + 'xlsx@0.18.5/dist/xlsx.full.min.js',
+    marked: { src: CDN + 'marked@12.0.2/marked.min.js', sri: 'sha256-Ffq85bZYmLMrA/XtJen4kacprUwNbYdxEKd0SqhHqJQ=' },
+    purify: { src: CDN + 'dompurify@3.5.1/dist/purify.min.js', sri: 'sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=' },
+    katexJs: { src: CDN + 'katex@0.18.10/dist/katex.min.js', sri: 'sha256-YIumUZCEXpqbaGXsdc1dBPqbwe+GptI+awE0DV9V7uM=' },
+    katexCss: { src: CDN + 'katex@0.18.10/dist/katex.min.css', sri: 'sha256-92rFOR3bNGWvv/nyI5SEHtBl9fRbVETC0SC1EmttVqU=' },
+    // SheetJS (Excel files) only loads when an Excel file is opened. Fixed versions are only
+    // published on SheetJS's own CDN (no published hash, so no integrity check). The old
+    // jsDelivr build (0.18.5) is no longer used as a fallback: it has known security bugs.
+    xlsx: { src: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js' },
   };
   let mdReady = false;
   let katexState = 'idle';   // 'idle' | 'loading' | 'ready' | 'failed'
 
-  function loadScript(src, cors = true) {
+  function loadScript({ src, sri }, cors = true) {
     return new Promise((resolve, reject) => {
       const s = document.createElement('script');
+      if (sri) s.integrity = sri;
+      if (cors || sri) s.crossOrigin = 'anonymous';
       s.src = src;
-      if (cors) s.crossOrigin = 'anonymous';
       s.onload = resolve;
       s.onerror = reject;
       document.head.append(s);
     });
   }
 
-  function loadCss(href) {
+  function loadCss({ src, sri }) {
     const l = document.createElement('link');
     l.rel = 'stylesheet';
-    l.href = href;
+    if (sri) l.integrity = sri;
     l.crossOrigin = 'anonymous';
+    l.href = src;
     document.head.append(l);
   }
 
@@ -1999,17 +2005,56 @@ kbd {
     return mathMode === 'text' ? escapeHtml(raw) : `<code class="tex">${escapeHtml(raw)}</code>`;
   }
 
+  // Elements whose content is raw text: a formula there stays as its plain source.
+  const RAW_TEXT_PARENTS = 'style, script, textarea, title, noscript, noembed, noframes, xmp, iframe, plaintext';
+
   // Markdown text → safe HTML. Formulas are taken out first (so Markdown doesn't touch
   // their _ and *), the rest is converted and sanitised, then the formulas are put back.
+  // Security: the markers carry a random tag per call, so card text can't fake one, and
+  // formulas are put back through the DOM, only into text. A marker that ended up in an
+  // attribute (e.g. a link written as [x]($a$)) gets the formula's plain source back,
+  // so no HTML is ever added after DOMPurify has checked it.
   function toHtml(text, { mathMode = 'katex' } = {}) {
     const math = [];
+    const tag = crypto.getRandomValues(new Uint32Array(2)).join('');
+    const MARKER_RE = new RegExp(`KXMATH${tag}N(\\d+)XK`, 'g');
     const src = text.replace(MATH_RE, (all, keep, d1, d2, i1, i2) => {
       if (keep) return keep;
       math.push({ tex: (d1 ?? d2 ?? i1 ?? i2).trim(), display: d1 !== undefined || d2 !== undefined });
-      return `KXMATH${math.length - 1}XK`;
+      return `KXMATH${tag}N${math.length - 1}XK`;
     });
-    const html = window.DOMPurify.sanitize(window.marked.parse(src, { gfm: true, breaks: true }));
-    return html.replace(/KXMATH(\d+)XK/g, (_, n) => renderMath(math[n].tex, math[n].display, mathMode));
+
+    const tpl = document.createElement('template');   // inert: nothing in it runs or loads
+    tpl.innerHTML = window.DOMPurify.sanitize(window.marked.parse(src, { gfm: true, breaks: true }));
+    if (!math.length) return tpl.innerHTML;
+
+    const source = (n) => { const m = math[n]; return m.display ? `$$${m.tex}$$` : `$${m.tex}$`; };
+    const prefix = `KXMATH${tag}N`;
+    const texts = [];
+    const walker = document.createTreeWalker(tpl.content, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (node.data.includes(prefix)) texts.push(node);
+      } else {
+        for (const a of [...node.attributes]) {
+          if (a.value.includes(prefix)) node.setAttribute(a.name, a.value.replace(MARKER_RE, (_, n) => source(n)));
+        }
+      }
+    }
+    texts.forEach((node) => {
+      if (node.parentElement?.closest(RAW_TEXT_PARENTS)) {
+        node.data = node.data.replace(MARKER_RE, (_, n) => source(n));
+        return;
+      }
+      // Escaped text + KaTeX's own output (or the escaped source when KaTeX isn't there)
+      const html = node.data.split(MARKER_RE).map((part, k) => (k % 2
+        ? renderMath(math[part].tex, math[part].display, mathMode)
+        : escapeHtml(part))).join('');
+      const frag = document.createElement('template');
+      frag.innerHTML = html;
+      node.replaceWith(frag.content);
+    });
+    return tpl.innerHTML;
   }
 
   // Resolves when KaTeX is ready (or has failed to load), so callers can wait for it.
@@ -2750,7 +2795,6 @@ kbd {
   function loadSheetJS() {
     if (window.XLSX) return Promise.resolve();
     xlsxPromise ??= loadScript(LIBS.xlsx, false)
-      .catch(() => loadScript(LIBS.xlsxFallback))
       .catch((e) => { xlsxPromise = null; throw e; });
     return xlsxPromise;
   }
