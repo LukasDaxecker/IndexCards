@@ -1327,7 +1327,7 @@ kbd {
     "answer": "Ein System ist …" }
 ] }</code></pre>
           <h3>Privacy</h3>
-          <p>Index Cards runs entirely in your browser. The cards you open or paste, your progress, recent sets and editor drafts are saved only in this browser (local storage) and are never sent anywhere. To format cards, the page loads Markdown and formula libraries from the jsDelivr CDN (and SheetJS when you open an Excel file); pictures given as web addresses load from their own sites. Clearing this site’s data in the browser deletes everything it saved.</p>
+          <p>Index Cards runs entirely in your browser. The cards you open or paste, your progress, recent sets and editor drafts are saved only in this browser (local storage) and are never sent anywhere. To format cards, the page uses Markdown and formula libraries that come with it in the <code>vendor</code> folder (only if they are missing does it load them from the jsDelivr CDN), and loads SheetJS from its CDN when you open an Excel file; pictures given as web addresses load from their own sites. Clearing this site’s data in the browser deletes everything it saved.</p>
           <h3>Recent sets</h3>
           <p>Every set you open from a file or study is kept under <strong>Recent sets</strong> at the top of step 1, so you can switch subjects without looking for the file again. Click a set to put it back in the text box. The last 8 sets are kept, newest first; a newer version of the same file, or a set you edited, replaces its old entry. <strong>✕</strong> removes a set from the list but keeps your progress, so it comes back when you open the file again. The sets are saved in this browser only; very large sets (lots of embedded pictures) aren’t kept.</p>
           <h3>Cards from a spreadsheet (CSV / Excel)</h3>
@@ -1949,19 +1949,27 @@ kbd {
   let undoStack = [];        // snapshots of the round taken before each rating, newest last (see Undo)
 
   // ---------- Formatting: Markdown + formulas ----------
-  // marked (Markdown → HTML) and DOMPurify (removes anything unsafe) load from a CDN in the
-  // background. KaTeX (formulas) only loads once a card actually contains a formula.
-  // Until they are ready, or when offline, cards show the plain text exactly as before.
+  // marked (Markdown → HTML) and DOMPurify (removes anything unsafe) load in the background.
+  // KaTeX (formulas) only loads once a card actually contains a formula.
+  // Until they are ready, cards show the plain text exactly as before.
+  //
+  // Offline use: each library is first loaded from its copy in vendor/ (next to this file),
+  // so formatting and formulas also work without internet, opened as a local file or on the
+  // live site. Only if that copy is missing (e.g. just index.html was copied somewhere) does
+  // the page fall back to the CDN.
   const CDN = 'https://cdn.jsdelivr.net/npm/';
   // Versions are pinned, and every jsDelivr file carries its SHA-256 hash (Subresource
   // Integrity): if the CDN ever served a changed file, the browser refuses to run it and
-  // cards simply stay plain text. To update a library, take the new hash from
-  // https://data.jsdelivr.com/v1/packages/npm/<name>@<version> (prefix it with "sha256-").
+  // cards simply stay plain text. To update a library, change its version and hash here
+  // (new hash: https://data.jsdelivr.com/v1/packages/npm/<name>@<version>, prefixed with
+  // "sha256-") and push: the "Vendor libraries" GitHub Action (tools/vendor-libs.mjs) then
+  // downloads the same version from npm, checks it against this hash and commits it to vendor/.
+  // Keep each entry on one line in this form; that script reads them.
   const LIBS = {
-    marked: { src: CDN + 'marked@12.0.2/marked.min.js', sri: 'sha256-Ffq85bZYmLMrA/XtJen4kacprUwNbYdxEKd0SqhHqJQ=' },
-    purify: { src: CDN + 'dompurify@3.5.1/dist/purify.min.js', sri: 'sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=' },
-    katexJs: { src: CDN + 'katex@0.18.10/dist/katex.min.js', sri: 'sha256-YIumUZCEXpqbaGXsdc1dBPqbwe+GptI+awE0DV9V7uM=' },
-    katexCss: { src: CDN + 'katex@0.18.10/dist/katex.min.css', sri: 'sha256-92rFOR3bNGWvv/nyI5SEHtBl9fRbVETC0SC1EmttVqU=' },
+    marked: { src: CDN + 'marked@12.0.2/marked.min.js', sri: 'sha256-Ffq85bZYmLMrA/XtJen4kacprUwNbYdxEKd0SqhHqJQ=', local: 'vendor/marked/marked.min.js', global: 'marked' },
+    purify: { src: CDN + 'dompurify@3.5.1/dist/purify.min.js', sri: 'sha256-oTvm2KSoEPQolKMRKyGdZC5AMUYQCv7iLZI6CulHbWQ=', local: 'vendor/dompurify/purify.min.js', global: 'DOMPurify' },
+    katexJs: { src: CDN + 'katex@0.18.10/dist/katex.min.js', sri: 'sha256-YIumUZCEXpqbaGXsdc1dBPqbwe+GptI+awE0DV9V7uM=', local: 'vendor/katex/katex.min.js', global: 'katex' },
+    katexCss: { src: CDN + 'katex@0.18.10/dist/katex.min.css', sri: 'sha256-92rFOR3bNGWvv/nyI5SEHtBl9fRbVETC0SC1EmttVqU=', local: 'vendor/katex/katex.min.css' },
     // SheetJS (Excel files) only loads when an Excel file is opened. Fixed versions are only
     // published on SheetJS's own CDN (no published hash, so no integrity check). The old
     // jsDelivr build (0.18.5) is no longer used as a fallback: it has known security bugs.
@@ -1983,12 +1991,34 @@ kbd {
   }
 
   function loadCss({ src, sri }) {
-    const l = document.createElement('link');
-    l.rel = 'stylesheet';
-    if (sri) l.integrity = sri;
-    l.crossOrigin = 'anonymous';
-    l.href = src;
-    document.head.append(l);
+    return new Promise((resolve, reject) => {
+      const l = document.createElement('link');
+      l.rel = 'stylesheet';
+      if (sri) l.integrity = sri;
+      if (sri) l.crossOrigin = 'anonymous';
+      l.href = src;
+      l.onload = resolve;
+      l.onerror = () => { l.remove(); reject(); };
+      document.head.append(l);
+    });
+  }
+
+  // Local copy first, then the CDN. The local file gets no crossorigin/integrity attributes:
+  // on file:// pages browsers treat those as cross-origin requests and refuse them, and the
+  // copy comes from the same place as this page anyway (its hash was checked when it was
+  // added). A local file that loads but doesn't define the library (e.g. a 404 page) also
+  // counts as missing.
+  function loadLib(lib) {
+    const remote = () => loadScript(lib);
+    if (!lib.local) return remote();
+    return loadScript({ src: lib.local }, false)
+      .then(() => { if (lib.global && !window[lib.global]) return remote(); })
+      .catch(remote);
+  }
+
+  function loadLibCss(lib) {
+    const remote = () => loadCss(lib);
+    return (lib.local ? loadCss({ src: lib.local }).catch(remote) : remote()).catch(() => {});
   }
 
   // Matches, in this order: things to keep as they are (escaped \$, code blocks, inline code),
@@ -2074,8 +2104,8 @@ kbd {
   function ensureKatex() {
     if (katexPromise) return katexPromise;
     katexState = 'loading';
-    loadCss(LIBS.katexCss);
-    katexPromise = loadScript(LIBS.katexJs)
+    loadLibCss(LIBS.katexCss);
+    katexPromise = loadLib(LIBS.katexJs)
       .then(() => { katexState = window.katex ? 'ready' : 'failed'; repaint(); })
       .catch(() => { katexState = 'failed'; });
     return katexPromise;
@@ -2174,7 +2204,7 @@ kbd {
     if (!els.summary.hidden && missedCards.length) buildMissedList();
   }
 
-  Promise.all([loadScript(LIBS.marked), loadScript(LIBS.purify)])
+  Promise.all([loadLib(LIBS.marked), loadLib(LIBS.purify)])
     .then(() => {
       if (!window.marked || !window.DOMPurify) return;
       // Links in cards open in a new tab, so the study session stays open.
@@ -2187,7 +2217,7 @@ kbd {
       mdReady = true;
       repaint();
     })
-    .catch(() => { /* offline: cards stay plain text */ });
+    .catch(() => { /* no local copy and offline: cards stay plain text */ });
 
   // ---------- Round timer ----------
   // Counts only time while a round is on screen; pauses when the tab is hidden.

@@ -33,11 +33,12 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Pictures** on cards (path, URL or embedded image)
 - **Anki import & export** – open Anki's plain-text export, or download a file for Anki's *File → Import*
 - **Print layout** – two-sided A4 sheets with cut lines, backs mirrored for duplex printing
+- Works offline, including Markdown and formulas (the libraries ship in `vendor/`)
 - Mobile-friendly, dark mode, keyboard accessible
 
 ## Usage
 
-1. Open [the live site](https://lukasdaxecker.github.io/IndexCards/), or for offline use download this repository (*Code → Download ZIP*) and open `index.html` in any modern browser.
+1. Open [the live site](https://lukasdaxecker.github.io/IndexCards/), or for offline use download this repository (*Code → Download ZIP*) and open `index.html` in any modern browser. Keep the `vendor` folder next to `index.html`: it holds the formatting libraries, so Markdown and formulas also work without internet.
 2. Open a card file (or click **Try the sample set**) and choose **Study cards**, **Multiple choice**, **Exam mode** or **Quick session**.
 
 ### Try the example set
@@ -75,7 +76,7 @@ To use your own sets, put the `.json` files anywhere you like. Card sets (`*.jso
 Questions and answers support simple Markdown: `**bold**`, `*italic*`, lists (`- item`), `` `code` `` and line breaks (`\n` in JSON).
 Formulas use LaTeX: `$a^2 + b^2 = c^2$` inline or `$$\\frac{a}{b}$$` on its own line. In JSON, backslashes must be doubled.
 
-Markdown and formula rendering load from a CDN; offline, cards fall back to plain text. The libraries are pinned to fixed versions and checked with [Subresource Integrity](https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity), and card HTML is cleaned with DOMPurify, so a card file from someone else can't run code in the page.
+Markdown and formulas are rendered by libraries that ship with the app in `vendor/`, so they work offline too. If that folder is missing (e.g. only `index.html` was copied), the page loads the same versions from the jsDelivr CDN instead, and without internet cards fall back to plain text. The libraries are pinned to fixed versions: CDN files are checked with [Subresource Integrity](https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity), and the copies in `vendor/` are checked against the same hashes when they are added. Card HTML is cleaned with DOMPurify, so a card file from someone else can't run code in the page.
 
 ## Spreadsheets (CSV / Excel)
 
@@ -107,7 +108,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 
 - Everything happens in your browser. Card files you open or paste are never uploaded.
 - Progress (wrong cards, quick-session history, study calendar), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
-- The page loads [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org) from the jsDelivr CDN to format cards, and [SheetJS](https://sheetjs.com) from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites. Nothing else is requested; there is no tracking or analytics.
+- Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites. Nothing else is requested; there is no tracking or analytics.
 
 ## Keyboard shortcuts
 
@@ -132,11 +133,16 @@ favicon.svg            app icon (browser tab)
 apple-touch-icon.png   app icon (iPhone/iPad home screen)
 sets/example.json      example card set
 images/                pictures used by card sets
+vendor/                offline copies of marked, DOMPurify and KaTeX (generated, don't edit)
+tools/vendor-libs.mjs  fills vendor/ from the versions pinned in index.html
+.github/workflows/     GitHub Action that runs vendor-libs.mjs when index.html changes
 LICENSE                MIT license
 .nojekyll              tells GitHub Pages to serve the files as they are
 ```
 
 All paths are relative, so the app works the same when opened as a local file and when hosted in a sub-folder (e.g. GitHub Pages).
+
+**Updating a formatting library:** change its version and SHA-256 hash in `LIBS` in `index.html` and push. The *Vendor libraries* GitHub Action downloads that version from npm, checks it against the hash and commits the new copy to `vendor/`. No build step is needed to use the app.
 
 ## Commit conventions
 
