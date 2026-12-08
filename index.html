@@ -925,11 +925,12 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .link-box > summary { padding: 10px 14px; min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; border-radius: 12px; }
 .link-box > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .link-body { display: flex; flex-direction: column; gap: 8px; padding: 0 14px 14px; }
-.link-row { display: flex; gap: 8px; margin: 0; }
-.link-row input { flex: 1; min-width: 0; }
+.link-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.link-row input { flex: 1 1 12rem; min-width: 0; }
 .link-row .btn { flex: none; }
 .link-note { margin: 0; color: var(--muted); font-size: .9rem; }
-.share-box { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.share-box { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--bg); }
+.share-box .link-note.is-warn { color: var(--warn); }
 
 .mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }   /* 2 × 2: study, MC / exam, quick */
 @media (max-width: 520px) { .mode-grid { grid-template-columns: 1fr; } }
@@ -1317,11 +1318,24 @@ kbd {
           <button type="button" id="sample-btn" class="btn btn-secondary">Try the sample set</button>
           <button type="button" id="editor-btn" class="btn btn-secondary">✎ Create or edit cards</button>
           <button type="button" id="export-btn" class="btn btn-secondary">⇩ Export to Anki or print</button>
+          <button type="button" id="share-btn" class="btn btn-secondary">🔗 Share this set</button>
         </div>
 
-        <!-- Open a set from a web address, and share it as one link (H-08) -->
+        <!-- Share link for the set in the text box (H-08): the cards travel inside the link -->
+        <div id="share-box" class="share-box" hidden>
+          <label for="share-link" class="field-label">Share link for this set</label>
+          <div class="link-row">
+            <input type="text" id="share-link" readonly>
+            <button type="button" id="copy-link-btn" class="btn btn-primary btn-small">Copy link</button>
+            <button type="button" id="native-share-btn" class="btn btn-secondary btn-small" hidden>Share…</button>
+          </div>
+          <p id="share-status" class="link-note" role="status" aria-live="polite"></p>
+          <p id="share-warn" class="link-note is-warn" hidden></p>
+        </div>
+
+        <!-- Open a set from a web address (H-08) -->
         <details id="link-box" class="link-box">
-          <summary><span aria-hidden="true">🔗</span> Open or share a set by link</summary>
+          <summary><span aria-hidden="true">🌐</span> Open a set from a web address</summary>
           <div class="link-body">
             <form id="link-form" class="link-row" novalidate>
               <label for="link-input" class="visually-hidden">Web address of a card file</label>
@@ -1329,14 +1343,6 @@ kbd {
               <button type="submit" id="link-open-btn" class="btn btn-secondary btn-small">Open</button>
             </form>
             <p id="link-note" class="link-note">The web address of a card file (.json, .csv, .xlsx or Anki .txt), for example in a GitHub repository or Gist. The file is downloaded straight into this browser.</p>
-            <div id="share-box" class="share-box" hidden>
-              <label for="share-link" class="field-label">Share this set</label>
-              <div class="link-row">
-                <input type="text" id="share-link" readonly>
-                <button type="button" id="copy-link-btn" class="btn btn-secondary btn-small">Copy link</button>
-              </div>
-              <p id="share-status" class="link-note" role="status" aria-live="polite"></p>
-            </div>
           </div>
         </details>
       </section>
@@ -1401,11 +1407,12 @@ kbd {
     "answer": "Ein System ist …" }
 ] }</code></pre>
           <h3>Privacy</h3>
-          <p>Index Cards runs entirely in your browser. The cards you open or paste, your progress, recent sets and editor drafts are saved only in this browser (local storage) and are never sent anywhere. To format cards, the page uses Markdown and formula libraries that come with it in the <code>vendor</code> folder (only if they are missing does it load them from the jsDelivr CDN), and loads SheetJS from its CDN when you open an Excel file; pictures given as web addresses load from their own sites, and a set opened from a link is downloaded from where it is hosted. Clearing this site’s data in the browser deletes everything it saved.</p>
+          <p>Index Cards runs entirely in your browser. The cards you open or paste, your progress, recent sets and editor drafts are saved only in this browser (local storage) and are never sent anywhere. To format cards, the page uses Markdown and formula libraries that come with it in the <code>vendor</code> folder (only if they are missing does it load them from the jsDelivr CDN), and loads SheetJS from its CDN when you open an Excel file; pictures given as web addresses load from their own sites, and a set opened from a web address is downloaded from where it is hosted. A share link carries the cards inside the link itself; that part of the link is never sent to any server, but anyone you send it to can read the cards. Clearing this site’s data in the browser deletes everything it saved.</p>
           <h3>Recent sets</h3>
           <p>Every set you open from a file or study is kept under <strong>Recent sets</strong> at the top of step 1, so you can switch subjects without looking for the file again. Click a set to put it back in the text box. The last 8 sets are kept, newest first; a newer version of the same file, or a set you edited, replaces its old entry. <strong>✕</strong> removes a set from the list but keeps your progress, so it comes back when you open the file again. The sets are saved in this browser only; very large sets (lots of embedded pictures) aren’t kept.</p>
           <h3>Share a set by link</h3>
-          <p>Put the card file online where other websites may read it, for example in a public GitHub repository or a <a href="https://gist.github.com" target="_blank" rel="noopener">GitHub Gist</a>. Paste its address under <strong>🔗 Open or share a set by link</strong> and click <strong>Open</strong>, then <strong>Copy link</strong> and send that link to your classmates: it opens this page with your set already loaded. A GitHub file page is turned into its raw file automatically. Pictures with a relative path (<code>images/a.png</code>) are looked for next to the card file. Some sites (Google Drive, OneDrive, many university servers) don’t let other pages read their files; then download the file and open it with <strong>Open a card file</strong>. Everyone’s progress stays in their own browser.</p>
+          <p>Open or paste a set, click <strong>🔗 Share this set</strong>, then <strong>Copy link</strong> (or <strong>Share…</strong> on a phone) and send the link to your classmates. The cards are packed into the link itself, after the <code>#</code>, so nothing is uploaded anywhere: opening the link puts the set straight into the text box, ready to study. Everyone’s progress stays in their own browser. Sets with embedded pictures are usually too large for a link; send the file instead. Pictures given as file paths only show for others if they are online next to this app.</p>
+          <p><strong>Short links for big sets:</strong> put the card file online where other websites may read it, for example in a public GitHub repository or a <a href="https://gist.github.com" target="_blank" rel="noopener">GitHub Gist</a>, and open it under <strong>🌐 Open a set from a web address</strong>. <strong>🔗 Share this set</strong> then gives a short link that loads the file from there, so later updates to the file reach everyone. A GitHub file page is turned into its raw file automatically. Pictures with a relative path (<code>images/a.png</code>) are looked for next to the card file. Some sites (Google Drive, OneDrive, many university servers) don’t let other pages read their files; then download the file and open it with <strong>Open a card file</strong>. Everyone’s progress stays in their own browser.</p>
           <h3>Cards from a spreadsheet (CSV / Excel)</h3>
           <p>Write one card per row in Excel, LibreOffice or Google Sheets, with a header row naming the columns: <code>name</code>, <code>question</code>, <code>answer</code> and optionally <code>image</code> and <code>answerImage</code> (German <code>Frage</code>/<code>Antwort</code> works too). Then open the <code>.xlsx</code> or <code>.csv</code> file here, or copy the cells including the header row and paste them into the text box. Without a header row the columns are read in order: name, question, answer.</p>
           <p>Line breaks inside a cell stay line breaks, and Markdown and formulas work as in JSON, but backslashes are written only once: <code>$\frac{a}{b}$</code>. The cards are converted to JSON, so you can edit and save them with the card editor. Opening <code>.xlsx</code> files needs an internet connection; CSV files work offline.</p>
@@ -1962,6 +1969,9 @@ kbd {
     shareBox: $('share-box'),
     shareLink: $('share-link'),
     copyLinkBtn: $('copy-link-btn'),
+    shareBtn: $('share-btn'),
+    nativeShareBtn: $('native-share-btn'),
+    shareWarn: $('share-warn'),
     shareStatus: $('share-status'),
     examCancelBtn: $('exam-cancel-btn'),
     // pictures
@@ -3460,20 +3470,161 @@ kbd {
     return url.origin === appDir.origin && url.href.startsWith(appDir.href) ? url.href.slice(appDir.href.length) : url.href;
   }
 
-  function shareLinkFor(url) {
+  // Address of this app without ?…/#… (the public site when this is a local copy, since a
+  // file:// link only works on this computer).
+  function appBase() {
     const online = /^https?:$/.test(location.protocol);
     const base = new URL(online ? location.href : PUBLIC_APP_URL);
     base.search = ''; base.hash = '';
-    return withDeckParam(base.href, online ? deckParamFor(url) : url.href);
+    return base.href;
   }
 
-  // Called whenever the text box is checked: once the set no longer matches the downloaded one
-  // (another file, the sample, typing, editing a card) the link no longer describes it.
+  function shareLinkFor(url) {
+    const online = /^https?:$/.test(location.protocol);
+    return withDeckParam(appBase(), online ? deckParamFor(url) : url.href);
+  }
+
+  // Takes ?deck=… and #set=… out of the address bar.
+  function clearAddress() {
+    setDeckParam('');
+    if (location.hash.startsWith(SHARE_PREFIX)) {
+      try { history.replaceState(history.state, '', location.href.split('#')[0]); } catch { /* ignore */ }
+    }
+  }
+
+  // Called whenever the text box is checked: once the set no longer matches the one the link
+  // in the address bar (or the share link on screen) was made for – another file, the sample,
+  // typing, editing a card – that link no longer describes it.
   function syncDeckLink() {
+    if (shareForText && els.input.value !== shareForText) {
+      shareForText = '';
+      els.shareBox.hidden = true;
+    }
     if (!linkDeckText || els.input.value === linkDeckText) return;
     linkDeckText = '';
-    els.shareBox.hidden = true;
-    setDeckParam('');
+    deckShareLink = '';
+    clearAddress();
+  }
+
+  // ---------- Share a set as a link with the cards inside (#set=…) ----------
+  // The set is compressed (deflate) and written after the # of the link. That part of an
+  // address is never sent to a server, so nothing is uploaded anywhere: whoever opens the link
+  // gets the cards straight from it. The first character is a format version:
+  // "1" = deflate-raw + base64url, "0" = plain base64url (browsers without CompressionStream).
+  const SHARE_PREFIX = '#set=';
+  const SHARE_MAX_CHARS = 200000;    // longer links fail in some browsers (usually embedded pictures)
+  const SHARE_LONG_CHARS = 8000;     // some chat apps cut links around this length
+  let shareForText = '';             // the text box the share link on screen was made for
+  let deckShareLink = '';            // short ?deck= link while the set came from a web address
+
+  const toB64url = (bytes) => {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  const fromB64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const streamBytes = async (bytes, transform) =>
+    new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(transform)).arrayBuffer());
+
+  async function packSet(set) {
+    const bytes = new TextEncoder().encode(JSON.stringify(set));
+    if (typeof CompressionStream !== 'function') return '0' + toB64url(bytes);
+    return '1' + toB64url(await streamBytes(bytes, new CompressionStream('deflate-raw')));
+  }
+
+  const DAMAGED_LINK = 'This share link is incomplete or damaged. It may have been cut off when it was sent: ask for the link again, or for the card file.';
+
+  async function unpackSet(packed) {
+    const version = packed[0];
+    let bytes;
+    try { bytes = fromB64url(packed.slice(1)); } catch { throw new LinkError(DAMAGED_LINK); }
+    if (version === '1') {
+      if (typeof DecompressionStream !== 'function') throw new LinkError('This browser is too old to open shared sets. Update it, or ask for the card file instead.');
+      try { bytes = await streamBytes(bytes, new DecompressionStream('deflate-raw')); } catch { throw new LinkError(DAMAGED_LINK); }
+    } else if (version !== '0') {
+      throw new LinkError('This share link was made by a newer version of Index Cards. Reload the page and try again.');
+    }
+    try { return JSON.parse(new TextDecoder().decode(bytes)); } catch { throw new LinkError(DAMAGED_LINK); }
+  }
+
+  function showSharePanel(link, notes, warnings = []) {
+    shareForText = els.input.value;
+    els.shareLink.value = link;
+    els.shareStatus.textContent = notes;
+    els.shareWarn.textContent = warnings.join(' ');
+    els.shareWarn.hidden = !warnings.length;
+    els.nativeShareBtn.hidden = typeof navigator.share !== 'function';
+    els.shareBox.hidden = false;
+    els.copyLinkBtn.focus();
+  }
+
+  async function shareCurrentSet() {
+    showError('');
+    let parsed;
+    try { parsed = parseCards(els.input.value).parsed; } catch (e) {
+      showError(els.input.value.trim() ? `This set can’t be shared yet: ${e.message.split('\n')[0]}` : 'Open or paste a card set first, then share it.');
+      return;
+    }
+    const n = parsed.length;
+    const who = `Anyone who opens it gets ${n === 1 ? 'this card' : `these ${n} cards`}; their progress stays in their own browser.`;
+
+    // Opened from a web address and unchanged: the short ?deck= link does the job.
+    if (deckShareLink && linkDeckText === els.input.value) {
+      showSharePanel(deckShareLink, `This link loads the set from where it is hosted, so it stays short. ${who}`);
+      return;
+    }
+
+    const entries = parsed.map((c, i) => toEntry(c, String(i + 1)));
+    const set = setName ? { name: setName, Questions: entries } : { Questions: entries };
+    let packed;
+    try { packed = await packSet(set); } catch {
+      showError('Couldn’t create a share link in this browser. Send the card file instead.');
+      return;
+    }
+    const link = appBase() + SHARE_PREFIX + packed;
+    if (link.length > SHARE_MAX_CHARS) {
+      showError('This set is too large for a link (usually because of embedded pictures). Send the card file instead, or put it online and open it under “Open a set from a web address” to get a short link.');
+      els.shareBox.hidden = true;
+      return;
+    }
+
+    const warnings = [];
+    const filePics = entries.reduce((k, e) => k + [e.image, e.answerImage]
+      .filter((src) => src && !/^(data:|https?:)/i.test(src)).length, 0);
+    if (filePics) warnings.push(`⚠ ${filePics} picture${filePics === 1 ? ' uses a file path' : 's use file paths'}, which others only see if ${filePics === 1 ? 'it is' : 'they are'} online next to this app. To be safe, embed pictures in the card editor or use web addresses.`);
+    if (link.length > SHARE_LONG_CHARS) warnings.push(`⚠ The link is long (${Math.round(link.length / 1000)} k characters): some chat apps cut long links. If it doesn’t open, send the card file instead.`);
+    showSharePanel(link, `The cards are inside the link itself – nothing is uploaded. ${who}`, warnings);
+  }
+
+  async function nativeShare() {
+    try {
+      await navigator.share({ title: setName ? `${setName} – Index Cards` : 'Index Cards', url: els.shareLink.value });
+    } catch { /* cancelled */ }
+  }
+
+  // Opened with #set=…: unpack the cards into the text box.
+  async function openSharedSet() {
+    if (!location.hash.startsWith(SHARE_PREFIX)) return false;
+    showError('');
+    try {
+      const data = await unpackSet(location.hash.slice(SHARE_PREFIX.length));
+      const list = Array.isArray(data) ? data : (data && data.Questions);
+      if (!Array.isArray(list)) throw new LinkError(DAMAGED_LINK);
+      els.input.value = JSON.stringify({ Questions: list }, null, 2);
+      setName = (data && typeof data.name === 'string' && data.name.trim().slice(0, 100)) || 'Shared set';
+      libraryId = null;
+      linkDeckText = '';
+      setDeckParam('');
+      if (!updateInputStatus('the shared link')) return false;
+      rememberDeck();
+      linkDeckText = els.input.value;   // keep #set= in the address while the set is unchanged
+      els.loadBtn.focus();
+      return true;
+    } catch (e) {
+      updateInputStatus();
+      showError(e instanceof LinkError ? e.message : DAMAGED_LINK);
+      return false;
+    }
   }
 
   async function openDeckLink(raw) {
@@ -3506,11 +3657,10 @@ kbd {
       if (!els.inputStatus.classList.contains('is-ok')) return false;   // useFile showed what's wrong
 
       linkDeckText = els.input.value;
+      if (location.hash.startsWith(SHARE_PREFIX)) clearAddress();
       setDeckParam(deckParamFor(url));
       els.linkInput.value = url.href;
-      els.shareLink.value = shareLinkFor(url);
-      els.shareStatus.textContent = 'Anyone with this link gets these cards. Their progress stays in their own browser.';
-      els.shareBox.hidden = false;
+      deckShareLink = shareLinkFor(url);
       return true;
     } catch (e) {
       updateInputStatus();
@@ -5632,13 +5782,22 @@ kbd {
     e.preventDefault();
     openDeckLink(els.linkInput.value);
   });
+  els.shareBtn.addEventListener('click', shareCurrentSet);
   els.copyLinkBtn.addEventListener('click', copyShareLink);
+  els.nativeShareBtn.addEventListener('click', nativeShare);
   els.shareLink.addEventListener('focus', () => els.shareLink.select());
+  // A share link opened in a tab that already shows this page only changes the #part.
+  window.addEventListener('hashchange', () => {
+    if (location.hash.startsWith(SHARE_PREFIX) && els.input.value !== linkDeckText) { showView('setup'); openSharedSet(); }
+  });
 
-  // Opened with ?deck=…: download that set right away. If that fails, the link stays in the
-  // address bar and in the link box, so it can be fixed or tried again.
+  // Opened with #set=… (cards inside the link) or ?deck=… (a card file on the web): load that
+  // set right away. If a ?deck= download fails, the link stays in the address bar and in the
+  // link box, so it can be fixed or tried again.
   const startDeck = new URLSearchParams(location.search).get(DECK_PARAM);
-  if (startDeck) {
+  if (location.hash.startsWith(SHARE_PREFIX)) {
+    openSharedSet();
+  } else if (startDeck) {
     els.linkInput.value = startDeck;
     openDeckLink(startDeck).then((ok) => { if (!ok) els.linkBox.open = true; });
   }

@@ -11,7 +11,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 ## Features
 
 - **Load cards** by opening/dragging a `.json` file or pasting JSON
-- **Share a set by link** – `…/IndexCards/?deck=<address of a card file>` opens the page with that set loaded, so one link is enough for classmates (see [Sharing a set by link](#sharing-a-set-by-link))
+- **Share a set by link** – *🔗 Share this set* packs the cards into a link (nothing is uploaded); opening it loads the set, so one link is enough for classmates. Sets hosted online can also be opened with `?deck=<address>` (see [Sharing a set by link](#sharing-a-set-by-link))
 - **Recent sets** – the last 8 card sets you opened are kept in the browser, so you can switch subjects with one click instead of finding the file again
 - **Spreadsheet import** – open a `.csv`, `.tsv` or Excel file (`.xlsx`, `.xls`, `.ods`), or paste cells copied from a spreadsheet
 - **3D flip cards** – tap, click or press <kbd>Space</kbd> to flip
@@ -53,7 +53,17 @@ To use your own sets, put the `.json` files anywhere you like. Card sets (`*.jso
 
 ### Sharing a set by link
 
-Put the card file online where other websites are allowed to read it (CORS), for example in a public GitHub repository or a [GitHub Gist](https://gist.github.com), then open **🔗 Open or share a set by link** on the home page, paste the file's address, click **Open** and **Copy link**. The link looks like this:
+Open or paste a set, click **🔗 Share this set**, then **Copy link** (or **Share…** on a phone) and send it. The cards are compressed into the link itself, after the `#`:
+
+```
+https://lukasdaxecker.github.io/IndexCards/#set=1dVXbbtw2EP2VA8EPiSDvwvHbAkGRBg…
+```
+
+Opening it puts the set into the text box, ready to study, and keeps it under *Recent sets*. Nothing is uploaded: the part after `#` is never sent to a server (not even to GitHub Pages). A normal set of 100–200 cards gives a link of a few thousand characters; the page warns when a link gets long enough that some chat apps might cut it. Sets with embedded pictures are usually too large; send the file instead.
+
+#### Short links: open a set from a web address
+
+For big sets, or when the file should stay updatable, put the card file online where other websites are allowed to read it (CORS), for example in a public GitHub repository or a [GitHub Gist](https://gist.github.com). Then open **🌐 Open a set from a web address** on the home page, paste the file's address, click **Open**, and **🔗 Share this set** gives a short link:
 
 ```
 https://lukasdaxecker.github.io/IndexCards/?deck=https://gist.githubusercontent.com/<user>/<id>/raw/cards.json
@@ -136,7 +146,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 
 - Everything happens in your browser. Card files you open or paste are never uploaded.
 - Progress (wrong cards, hidden cards, quick-session history, study calendar), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
-- Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites, and a set opened from a link is downloaded from where it is hosted (only that file is requested; nothing is sent there). Nothing else is requested; there is no tracking or analytics.
+- Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites, and a set opened from a web address is downloaded from where it is hosted (only that file is requested; nothing is sent there). A share link carries the cards in its `#` part, which browsers never send to a server; anyone you send the link to can read the cards. Nothing else is requested; there is no tracking or analytics.
 
 ## Keyboard shortcuts
 
