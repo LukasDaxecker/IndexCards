@@ -28,7 +28,8 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Quick session** – 15 cards for a short break, mixing wrong, new and already known cards; the next session continues with cards you haven't had yet
 - **Round summary** with percentage, time and the list of missed cards with their answers
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend), with the grading table shown before you start
-- **Study calendar** – a heatmap of the last 20 weeks on the home page shows how many cards you rated each day
+- **Daily goal & streak** – choose how many cards to rate per day (10–100, or off), follow today's progress on the home page and as 🎯 *12/20* while studying, and keep a 🔥 day streak going (see [Daily goal and streak](#daily-goal-and-streak))
+- **Study calendar** – a heatmap of the last 20 weeks on the home page shows how many cards you rated each day; a dot marks days that reached the goal
 - **Card editor** – create and edit cards in the browser and download them as `.json`; warns when a question already exists in the set
 - **Edit while studying** – fix a typo in the card on screen without leaving the session (<kbd>E</kbd>); the change goes into the set and your progress is kept
 - **Markdown & formulas** – bold, lists, code and LaTeX formulas via KaTeX
@@ -86,6 +87,17 @@ While studying, press <kbd>X</kbd> (or *⊘ Hide*) and choose:
 - **⏸️ Suspend** (<kbd>S</kbd>) – the card is skipped until you bring it back.
 
 The card leaves the current round straight away; <kbd>U</kbd> undoes it. *⊘ n hidden* above the card lists the hidden cards, where you can bring them back one by one or all at once; they come up again from the next round. Like the wrong cards, hidden cards are saved in the browser per card set and card direction (studying both directions, each way can be hidden on its own). Nothing in the card file changes.
+
+### Daily goal and streak
+
+Under **Daily goal** on the home page, pick how many cards you want to rate per day: 10, 20 (the default), 30, 50, 100 or *Off*. Every rating counts, in any mode and any card set (flip cards, multiple choice, quick sessions, reviews, exams); *↶ Undo* takes it back again.
+
+- A bar shows today's progress, and **🎯 12/20** next to the score shows it while you study. When you reach the goal the chip turns green, and the end-of-round page says so.
+- **🔥 n-day streak** counts the days in a row that reached the goal. Today doesn't break the streak while you're still working on it; a day without reaching the goal does. With the goal *Off*, every day with at least one rated card counts. Your best streak of the last year is shown too.
+- Changing the goal applies from today on. Earlier days keep the goal they had, so raising it doesn't cost you your streak.
+- Days that reached the goal get a dot in the study calendar.
+
+Goal, streak and calendar are saved in this browser only and shared by all card sets.
 
 ## JSON format
 
@@ -145,7 +157,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 ## Privacy
 
 - Everything happens in your browser. Card files you open or paste are never uploaded.
-- Progress (wrong cards, hidden cards, quick-session history, study calendar), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
+- Progress (wrong cards, hidden cards, quick-session history, study calendar, daily goal and streak), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
 - Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites, and a set opened from a web address is downloaded from where it is hosted (only that file is requested; nothing is sent there). A share link carries the cards in its `#` part, which browsers never send to a server; anyone you send the link to can read the cards. Nothing else is requested; there is no tracking or analytics.
 
 ## Keyboard shortcuts
