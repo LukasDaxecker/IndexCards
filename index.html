@@ -153,7 +153,12 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 /* ---------- Study toolbar ---------- */
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .toolbar-end { display: flex; align-items: center; gap: 4px; }
-@media (max-width: 420px) { .focus-btn-text, .edit-btn-text { display: none; } }
+@media (max-width: 420px) {
+  .focus-btn-text, .edit-btn-text, .hide-btn-text { display: none; }
+  .toolbar-end { gap: 0; }
+  .toolbar-end .btn, #back-btn { padding-inline: 10px; }
+}
+.progress { white-space: nowrap; }
 .progress { margin: 0; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
 .progress-bar { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
 #progress-fill { height: 100%; width: 0; background: var(--accent); transition: width .3s ease; }
@@ -442,6 +447,41 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 #edit-answer { min-height: 6em; }
 .edit-dialog-note { margin: 0; color: var(--muted); font-size: .85rem; }
 .edit-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+
+/* ---------- Hide cards: bury (until tomorrow) / suspend (until brought back) ---------- */
+#study-view:has(#study-main[hidden]) #hide-card-btn { display: none; }   /* only for the card on screen */
+.hide-options { display: grid; gap: 8px; }
+.hide-option {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 12px 14px;
+  text-align: left;
+}
+.hide-option-desc { color: var(--muted); font-size: .85rem; font-weight: 400; }
+.hidden-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.hidden-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.hidden-item-text { flex: 1; min-width: 0; }
+.hidden-item-q { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.hidden-item-q .missed-name { color: var(--muted); }
+.hidden-tag { color: var(--muted); font-size: .8rem; }
+.hidden-empty { margin: 0; color: var(--muted); }
 
 /* ---------- Hint (front side) ---------- */
 .card-hint {
@@ -1561,6 +1601,7 @@ kbd {
         <p id="progress" class="progress" aria-live="polite"></p>
         <div class="toolbar-end">
           <button type="button" id="edit-card-btn" class="btn btn-ghost" aria-label="Edit this card" title="Edit this card (E)"><span aria-hidden="true">✎</span><span class="edit-btn-text"> Edit</span></button>
+          <button type="button" id="hide-card-btn" class="btn btn-ghost" aria-label="Hide this card" aria-haspopup="dialog" title="Hide this card: bury until tomorrow or suspend (X)"><span aria-hidden="true">⊘</span><span class="hide-btn-text"> Hide</span></button>
           <button type="button" id="shuffle-btn" class="btn btn-ghost" aria-pressed="true" title="Cards come in random order; turn off for the original order">Shuffle</button>
           <button type="button" id="focus-btn" class="btn btn-ghost" aria-pressed="false" aria-label="Focus mode" title="Focus mode (F)"><span aria-hidden="true">⛶</span><span class="focus-btn-text"> Focus</span></button>
         </div>
@@ -1572,6 +1613,7 @@ kbd {
         <span id="mode-label" class="mode-label" hidden></span>
         <span id="dir-label" class="mode-label is-session" hidden></span>
         <span id="score" class="score"></span>
+        <button type="button" id="hidden-btn" class="btn btn-ghost btn-small" aria-haspopup="dialog" title="Cards left out of studying: bring them back" hidden></button>
         <button type="button" id="mc-btn" class="btn btn-ghost btn-small" aria-pressed="false">☑ Multiple choice</button>
         <button type="button" id="exam-btn" class="btn btn-ghost btn-small">🎓 Exam</button>
         <button type="button" id="review-btn" class="btn btn-ghost btn-small"></button>
@@ -1621,10 +1663,10 @@ kbd {
         </div>
 
         <p id="flip-hint" class="hint">
-          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · 1 = wrong · 2 = right · U = undo · E = edit card · F = focus mode</span>
+          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · 1 = wrong · 2 = right · U = undo · E = edit card · X = hide card · F = focus mode</span>
         </p>
         <p id="mc-hint" class="hint" hidden>
-          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · U = undo · E = edit card · F = focus mode</span>
+          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · U = undo · E = edit card · X = hide card · F = focus mode</span>
         </p>
 
         <!-- Multiple choice: the right answer + answers from other cards -->
@@ -1646,7 +1688,7 @@ kbd {
 
         <div id="undo-row" class="undo-row is-off" aria-hidden="true">
           <span id="undo-text" class="undo-text"></span>
-          <button type="button" id="undo-btn" class="btn btn-ghost btn-small" title="Take back the last rating (U or Ctrl+Z)" tabindex="-1">↶ Undo</button>
+          <button type="button" id="undo-btn" class="btn btn-ghost btn-small" title="Take back the last rating or hidden card (U or Ctrl+Z)" tabindex="-1">↶ Undo</button>
         </div>
         <p id="undo-status" class="visually-hidden" role="status" aria-live="polite"></p>
 
@@ -1762,6 +1804,42 @@ kbd {
       </form>
     </dialog>
 
+    <!-- Hide the card on screen: bury (until tomorrow) or suspend (until brought back) -->
+    <dialog id="hide-dialog" class="edit-dialog" aria-labelledby="hide-dialog-title">
+      <form method="dialog" class="edit-form">
+        <h2 id="hide-dialog-title">⊘ Hide card <span id="hide-dialog-name" class="edit-dialog-name"></span></h2>
+        <div class="hide-options">
+          <button type="submit" value="bury" id="bury-btn" class="btn btn-secondary hide-option">
+            <span>💤 Bury until tomorrow<span class="kbd-hint"> (B)</span></span>
+            <span class="hide-option-desc">Skipped for the rest of today, back by itself tomorrow.</span>
+          </button>
+          <button type="submit" value="suspend" id="suspend-btn" class="btn btn-secondary hide-option">
+            <span>⏸️ Suspend<span class="kbd-hint"> (S)</span></span>
+            <span class="hide-option-desc">Skipped until you bring it back, e.g. a card you know perfectly or one that’s off-topic.</span>
+          </button>
+        </div>
+        <p class="edit-dialog-note">Hidden cards are left out of every mode, including reviews and exams. Nothing is deleted: bring them back any time under <strong>⊘ Hidden</strong>.<span class="kbd-hint"> U = undo · Esc = cancel</span></p>
+        <div class="edit-dialog-actions">
+          <button type="submit" value="" class="btn btn-secondary">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- List of hidden cards, to bring them back -->
+    <dialog id="hidden-dialog" class="edit-dialog" aria-labelledby="hidden-dialog-title">
+      <form method="dialog" class="edit-form">
+        <h2 id="hidden-dialog-title">⊘ Hidden cards</h2>
+        <ul id="hidden-list" class="hidden-list"></ul>
+        <p id="hidden-empty" class="hidden-empty" hidden>No hidden cards: every card is back in the set.</p>
+        <p class="edit-dialog-note">Cards you bring back come up again from the next round.</p>
+        <p id="hidden-status" class="visually-hidden" role="status" aria-live="polite"></p>
+        <div class="edit-dialog-actions">
+          <button type="button" id="unhide-all-btn" class="btn btn-secondary">Bring all back</button>
+          <button type="submit" class="btn btn-primary">Done</button>
+        </div>
+      </form>
+    </dialog>
+
   </main>
   <script>
 (() => {
@@ -1818,6 +1896,17 @@ kbd {
     undoBtn: $('undo-btn'),
     undoStatus: $('undo-status'),
     summaryUndoBtn: $('summary-undo-btn'),
+    // hiding cards (bury / suspend)
+    hideCardBtn: $('hide-card-btn'),
+    hideDialog: $('hide-dialog'),
+    hideDialogName: $('hide-dialog-name'),
+    buryBtn: $('bury-btn'),
+    hiddenBtn: $('hidden-btn'),
+    hiddenDialog: $('hidden-dialog'),
+    hiddenList: $('hidden-list'),
+    hiddenEmpty: $('hidden-empty'),
+    hiddenStatus: $('hidden-status'),
+    unhideAllBtn: $('unhide-all-btn'),
     wrongBtn: $('wrong-btn'),
     rightBtn: $('right-btn'),
     flipHint: $('flip-hint'),
@@ -1991,6 +2080,9 @@ kbd {
   let session = null;        // current quick session: { num, seen, of } or { review, of } (null otherwise)
   let quick = { n: 0, last: {} }; // quick sessions started for this set + card index → session it last came up in
   let undoStack = [];        // snapshots of the round taken before each rating, newest last (see Undo)
+  let suspended = new Set(); // card indices hidden until brought back (saved in the browser)
+  let buried = new Set();    // card indices hidden for the rest of `buriedDay` (saved in the browser)
+  let buriedDay = '';        // the day (dayKey) the buried cards belong to
 
   // ---------- Formatting: Markdown + formulas ----------
   // marked (Markdown → HTML) and DOMPurify (removes anything unsafe) load in the background.
@@ -2280,7 +2372,7 @@ kbd {
     runningSince = null;
   }
   function timerResume() {
-    if (runningSince === null && roundOnScreen() && !document.hidden && !els.editDialog.open) runningSince = performance.now();
+    if (runningSince === null && roundOnScreen() && !document.hidden && !els.editDialog.open && !els.hideDialog.open && !els.hiddenDialog.open) runningSince = performance.now();
   }
 
   function formatDuration(ms) {
@@ -2339,7 +2431,7 @@ kbd {
     els.examTimeHint.textContent = (count >= 1 && minutes > 0)
       ? `≈ ${formatDuration((minutes * 60000) / count)} per question`
       : '';
-    renderGradeTable(count >= 1 && count <= cards.length ? count : 0);
+    renderGradeTable(count >= 1 && count <= activeCards().length ? count : 0);
   }
 
   // Grade bands: a grade is reached with MORE than `above` percent correct.
@@ -2396,11 +2488,12 @@ kbd {
 
   // from: 'setup' when opened from the start page; otherwise worked out from the screen on show.
   function openExamSetup(from) {
-    if (exam || !cards.length) return;
+    if (exam || !activeCards().length) return;
     timerPause();
     examSetupFrom = from === 'setup' ? 'setup' : els.summary.hidden ? 'main' : 'summary';
 
-    const n = cards.length;
+    const n = activeCards().length;
+    const nHidden = hiddenCount();
     const saved = loadExamSettings();
     const count = Math.min(n, Math.max(1, Math.floor(Number(saved.count)) || Math.min(20, n)));
     els.examCount.max = String(n);
@@ -2408,8 +2501,9 @@ kbd {
     els.examMinutes.value = String(Number(saved.minutes) > 0 ? Number(saved.minutes) : Math.max(1, count));
     els.examCountHint.textContent = `of ${n} in this set`;
     els.examPool.textContent =
-      `Questions are drawn at random from all ${n} card${n === 1 ? '' : 's'}` +
-      (direction === 'both' ? ' (every card once each way). ' : direction === 'reverse' ? ' (answer → question). ' : '. ') +
+      `Questions are drawn at random from ${nHidden ? 'the' : 'all'} ${n} card${n === 1 ? '' : 's'}` +
+      (direction === 'both' ? ' (every card once each way)' : direction === 'reverse' ? ' (answer → question)' : '') +
+      (nHidden ? `, leaving out ${nHidden} hidden card${nHidden === 1 ? '' : 's'}. ` : '. ') +
       'Flip each card and rate yourself with ✓ Right or ✗ Wrong. Unanswered questions count as wrong.';
     updateExamHint();
     showExamError('');
@@ -2447,7 +2541,7 @@ kbd {
 
   function submitExamSetup(e) {
     e.preventDefault();
-    const n = cards.length;
+    const n = activeCards().length;
     const count = Math.floor(Number(els.examCount.value));
     const minutes = Number(els.examMinutes.value);
     if (!Number.isFinite(count) || count < 1 || count > n) {
@@ -2465,7 +2559,7 @@ kbd {
   }
 
   function startExam(count, minutes) {
-    const picked = shuffleArray(cards.map((_, i) => i)).slice(0, count);
+    const picked = shuffleArray(activeCards()).slice(0, count);
     const limitMs = Math.round(minutes * 60000);
     const now = Date.now();
     lastExam = null;
@@ -2583,6 +2677,50 @@ kbd {
     try { localStorage.setItem(quickKey(), JSON.stringify(quick)); } catch { /* lasts for this visit */ }
   }
 
+  // ---------- Hidden cards: suspend / bury (per card set) ----------
+  // Suspended cards stay out of every mode until they are brought back; buried cards only for the
+  // rest of the day. Like the wrong cards they are saved per card set and card direction (in
+  // "both directions" each way can be hidden on its own, like Anki's cards of one note).
+  const suspendKey = () => storageKey.replace(':wrong:', ':suspended:');
+  const buryKey = () => storageKey.replace(':wrong:', ':buried:');
+  const isCardIndex = (i) => Number.isInteger(i) && i >= 0 && i < cards.length;
+
+  function loadHidden() {
+    suspended = new Set();
+    buried = new Set();
+    buriedDay = dayKey(new Date());
+    try {
+      const s = JSON.parse(localStorage.getItem(suspendKey()) || '[]');
+      if (Array.isArray(s)) suspended = new Set(s.filter(isCardIndex));
+      const b = JSON.parse(localStorage.getItem(buryKey()) || 'null');
+      if (b && b.day === buriedDay && Array.isArray(b.cards)) {
+        buried = new Set(b.cards.filter((i) => isCardIndex(i) && !suspended.has(i)));
+      }
+    } catch { /* nothing hidden */ }
+  }
+
+  function saveHidden() {
+    try {
+      if (suspended.size) localStorage.setItem(suspendKey(), JSON.stringify([...suspended]));
+      else localStorage.removeItem(suspendKey());
+      if (buried.size) localStorage.setItem(buryKey(), JSON.stringify({ day: buriedDay, cards: [...buried] }));
+      else localStorage.removeItem(buryKey());
+    } catch { /* storage unavailable: hidden for this visit only */ }
+  }
+
+  // Buried cards come back the next day, also when the page stays open overnight.
+  function unburyIfNewDay() {
+    const today = dayKey(new Date());
+    if (buriedDay === today) return;
+    buriedDay = today;
+    if (buried.size) { buried = new Set(); saveHidden(); }
+  }
+
+  const isHidden = (i) => suspended.has(i) || buried.has(i);
+  const hiddenCount = () => suspended.size + buried.size;
+  const activeCards = () => cards.map((_, i) => i).filter((i) => !isHidden(i));    // cards that can be studied
+  const reviewCards = () => [...wrong].filter((i) => !isHidden(i));               // wrong cards that can be reviewed
+
   // Picks the cards for the next quick session (Shuffle on).
   // Three pools, each with a share of the session so repeated quick sessions stay varied:
   //   wrong cards  – up to 40 % (they need practice, but shouldn't take over the session)
@@ -2592,7 +2730,7 @@ kbd {
   // drawn at random, weighted by how many sessions ago they last came up, so a card from the last
   // session rarely shows up again straight away (weighted sampling: key = random^(1/weight)).
   function pickQuickCards(size) {
-    const all = cards.map((_, i) => i);
+    const all = activeCards();
     if (all.every((i) => covered.has(i) || wrong.has(i))) covered = new Set();   // every card had: new cycle
     const age = (i) => (i in quick.last ? Math.min(10, quick.n - quick.last[i]) : 12);
     const weighted = (pool) => pool
@@ -3619,6 +3757,7 @@ kbd {
       wrong = loadWrong();
       covered = loadCovered();
       quick = loadQuick();
+      loadHidden();
       shuffled = true;   // every new start of a set comes in random order
       els.shuffleBtn.setAttribute('aria-pressed', 'true');
 
@@ -4251,11 +4390,15 @@ kbd {
   // ---------- Rounds ----------
   // `customDeck` is used by exam mode (randomly picked questions).
   function startRound(newMode, customDeck) {
+    unburyIfNewDay();
     const base = customDeck
       || (newMode === 'review'
-        ? [...wrong].sort((a, b) => a - b)
-        : cards.map((_, i) => i));
-    if (!base.length) return;
+        ? reviewCards().sort((a, b) => a - b)
+        : activeCards());
+    if (!base.length) {
+      if (newMode === 'all' && cards.length) showAllHidden();
+      return;
+    }
 
     if (newMode !== 'exam') stopExam();
     mode = newMode;
@@ -4278,7 +4421,7 @@ kbd {
         deck.forEach((i) => { covered.add(i); quick.last[i] = quick.n; });
         saveCovered();
         saveQuick();
-        session = { num: quick.n, seen: covered.size, of: cards.length };
+        session = { num: quick.n, seen: base.filter((i) => covered.has(i)).length, of: base.length };
       } else {
         session = { review: true, of: base.length };
         deck = deck.slice(0, sessionSize);
@@ -4299,6 +4442,25 @@ kbd {
     timerReset();
     render();
     els.card.focus();
+  }
+
+  // Every card of the set is hidden: an empty round, so the review page says so and the
+  // ⊘ Hidden button above it brings cards back.
+  function showAllHidden() {
+    stopExam();
+    mode = 'all';
+    session = null;
+    deck = [];
+    roundCards = [];
+    retrySlots = [];
+    choiceSlots = [];
+    retryStats = new Map();
+    pos = 0;
+    results = new Map();
+    undoStack = [];
+    els.shuffleBtn.disabled = false;
+    timerReset();
+    showSummary();
   }
 
   // The review page shown after the last card (or when the exam time runs out).
@@ -4323,6 +4485,7 @@ kbd {
     // Title
     els.summaryTitle.textContent =
       isExam ? (lastExam.timedOut ? '⏱ Time’s up!' : 'Exam finished')
+      : total === 0 ? (activeCards().length ? 'No cards left in this round' : 'All cards are hidden')
       : right === total ? 'Perfect round! 🎉'
       : pct >= 80 ? 'Great job!'
       : mode === 'review' ? 'Review finished'
@@ -4330,8 +4493,8 @@ kbd {
 
     // Percentage ring (exact shares for the colours; one decimal in exam mode so it matches the grade)
     const pctText = isExam ? `${Math.round(exact * 10) / 10}%` : `${pct}%`;
-    els.resultRing.style.setProperty('--right-end', `${(right / total) * 100}%`);
-    els.resultRing.style.setProperty('--wrong-end', `${((right + wrongThisRound) / total) * 100}%`);
+    els.resultRing.style.setProperty('--right-end', `${total ? (right / total) * 100 : 0}%`);
+    els.resultRing.style.setProperty('--wrong-end', `${total ? ((right + wrongThisRound) / total) * 100 : 0}%`);
     els.resultPct.textContent = pctText;
     els.resultPct.classList.toggle('is-long', pctText.length > 4);
     els.resultRing.setAttribute('aria-label', `${pctText} correct: ${right} of ${total} ${isExam ? 'questions' : 'cards'} right`);
@@ -4351,7 +4514,8 @@ kbd {
     els.statRight.textContent = String(right);
     els.statWrong.textContent = String(wrongThisRound);
 
-    const notes = [`${total} ${isExam ? 'question' : 'card'}${total === 1 ? '' : 's'}`, `Ø ${formatDuration(usedMs / total)} per ${isExam ? 'question' : 'card'}`];
+    const notes = [`${total} ${isExam ? 'question' : 'card'}${total === 1 ? '' : 's'}`];
+    if (total) notes.push(`Ø ${formatDuration(usedMs / total)} per ${isExam ? 'question' : 'card'}`);
     if (isExam) notes.push(`time limit ${formatDuration(lastExam.limitMs)}`);
     if (unrated) notes.push(isExam ? `${unrated} not answered (counted as wrong)` : `${unrated} not rated (counted as not correct)`);
     if (!isExam && session && !session.review) notes.push(`quick session ${session.num} · ${session.seen} of ${session.of} cards had in this cycle`);
@@ -4360,6 +4524,8 @@ kbd {
       const fixed = [...retryStats.values()].filter((r) => r.fixed).length;
       notes.push(`${fixed} of ${retryStats.size} wrong card${retryStats.size === 1 ? '' : 's'} right on retry`);
     }
+    const nHidden = hiddenCount();
+    if (nHidden) notes.push(`${nHidden} card${nHidden === 1 ? '' : 's'} hidden (⊘ Hidden brings ${nHidden === 1 ? 'it' : 'them'} back)`);
     els.summaryNote.textContent = notes.join(' · ');
 
     // List of the cards answered wrong (in an exam also the unanswered ones)
@@ -4372,23 +4538,30 @@ kbd {
     els.missed.open = false;
     els.missed.hidden = missedIdx.length === 0;
 
-    // Actions
-    els.summaryReviewBtn.textContent = wrong.size
-      ? `Review wrong cards (${wrong.size})`
-      : 'No wrong cards left';
-    els.summaryReviewBtn.disabled = wrong.size === 0;
     els.summaryExamBtn.textContent = isExam ? '🎓 New exam' : '🎓 Exam mode';
-    if (sessionSize > 0 && cards.length > sessionSize) {
-      els.summaryRestartBtn.textContent = `Next ${sessionSize} cards →`;
-    } else {
-      els.summaryRestartBtn.textContent = 'Study all cards again';
-    }
+    updateSummaryActions();
 
     els.progress.textContent = `${total} / ${total}`;
     els.progressFill.style.width = '100%';
     updateSubbar();
     updateUndo();
     els.summaryTitle.focus();
+  }
+
+  // The buttons of the review page depend on the wrong and hidden cards, so they are refreshed
+  // when cards are brought back while it is shown.
+  function updateSummaryActions() {
+    const toReview = reviewCards().length;
+    const active = activeCards().length;
+    els.summaryReviewBtn.textContent = toReview
+      ? `Review wrong cards (${toReview})`
+      : 'No wrong cards left';
+    els.summaryReviewBtn.disabled = toReview === 0;
+    els.summaryExamBtn.disabled = active === 0;
+    els.summaryRestartBtn.disabled = active === 0;
+    els.summaryRestartBtn.textContent = sessionSize > 0 && active > sessionSize
+      ? `Next ${sessionSize} cards →`
+      : 'Study all cards again';
   }
 
   // ---------- Card rendering ----------
@@ -4478,12 +4651,21 @@ kbd {
       els.reviewBtn.textContent = 'Hand in exam';
       els.reviewBtn.disabled = false;
     } else if (mode === 'review') {
-      els.reviewBtn.textContent = sessionSize > 0 && cards.length > sessionSize ? 'Next session' : 'All cards';
-      els.reviewBtn.disabled = false;
+      const active = activeCards().length;
+      els.reviewBtn.textContent = sessionSize > 0 && active > sessionSize ? 'Next session' : 'All cards';
+      els.reviewBtn.disabled = active === 0;
     } else {
-      els.reviewBtn.textContent = `Review wrong (${wrong.size})`;
-      els.reviewBtn.disabled = wrong.size === 0;
+      const toReview = reviewCards().length;
+      els.reviewBtn.textContent = `Review wrong (${toReview})`;
+      els.reviewBtn.disabled = toReview === 0;
     }
+
+    // Hidden cards (none can be hidden or brought back during an exam)
+    const nHidden = hiddenCount();
+    els.hiddenBtn.hidden = Boolean(exam) || nHidden === 0;
+    els.hiddenBtn.textContent = `⊘ ${nHidden} hidden`;
+    els.hiddenBtn.setAttribute('aria-label', `${nHidden} hidden card${nHidden === 1 ? '' : 's'}: show and bring back`);
+    els.hideCardBtn.hidden = Boolean(exam);
   }
 
   function render() {
@@ -4790,9 +4972,16 @@ kbd {
   // cleared when a new round starts, Shuffle re-orders the round, or an exam is handed in.
   const UNDO_LIMIT = 50;
 
-  function pushUndo(isRight) {
+  // kind: 'rate' (a rating or multiple-choice pick) or 'bury' / 'suspend' (the card was hidden).
+  function pushUndo(isRight, kind = 'rate') {
+    const idx = deck[pos];
     undoStack.push({
+      kind,
+      idx,
+      wasSuspended: suspended.has(idx),
+      wasBuried: buried.has(idx),
       deck: deck.slice(),
+      roundCards: roundCards.slice(),
       pos,
       retrySlots: retrySlots.map((s) => (s ? { ...s } : null)),
       choiceSlots: choiceSlots.map((s) => (s ? { options: s.options.slice(), picked: s.picked } : null)),
@@ -4812,8 +5001,18 @@ kbd {
   function undo() {
     if (!canUndo()) return;
     const snap = undoStack.pop();
-    logReview(-1, snap.day);
+    const isRating = snap.kind === 'rate';
+    if (isRating) logReview(-1, snap.day);
+    else {
+      // Hiding undone: the card gets back the state it had (it may have been buried before it was suspended).
+      suspended.delete(snap.idx);
+      buried.delete(snap.idx);
+      if (snap.wasSuspended) suspended.add(snap.idx);
+      if (snap.wasBuried) buried.add(snap.idx);
+      saveHidden();
+    }
     deck = snap.deck;
+    roundCards = snap.roundCards;
     pos = snap.pos;
     retrySlots = snap.retrySlots;
     choiceSlots = snap.choiceSlots;
@@ -4830,8 +5029,8 @@ kbd {
     }
     render();
     const mc = isMc();
-    if (!mc) setFlipped(true, true);   // the answer was already seen: rate it again straight away
-    els.undoStatus.textContent = `Rating for card ${snap.name} undone.`;
+    if (!mc && isRating) setFlipped(true, true);   // the answer was already seen: rate it again straight away
+    els.undoStatus.textContent = isRating ? `Rating for card ${snap.name} undone.` : `Card ${snap.name} is back in the round.`;
     if (mc) focusFirstChoice(); else els.card.focus();
   }
 
@@ -4845,12 +5044,19 @@ kbd {
     els.undoText.innerHTML = '';
     if (!show) return;
     const mark = document.createElement('span');
-    mark.className = last.isRight ? 'ok' : 'no';
-    mark.textContent = last.isRight ? '✓ Right' : '✗ Wrong';
+    let label;
+    if (last.kind === 'rate') {
+      mark.className = last.isRight ? 'ok' : 'no';
+      mark.textContent = last.isRight ? '✓ Right' : '✗ Wrong';
+      label = `Undo rating ${last.isRight ? 'right' : 'wrong'} for card ${last.name}`;
+      els.summaryUndoBtn.textContent = `↶ Undo last rating (${last.name})`;
+    } else {
+      mark.textContent = last.kind === 'suspend' ? '⏸️ Suspended' : '💤 Buried';
+      label = `Undo hiding card ${last.name}`;
+      els.summaryUndoBtn.textContent = `↶ Undo hiding (${last.name})`;
+    }
     els.undoText.append(`${last.name}: `, mark);
-    const label = `Undo rating ${last.isRight ? 'right' : 'wrong'} for card ${last.name}`;
     els.undoBtn.setAttribute('aria-label', label);
-    els.summaryUndoBtn.textContent = `↶ Undo last rating (${last.name})`;
     els.summaryUndoBtn.setAttribute('aria-label', label);
   }
 
@@ -4913,6 +5119,117 @@ kbd {
     choiceSlots = deck.map(() => null);
     undoStack = [];   // the old positions no longer exist
     render();
+  }
+
+  // ---------- Hide the card on screen: bury / suspend (X) ----------
+  // Hiding takes the card out of the rest of the round right away; it can be undone like a rating.
+  // A card already rated earlier in this round (e.g. a retry was on screen) keeps that rating.
+  const canHide = () => canEdit();
+
+  function openHideDialog() {
+    if (!canHide() || els.hideDialog.open) return;
+    els.hideDialogName.textContent = cards[deck[pos]].name;
+    els.hideDialog.returnValue = '';
+    timerPause();
+    els.hideDialog.showModal();
+    els.buryBtn.focus();
+  }
+
+  function hideCard(how) {
+    if (!canHide()) return;
+    const idx = deck[pos];
+    const name = cards[idx].name;
+    unburyIfNewDay();
+    pushUndo(null, how);
+    if (how === 'suspend') { suspended.add(idx); buried.delete(idx); }
+    else if (!suspended.has(idx)) buried.add(idx);
+    saveHidden();
+
+    for (let p = deck.length - 1; p >= pos; p--) {
+      if (deck[p] !== idx) continue;
+      deck.splice(p, 1);
+      retrySlots.splice(p, 1);
+      choiceSlots.splice(p, 1);
+    }
+    if (!results.has(idx)) {
+      roundCards = roundCards.filter((i) => i !== idx);
+      retryStats.delete(idx);
+    }
+    els.undoStatus.textContent = how === 'suspend'
+      ? `Card ${name} suspended.`
+      : `Card ${name} buried until tomorrow.`;
+    if (pos < deck.length) { render(); els.card.focus(); }
+    else showSummary();
+  }
+
+  // The list of hidden cards, each with a button to bring it back.
+  function renderHiddenList() {
+    els.hiddenList.innerHTML = '';
+    const list = cards.map((_, i) => i).filter(isHidden);
+    list.forEach((i) => {
+      const card = cards[i];
+      const li = document.createElement('li');
+      li.className = 'hidden-item';
+      const text = document.createElement('div');
+      text.className = 'hidden-item-text';
+      const q = document.createElement('div');
+      q.className = 'hidden-item-q';
+      if (card.name) {
+        const nm = document.createElement('span');
+        nm.className = 'missed-name';
+        nm.textContent = card.name;
+        q.append(nm);
+      }
+      if (card.rev) {
+        const rev = document.createElement('span');
+        rev.className = 'missed-name side-rev';
+        rev.textContent = '⇄';
+        rev.title = 'Reversed card';
+        q.append(rev);
+      }
+      q.append(plainText(card.question));
+      q.title = plainText(card.question);
+      const tag = document.createElement('div');
+      tag.className = 'hidden-tag';
+      tag.textContent = suspended.has(i) ? '⏸️ Suspended' : '💤 Buried · back tomorrow';
+      text.append(q, tag);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-secondary btn-small';
+      btn.dataset.unhide = String(i);
+      btn.textContent = 'Bring back';
+      btn.setAttribute('aria-label', `Bring back card ${card.name}`);
+      li.append(text, btn);
+      els.hiddenList.append(li);
+    });
+    els.hiddenList.hidden = list.length === 0;
+    els.hiddenEmpty.hidden = list.length > 0;
+    els.unhideAllBtn.hidden = list.length < 2;
+  }
+
+  function openHiddenDialog() {
+    if (exam || els.hiddenDialog.open) return;
+    unburyIfNewDay();
+    renderHiddenList();
+    els.hiddenStatus.textContent = '';
+    timerPause();
+    els.hiddenDialog.showModal();
+    const first = els.hiddenList.querySelector('button');
+    if (first) first.focus();
+  }
+
+  function unhide(list) {
+    list.forEach((i) => { suspended.delete(i); buried.delete(i); });
+    saveHidden();
+    els.hiddenStatus.textContent = list.length === 1
+      ? `Card ${cards[list[0]].name} is back.`
+      : `${list.length} cards are back.`;
+    renderHiddenList();
+    updateSubbar();
+    if (!els.summary.hidden) updateSummaryActions();
+    // Keep the keyboard focus in the dialog: on the next card's button, else on Done.
+    const next = els.hiddenList.querySelector('button') || els.hiddenDialog.querySelector('button[type="submit"]');
+    next.focus();
   }
 
   // ---------- Edit the card on screen (E) ----------
@@ -5056,7 +5373,7 @@ kbd {
     storageKey = progressKey();
     if (storageKey === oldKey) return;
     try {
-      [':wrong:', ':covered:', ':quick:'].forEach((kind) => {
+      [':wrong:', ':covered:', ':quick:', ':suspended:', ':buried:'].forEach((kind) => {
         const value = localStorage.getItem(oldKey.replace(':wrong:', kind));
         if (value !== null) localStorage.setItem(storageKey.replace(':wrong:', kind), value);
       });
@@ -5083,6 +5400,36 @@ kbd {
     editingIdx = null;
     timerResume();
     if (canEdit()) els.card.focus();
+  });
+
+  // Hide events
+  els.hideCardBtn.addEventListener('click', openHideDialog);
+  els.hideDialog.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'b' || k === 's') {
+      e.preventDefault();
+      e.stopPropagation();   // the key must not also reach the card (B picks option B in multiple choice)
+      els.hideDialog.close(k === 'b' ? 'bury' : 'suspend');
+    }
+  });
+  els.hideDialog.addEventListener('close', () => {
+    timerResume();
+    const how = els.hideDialog.returnValue;
+    if (how === 'bury' || how === 'suspend') hideCard(how);
+    else if (canHide()) els.card.focus();
+  });
+  els.hiddenBtn.addEventListener('click', openHiddenDialog);
+  els.hiddenList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-unhide]');
+    if (btn) unhide([Number(btn.dataset.unhide)]);
+  });
+  els.unhideAllBtn.addEventListener('click', () => unhide(cards.map((_, i) => i).filter(isHidden)));
+  els.hiddenDialog.addEventListener('close', () => {
+    timerResume();
+    if (!els.hiddenBtn.hidden) els.hiddenBtn.focus();
+    else if (!els.summary.hidden) els.summaryTitle.focus();
+    else if (canHide()) els.card.focus();
   });
 
   els.loadBtn.addEventListener('click', () => loadCards());
@@ -5336,6 +5683,7 @@ kbd {
   document.addEventListener('keydown', (e) => {
     if (els.lightbox.open) return;         // Esc / buttons handle the enlarged picture
     if (els.editDialog.open) return;       // typing in the edit form
+    if (els.hideDialog.open || els.hiddenDialog.open) return;
     if (els.studyView.hidden) return;
     const tag = e.target.tagName;
     if (tag === 'TEXTAREA' || tag === 'INPUT') return;
@@ -5350,6 +5698,7 @@ kbd {
 
     if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFocus(); return; }
     if ((e.key === 'e' || e.key === 'E') && canEdit()) { e.preventDefault(); openCardEdit(); return; }
+    if ((e.key === 'x' || e.key === 'X') && canHide()) { e.preventDefault(); openHideDialog(); return; }
     if ((e.key === 'h' || e.key === 'H') && canHint()) { e.preventDefault(); showHint(); return; }
     if (e.key === 'Escape' && focusMode) { e.preventDefault(); exitFocus(); els.card.focus(); return; }
 

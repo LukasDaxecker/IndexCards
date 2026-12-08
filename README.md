@@ -21,6 +21,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - Cards come in **random order** in every mode (turn **Shuffle** off for the original order)
 - **Rate yourself** ✓ Right / ✗ Wrong and **review only the wrong cards** (remembered per card set in the browser)
 - **Undo the last rating** – take back a mis-tap with *↶ Undo*, <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd>, even from the end-of-round page
+- **Hide cards** without deleting them (*⊘ Hide* or <kbd>X</kbd>): **bury** a card until tomorrow, or **suspend** it until you bring it back, e.g. a card you know perfectly or one that's off-topic. Hidden cards are left out of every mode (also reviews, quick sessions and exams); *⊘ n hidden* lists them with a *Bring back* button (see [Hiding cards](#hiding-cards))
 - **Wrong cards come back** 3–5 cards later in the same round, so you fix them while they’re fresh (not in exam mode)
 - **Multiple choice** – pick the right answer out of four; the wrong options are answers from other cards (same chapter first). Switch between flip cards and multiple choice any time
 - **Reverse cards** – study question → answer, answer → question, or **both directions** (like Anki's *Basic and reversed*); works in every mode and is remembered in the browser
@@ -66,6 +67,15 @@ Anyone who opens it gets the set loaded and ready to study; their progress stays
 - Pictures with a relative path (`images/a.png`) in a set from another site are looked for next to the card file.
 - Sites that don't allow other pages to read their files (Google Drive, OneDrive, many university servers) can't be used; the page then says so. Download the file and open it with **Open a card file** instead.
 - The file is downloaded each time the link is opened, so an updated file reaches everyone with the same link.
+
+### Hiding cards
+
+While studying, press <kbd>X</kbd> (or *⊘ Hide*) and choose:
+
+- **💤 Bury** (<kbd>B</kbd>) – the card is skipped for the rest of the day and comes back by itself the next day.
+- **⏸️ Suspend** (<kbd>S</kbd>) – the card is skipped until you bring it back.
+
+The card leaves the current round straight away; <kbd>U</kbd> undoes it. *⊘ n hidden* above the card lists the hidden cards, where you can bring them back one by one or all at once; they come up again from the next round. Like the wrong cards, hidden cards are saved in the browser per card set and card direction (studying both directions, each way can be hidden on its own). Nothing in the card file changes.
 
 ## JSON format
 
@@ -125,7 +135,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 ## Privacy
 
 - Everything happens in your browser. Card files you open or paste are never uploaded.
-- Progress (wrong cards, quick-session history, study calendar), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
+- Progress (wrong cards, hidden cards, quick-session history, study calendar), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
 - Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites, and a set opened from a link is downloaded from where it is hosted (only that file is requested; nothing is sent there). Nothing else is requested; there is no tracking or analytics.
 
 ## Keyboard shortcuts
@@ -137,9 +147,10 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 | <kbd>1</kbd> | Mark wrong |
 | <kbd>2</kbd> | Mark right |
 | <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> | Pick an option (multiple choice) |
-| <kbd>U</kbd> / <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> | Undo the last rating or pick (press again to go further back) |
+| <kbd>U</kbd> / <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> | Undo the last rating, pick or hidden card (press again to go further back) |
 | <kbd>H</kbd> | Show a hint (press again for more) |
 | <kbd>E</kbd> | Edit the card on screen (not during an exam) |
+| <kbd>X</kbd> | Hide the card on screen, then <kbd>B</kbd> = bury until tomorrow, <kbd>S</kbd> = suspend (not during an exam) |
 | <kbd>F</kbd> | Focus mode on/off (<kbd>Esc</kbd> leaves it) |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> | Start studying (in the JSON box) / add card (in the editor) |
 
