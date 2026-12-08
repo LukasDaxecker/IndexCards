@@ -1442,7 +1442,7 @@ kbd {
           <ul>
             <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the text box starts studying</li>
             <li><kbd>Space</kbd> flips a card, <kbd>←</kbd> <kbd>→</kbd> move between cards</li>
-            <li><kbd>H</kbd> (or <strong>💡 Hint</strong>) shows the start of the answer on the front: first the first word, then the first line</li>
+            <li><kbd>H</kbd> (or <strong>💡 Hint</strong>) shows a hint on the front: first a keyword of the answer (never a filler word like “Die” or “The”), then its first line</li>
             <li><kbd>1</kbd> = wrong, <kbd>2</kbd> = right</li>
             <li><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> (or <strong>↶ Undo</strong>) takes back your last rating or multiple-choice pick and goes back to that card, e.g. after a mis-tap. Press it again to go further back.</li>
             <li><kbd>E</kbd> (or <strong>✎ Edit</strong>) fixes a typo in the card on screen without leaving the session. The change goes into the set and your editor draft, and your progress is kept. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels. Not available during an exam. If the new question matches another card, a warning says which one.</li>
@@ -1685,7 +1685,7 @@ kbd {
 
         <div class="answer-bar">
           <div id="hint-row" class="hint-row">
-            <button type="button" id="hint-btn" class="btn btn-ghost btn-small" title="Show the start of the answer (H)">💡 Hint</button>
+            <button type="button" id="hint-btn" class="btn btn-ghost btn-small" title="Show a keyword of the answer (H)">💡 Hint</button>
           </div>
           <div id="rate-row" class="rate-row" role="group" aria-label="Did you know the answer?">
             <button type="button" id="wrong-btn" class="btn btn-wrong">✗ Wrong</button>
@@ -4905,11 +4905,59 @@ kbd {
   }
 
   // ---------- Hints before flipping ----------
-  // Step 1 shows the first word of the answer, step 2 its first line. A hint never gives away
-  // the whole answer: a one-word answer only shows its first letter, and a one-line answer
-  // shows roughly its first third instead of the whole line.
+  // Step 1 shows a significant word of the answer (a keyword, not "Die", "The", "ist" …),
+  // step 2 its first line. A hint never gives away the whole answer: a one-word answer only
+  // shows its first letter, and a one-line answer shows roughly its first third instead of the
+  // whole line, starting at its first significant word.
   const HINT_SKIP = /^\s*(\$\$|```|~~~|<\/?\w+[^>]*>)\s*$/;   // fence/math/HTML-only lines
   const LIST_MARK = /^\s*(?:[-*+]|\d+[.)]|#{1,6}|>)\s+/;            // list bullet, heading, quote
+
+  // Filler words (German and English) that make a useless hint on their own.
+  const STOP_WORDS = new Set((
+    // German: articles, pronouns, prepositions, conjunctions, auxiliaries, particles
+    'der die das den dem des ein eine einer eines einem einen kein keine keiner keines keinem keinen ' +
+    'ich du er sie es wir ihr man sich mich dich mir dir uns euch ihm ihn ihnen sein seine seiner ' +
+    'seines seinem seinen ihre ihrer ihres ihrem ihren unser unsere dieser diese dieses diesem diesen ' +
+    'jener jene jenes welcher welche welches welchem welchen was wer wie wo wann warum wobei wodurch ' +
+    'womit wofür wozu dass daß ob wenn weil da als damit sodass bzw. bzw usw. usw z.b. zb d.h. dh ' +
+    'und oder aber sondern denn doch noch auch nur schon sehr mehr weniger nicht nichts etwas alle ' +
+    'alles jede jeder jedes jedem jeden viele einige andere anderen anderes ' +
+    'in im ins an am ans auf aus bei beim mit nach von vom zu zum zur für fur über ueber unter um ' +
+    'durch gegen ohne vor hinter neben zwischen bis seit während waehrend wegen innerhalb außerhalb ' +
+    'ist sind war waren bin bist seid sei wird werden wurde wurden worden hat haben hatte hatten ' +
+    'kann können koennen muss müssen muessen soll sollen darf dürfen will wollen mag ' +
+    'so dann also hier dort dabei dazu davon darauf daher dadurch zwar bzw je desto ' +
+    // English
+    'a an the this that these those there here it its they them their he she his her we our you your ' +
+    'i me my is are was were be been being am has have had do does did can could shall should will ' +
+    'would may might must of in on at by for to from with without into onto over under about as than ' +
+    'then and or but nor not no so if when while which who whom whose what where why how that also ' +
+    'very more most less such some any each every all both either neither other another e.g. i.e. etc'
+  ).split(/\s+/));
+  const cleanWord = (w) => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+  const wordKey = (w) => cleanWord(w).toLowerCase();
+  // A word worth showing: not a filler word, at least three characters (or containing a digit).
+  const isSignificant = (w) => {
+    const k = wordKey(w);
+    if (!k || STOP_WORDS.has(k) || STOP_WORDS.has(`${k}.`)) return false;
+    return /\p{N}/u.test(k) || k.length >= 3;
+  };
+
+  // The best keyword in `words`: the first significant word that is not already in the question
+  // (repeating "System" for "What is a system?" helps nobody), else one that is. Numbers come
+  // last, as they are often the answer itself ("How many …?"). Returns its index, or -1 when
+  // every word is a filler word.
+  function significantIndex(words, card) {
+    const asked = new Set(plainText(card.question).split(/\s+/).map(wordKey).filter(Boolean));
+    const rank = (w) => (/^\p{N}/u.test(wordKey(w)) ? 2 : asked.has(wordKey(w)) ? 1 : 0);
+    let best = -1;
+    for (let i = 0; i < words.length; i++) {
+      if (!isSignificant(words[i])) continue;
+      if (best < 0 || rank(words[i]) < rank(words[best])) best = i;
+      if (rank(words[best]) === 0) break;
+    }
+    return best;
+  }
 
   function hintsFor(card) {
     const answer = card.answer.trim();
@@ -4926,21 +4974,32 @@ kbd {
     const whole = plainText(answer).replace(/\s+/g, ' ').trim();
     const hints = [];
 
-    if (words.length === 1 && lines.length === 1) {
-      // A one-word answer: the first letter (and how long the word is).
-      const w = words[0];
-      if (w.length > 1) hints.push({ text: `${w[0]}${'_'.repeat(Math.min(w.length - 1, 12))} (${w.length} letters)` });
+    const key = Math.max(0, significantIndex(words, card));
+    const keyword = cleanWord(words[key]) || words[key];
+    const lead = key > 0 ? '… ' : '';   // the keyword is not where the answer starts
+
+    if (lines.length === 1 && (words.length === 1 || words.filter(isSignificant).length === 1)) {
+      // A one-word answer (or one word plus filler, like "Die Anforderung"): the keyword's
+      // first letter and its length, so the hint does not give the answer away.
+      const w = keyword;
+      if (w.length > 1) hints.push({ text: `${lead}${w[0]}${'_'.repeat(Math.min(w.length - 1, 12))} (${w.length} letters)` });
       return hints;
     }
-    hints.push({ text: more(words[0]) });
+    // Step 1: the keyword.
+    hints.push({ text: `${lead}${more(keyword)}` });
 
     if (lines.length > 1) {
       // Several lines: the first one, formatted like on the card.
       if (words.length > 1) hints.push({ md: firstLine, more: true });
     } else if (words.length >= 4) {
-      // A single line: about the first third of it.
-      const n = Math.max(2, Math.ceil(words.length / 3));
-      if (n < words.length && words.slice(0, n).join(' ') !== whole) hints.push({ text: more(words.slice(0, n).join(' ')) });
+      // A single line: about a third of it, from its first significant word on (leading
+      // "Die", "The" … are skipped) and at least up to the keyword of step 1.
+      const start = Math.max(0, words.findIndex(isSignificant));
+      const end = Math.max(start + Math.max(2, Math.ceil(words.length / 3)), key + 1);
+      const part = words.slice(start, end).join(' ');
+      if (end < words.length && part !== whole && part !== keyword) {
+        hints.push({ text: `${start > 0 ? '… ' : ''}${more(part)}` });
+      }
     }
     return hints;
   }

@@ -16,7 +16,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Spreadsheet import** – open a `.csv`, `.tsv` or Excel file (`.xlsx`, `.xls`, `.ods`), or paste cells copied from a spreadsheet
 - **3D flip cards** – tap, click or press <kbd>Space</kbd> to flip
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)
-- **Hints** – reveal the first word, then the first line of the answer before flipping (<kbd>H</kbd>)
+- **Hints** – reveal a significant keyword (never a filler word like "Die" or "The"), then the first line of the answer before flipping (<kbd>H</kbd>)
 - **Focus mode** – full screen with only the card (<kbd>F</kbd>)
 - Cards come in **random order** in every mode (turn **Shuffle** off for the original order)
 - **Rate yourself** ✓ Right / ✗ Wrong and **review only the wrong cards** (remembered per card set in the browser)
