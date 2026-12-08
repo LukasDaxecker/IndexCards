@@ -28,6 +28,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Quick session** – 15 cards for a short break, mixing wrong, new and already known cards; the next session continues with cards you haven't had yet
 - **Round summary** with percentage, time and the list of missed cards with their answers
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend), with the grading table shown before you start
+- **Exam history** – every graded exam is saved per card set, and a small chart shows your grades over time (see [Exam history](#exam-history))
 - **Daily goal & streak** – choose how many cards to rate per day (10–100, or off), follow today's progress on the home page and as 🎯 *12/20* while studying, and keep a 🔥 day streak going (see [Daily goal and streak](#daily-goal-and-streak))
 - **Study calendar** – a heatmap of the last 20 weeks on the home page shows how many cards you rated each day; a dot marks days that reached the goal
 - **Answer time & retention** – the share of answers you got right and the average time per card, for the last 30 days (compared with the 30 days before) and week by week for the last 12 weeks (see [Answer time and retention](#answer-time-and-retention))
@@ -109,6 +110,16 @@ Below the study calendar, **Answer time & retention** shows how your studying de
 - Both are shown for the **last 30 days**, compared with the 30 days before once each period has at least 10 answers, and as **one bar per week** for the last 12 weeks. Hover or tap a bar for its numbers.
 
 Every rating counts, in any mode and any card set, retries included; *↶ Undo* takes it back. Answers are recorded from the version that added this feature on, kept for a year, and saved in this browser only.
+
+### Exam history
+
+Every exam you hand in, or that runs out of time, is saved for the card set it was taken with. **📈 Exam history** shows it on the exam result page and in the exam setup:
+
+- **One point per exam**, oldest on the left, grade 1 at the top and 5 at the bottom, for the last 20 exams. Hover or tap a point for its date, score, grade and whether the time ran out.
+- The **number of exams**, the **average grade** and the **best grade** of the set.
+- After an exam, whether you did **better or worse than last time**.
+
+Leaving an exam without handing it in is not graded and is not saved. **Clear history** deletes the grades of the current set. The history is kept in this browser only (up to 100 exams per set) and stays with the set when you fix a typo in a card.
 
 ## JSON format
 

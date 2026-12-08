@@ -1049,6 +1049,26 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .trend-bars > span.is-now { outline: 1.5px solid var(--ink); outline-offset: 1px; }
 .trend-axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--muted); font-size: .75rem; }
 
+/* Exam history (P-03): grades of the past exams with this set, on the exam setup and result pages */
+.exam-history { width: 100%; max-width: 460px; margin: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); text-align: left; }
+.exam-history[hidden] { display: none; }
+.exam-history figcaption { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.eh-title { font-weight: 700; font-size: .92rem; }
+.eh-sum { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.eh-note { margin: 6px 0 0; color: var(--muted); font-size: .85rem; }
+.eh-chart { display: block; width: 100%; height: auto; margin-top: 8px; overflow: visible; }
+.eh-grid { stroke: var(--line); stroke-width: 1; }
+.eh-grid.is-fail { stroke: color-mix(in srgb, var(--wrong) 45%, var(--line)); stroke-dasharray: 4 3; }
+.eh-ylab, .eh-xlab { fill: var(--muted); font: 600 11px system-ui, sans-serif; }
+.eh-line { fill: none; stroke: var(--muted); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.eh-pt { --grade-color: var(--accent); fill: var(--grade-color); stroke: var(--bg); stroke-width: 2; }
+.eh-pt[data-grade="1"], .eh-pt[data-grade="2"] { --grade-color: var(--right); }
+.eh-pt[data-grade="4"] { --grade-color: var(--warn); }
+.eh-pt[data-grade="5"] { --grade-color: var(--wrong); }
+.eh-now { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.eh-actions { display: flex; justify-content: flex-end; margin-top: 4px; }
+.eh-clear { min-height: 32px; padding: 4px 10px; font-size: .8rem; }
+
 .help {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -1553,6 +1573,8 @@ kbd {
           <p>When you rate a card ✗ Wrong while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
           <h3>Multiple choice</h3>
           <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
+          <h3>Exam history</h3>
+          <p>Every exam you hand in (or that runs out of time) is saved for this card set. From the second exam on, <strong>📈 Exam history</strong> on the result page and in the exam setup shows your grades over time: one point per exam, grade 1 at the top, for the last 20 exams (hover or tap a point for the date, score and grade). The result page also says whether you did better or worse than last time. Leaving an exam without handing it in is not graded and not saved. <strong>Clear history</strong> deletes the grades of this set; they are saved in this browser only.</p>
           <h3>Daily goal and streak</h3>
           <p>Under <strong>Daily goal</strong> on the home page, choose how many cards to rate per day (10–100, or Off). Every rating counts, in any mode and any card set; <strong>↶ Undo</strong> takes it back. While studying, <strong>🎯 12/20</strong> next to the score shows today’s progress and turns green once you reach the goal. <strong>🔥 n-day streak</strong> counts the days in a row that reached the goal; today doesn’t break it while you’re still working on it. With the goal off, any day with a rated card counts. A new goal applies from today on, so earlier days and your streak keep the goal they had.</p>
           <h3>Study activity</h3>
@@ -1833,6 +1855,8 @@ kbd {
           </thead>
           <tbody id="grade-table-body"></tbody>
         </table>
+        <!-- Exam history (P-03) -->
+        <figure id="exam-setup-history" class="exam-history" hidden></figure>
         <p id="exam-error" class="error" role="alert" hidden></p>
 
         <div class="summary-actions">
@@ -1867,6 +1891,9 @@ kbd {
         </dl>
 
         <p id="summary-note" class="summary-note"></p>
+
+        <!-- Exam history (P-03), after an exam -->
+        <figure id="exam-history" class="exam-history" hidden></figure>
 
         <details id="missed" class="missed" hidden>
           <summary id="missed-title"></summary>
@@ -2079,6 +2106,8 @@ kbd {
     examTimeHint: $('exam-time-hint'),
     examError: $('exam-error'),
     gradeTableBody: $('grade-table-body'),
+    examHistory: $('exam-history'),
+    examSetupHistory: $('exam-setup-history'),
     gradeTableSub: $('grade-table-sub'),
     gradeNeedHead: $('grade-need-head'),
     inputStatus: $('input-status'),
@@ -2650,6 +2679,7 @@ kbd {
       'Flip each card and rate yourself with ✓ Right or ✗ Wrong. Unanswered questions count as wrong.';
     updateExamHint();
     showExamError('');
+    renderExamHistory(els.examSetupHistory, false);
 
     exitFocus();
     els.studyMain.hidden = true;
@@ -2742,6 +2772,10 @@ kbd {
     if (!exam) return;
     const usedMs = Math.min(exam.limitMs, Date.now() - exam.startedAt);
     lastExam = { limitMs: exam.limitMs, usedMs, timedOut };
+    const right = roundCards.filter((i) => results.get(i) === 'right').length;
+    const total = roundCards.length;
+    const exact = total ? (right / total) * 100 : 0;
+    saveExamResult({ at: Date.now(), pct: Math.round(exact * 10) / 10, grade: gradeFor(exact), right, total, usedMs, limitMs: exam.limitMs, timedOut });
     stopExam();
     undoStack = [];   // a handed-in exam is final
     if (els.lightbox.open) els.lightbox.close();
@@ -2755,6 +2789,138 @@ kbd {
       ? `Hand in the exam now? ${unanswered} question${unanswered === 1 ? ' is' : 's are'} not answered and will count as wrong.`
       : 'Hand in the exam now?';
     if (confirm(msg)) finishExam(false);
+  }
+
+  // ---------- Exam history (P-03) ----------
+  // Every handed-in exam (also when the time runs out) is saved per card set, oldest first:
+  // [{ at, pct, grade, right, total, usedMs, limitMs, timedOut }]. Leaving an exam early is not
+  // graded, so it is not saved. The chart shows the grades of the last EXAM_CHART_N exams.
+  const EXAM_HISTORY_MAX = 100;
+  const EXAM_CHART_N = 20;
+  const examsKey = () => storageKey.replace(':wrong:', ':exams:');
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function loadExamHistory() {
+    if (!storageKey) return [];
+    try {
+      const h = JSON.parse(localStorage.getItem(examsKey()) || '[]');
+      return Array.isArray(h)
+        ? h.filter((e) => e && Number.isFinite(e.at) && Number.isInteger(e.grade) && e.grade >= 1 && e.grade <= 5)
+        : [];
+    } catch { return []; }
+  }
+
+  function saveExamResult(entry) {
+    const h = loadExamHistory();
+    h.push(entry);
+    try { localStorage.setItem(examsKey(), JSON.stringify(h.slice(-EXAM_HISTORY_MAX))); } catch { /* lasts for this visit */ }
+  }
+
+  function clearExamHistory() {
+    if (!confirm('Delete the exam history of this card set? Your grades so far are removed from this browser.')) return;
+    try { localStorage.removeItem(examsKey()); } catch { /* nothing saved anyway */ }
+    renderExamHistory(els.examHistory, false);
+    renderExamHistory(els.examSetupHistory, false);
+    (els.summary.hidden ? els.examCount : els.summaryTitle).focus();
+  }
+
+  function svgEl(tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    return el;
+  }
+
+  const examDate = (at, withYear = false) => new Date(at).toLocaleDateString(undefined,
+    withYear ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+  const examPct = (e) => `${Number.isFinite(e.pct) ? e.pct : '?'}%`;
+  const avgGrade = (list) => list.reduce((s, e) => s + e.grade, 0) / list.length;
+
+  // Fills `fig` with the history chart. `justFinished`: the newest exam is the one just handed in,
+  // so it is ringed and compared with the one before.
+  function renderExamHistory(fig, justFinished) {
+    const all = loadExamHistory();
+    fig.hidden = all.length === 0;
+    if (!all.length) { fig.replaceChildren(); return; }
+
+    const shown = all.slice(-EXAM_CHART_N);
+    const best = Math.min(...all.map((e) => e.grade));
+    const cap = document.createElement('figcaption');
+    const title = document.createElement('span');
+    title.className = 'eh-title';
+    title.textContent = '📈 Exam history';
+    const sum = document.createElement('span');
+    sum.className = 'eh-sum';
+    sum.textContent = all.length === 1
+      ? '1 exam with this set'
+      : `${all.length} exams · Ø ${avgGrade(all).toFixed(1)} · best ${best}`;
+    cap.append(title, sum);
+    const parts = [cap];
+
+    const note = document.createElement('p');
+    note.className = 'eh-note';
+    if (all.length === 1) {
+      note.textContent = justFinished
+        ? 'Your first exam with this set. Take more to see your grades over time.'
+        : `Last exam: grade ${all[0].grade} (${examPct(all[0])}) on ${examDate(all[0].at, true)}.`;
+      parts.push(note);
+    } else {
+      // Grade 1 at the top, 5 at the bottom; one point per exam, evenly spaced, oldest left.
+      const W = 440, H = 150, L = 26, R = 12, T = 10, B = 24;
+      const x = (i) => (shown.length === 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (shown.length - 1));
+      const y = (g) => T + ((g - 1) * (H - T - B)) / 4;
+      const svg = svgEl('svg', { class: 'eh-chart', viewBox: `0 0 ${W} ${H}`, role: 'img' });
+      for (let g = 1; g <= 5; g++) {
+        svg.append(svgEl('line', { class: g === 5 ? 'eh-grid is-fail' : 'eh-grid', x1: L, x2: W - R, y1: y(g), y2: y(g) }));
+        const lab = svgEl('text', { class: 'eh-ylab', x: L - 10, y: y(g) + 4, 'text-anchor': 'end' });
+        lab.textContent = String(g);
+        svg.append(lab);
+      }
+      svg.append(svgEl('polyline', { class: 'eh-line', points: shown.map((e, i) => `${x(i)},${y(e.grade)}`).join(' ') }));
+      shown.forEach((e, i) => {
+        const pt = svgEl('circle', { class: 'eh-pt', 'data-grade': e.grade, cx: x(i), cy: y(e.grade), r: 5.5 });
+        const tip = svgEl('title');
+        tip.textContent = `${examDate(e.at, true)}: grade ${e.grade} · ${examPct(e)} (${e.right} of ${e.total} right)` +
+          (e.timedOut ? ' · time ran out' : '');
+        pt.append(tip);
+        svg.append(pt);
+      });
+      if (justFinished) {
+        const last = shown[shown.length - 1];
+        svg.append(svgEl('circle', { class: 'eh-now', cx: x(shown.length - 1), cy: y(last.grade), r: 9 }));
+      }
+      const first = svgEl('text', { class: 'eh-xlab', x: L, y: H - 6, 'text-anchor': 'start' });
+      first.textContent = examDate(shown[0].at);
+      const lastLab = svgEl('text', { class: 'eh-xlab', x: W - R, y: H - 6, 'text-anchor': 'end' });
+      lastLab.textContent = justFinished ? 'this exam' : examDate(shown[shown.length - 1].at);
+      svg.append(first, lastLab);
+      svg.setAttribute('aria-label',
+        `Grades of the last ${shown.length} exams with this set, oldest first: ` +
+        shown.map((e) => `${e.grade} (${examPct(e)}) on ${examDate(e.at)}`).join(', ') + '.');
+      parts.push(svg);
+
+      const prev = all[all.length - 2];
+      const latest = all[all.length - 1];
+      const d = prev.grade - latest.grade;   // positive = better (lower grade)
+      note.textContent = justFinished
+        ? (d > 0 ? `▲ ${d} grade${d === 1 ? '' : 's'} better than last time (${prev.grade}).`
+          : d < 0 ? `▼ ${-d} grade${d === -1 ? '' : 's'} worse than last time (${prev.grade}).`
+          : `Same grade as last time (${examPct(prev)} then, ${examPct(latest)} now).`)
+        : `Last exam: grade ${latest.grade} (${examPct(latest)}) on ${examDate(latest.at, true)}.`;
+      if (all.length > shown.length) note.textContent += ` Showing the last ${shown.length} of ${all.length}.`;
+      parts.push(note);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'eh-actions';
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'btn btn-ghost eh-clear';
+    clear.textContent = 'Clear history';
+    clear.addEventListener('click', clearExamHistory);
+    actions.append(clear);
+    parts.push(actions);
+
+    fig.replaceChildren(...parts);
   }
 
   // ---------- Saving wrong cards (localStorage, per card set) ----------
@@ -5083,6 +5249,10 @@ kbd {
     }
     els.summaryNote.textContent = notes.join(' · ');
 
+    // Grades over time (exam only)
+    if (isExam) renderExamHistory(els.examHistory, true);
+    else { els.examHistory.hidden = true; els.examHistory.replaceChildren(); }
+
     // List of the cards answered wrong (in an exam also the unanswered ones)
     const missedIdx = roundCards.filter((i) => results.get(i) === 'wrong' || (isExam && !results.has(i)));
     missedCards = missedIdx.map((i) => ({ i, answered: results.has(i) }));
@@ -5991,7 +6161,7 @@ kbd {
     storageKey = progressKey();
     if (storageKey === oldKey) return;
     try {
-      [':wrong:', ':covered:', ':quick:', ':suspended:', ':buried:'].forEach((kind) => {
+      [':wrong:', ':covered:', ':quick:', ':suspended:', ':buried:', ':exams:'].forEach((kind) => {
         const value = localStorage.getItem(oldKey.replace(':wrong:', kind));
         if (value !== null) localStorage.setItem(storageKey.replace(':wrong:', kind), value);
       });
