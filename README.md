@@ -11,6 +11,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 ## Features
 
 - **Load cards** by opening/dragging a `.json` file or pasting JSON
+- **Share a set by link** – `…/IndexCards/?deck=<address of a card file>` opens the page with that set loaded, so one link is enough for classmates (see [Sharing a set by link](#sharing-a-set-by-link))
 - **Recent sets** – the last 8 card sets you opened are kept in the browser, so you can switch subjects with one click instead of finding the file again
 - **Spreadsheet import** – open a `.csv`, `.tsv` or Excel file (`.xlsx`, `.xls`, `.ods`), or paste cells copied from a spreadsheet
 - **3D flip cards** – tap, click or press <kbd>Space</kbd> to flip
@@ -48,6 +49,23 @@ Your cards never leave your device: files you open are read in the browser, and 
 Download [`example.json`](https://lukasdaxecker.github.io/IndexCards/sets/example.json), then click **Open a card file** on the site and choose it, or drag it onto the page. In a downloaded copy, open `sets/example.json` from the repository folder.
 
 To use your own sets, put the `.json` files anywhere you like. Card sets (`*.json`, `*.txt`) are ignored by git, so a private set in your copy of this folder is not committed by accident; only the example set is part of the repository.
+
+### Sharing a set by link
+
+Put the card file online where other websites are allowed to read it (CORS), for example in a public GitHub repository or a [GitHub Gist](https://gist.github.com), then open **🔗 Open or share a set by link** on the home page, paste the file's address, click **Open** and **Copy link**. The link looks like this:
+
+```
+https://lukasdaxecker.github.io/IndexCards/?deck=https://gist.githubusercontent.com/<user>/<id>/raw/cards.json
+```
+
+Anyone who opens it gets the set loaded and ready to study; their progress stays in their own browser.
+
+- Any format that can be opened as a file works: `.json`, `.csv`, `.xlsx` or an Anki `.txt` export.
+- A GitHub file page (`github.com/…/blob/…`) is turned into its raw file automatically.
+- A relative address is read from next to `index.html`, e.g. [`?deck=sets/example.json`](https://lukasdaxecker.github.io/IndexCards/?deck=sets/example.json) opens the example set.
+- Pictures with a relative path (`images/a.png`) in a set from another site are looked for next to the card file.
+- Sites that don't allow other pages to read their files (Google Drive, OneDrive, many university servers) can't be used; the page then says so. Download the file and open it with **Open a card file** instead.
+- The file is downloaded each time the link is opened, so an updated file reaches everyone with the same link.
 
 ## JSON format
 
@@ -108,7 +126,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 
 - Everything happens in your browser. Card files you open or paste are never uploaded.
 - Progress (wrong cards, quick-session history, study calendar), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
-- Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites. Nothing else is requested; there is no tracking or analytics.
+- Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites, and a set opened from a link is downloaded from where it is hosted (only that file is requested; nothing is sent there). Nothing else is requested; there is no tracking or analytics.
 
 ## Keyboard shortcuts
 
