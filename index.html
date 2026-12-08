@@ -1030,6 +1030,25 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .goal-chip.is-pop { animation: goal-pop .6s ease; }
 @keyframes goal-pop { 40% { transform: scale(1.18); } }
 
+/* Answer time & retention (P-08): two figures for the last 30 days, weekly bars for 12 weeks */
+.answer-stats { display: flex; flex-direction: column; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.answer-stats[hidden] { display: none; }
+.answer-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; max-width: 520px; }
+.answer-tile { padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); min-width: 0; }
+.answer-tile dt { color: var(--muted); font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.answer-tile dd { margin: 2px 0 0; font-size: clamp(1.15rem, 3.5vw, 1.4rem); font-weight: 800; font-variant-numeric: tabular-nums; }
+.answer-tile dd.answer-trend { margin: 2px 0 0; color: var(--muted); font-size: .82rem; font-weight: 600; }
+.trend-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; max-width: 520px; }
+@media (max-width: 480px) { .answer-tiles, .trend-charts { grid-template-columns: 1fr; } }
+.trend { margin: 0; min-width: 0; }
+.trend figcaption { margin-bottom: 6px; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.trend-bars { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: end; gap: 3px; height: 64px; border-bottom: 1px solid var(--line); }
+.trend-bars > span { position: relative; height: var(--h, 0%); min-height: 2px; border-radius: 3px 3px 0 0; background: var(--accent); }
+.trend-bars.is-time > span { background: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
+.trend-bars > span.is-empty { height: 0; min-height: 0; }
+.trend-bars > span.is-now { outline: 1.5px solid var(--ink); outline-offset: 1px; }
+.trend-axis { display: flex; justify-content: space-between; margin-top: 4px; color: var(--muted); font-size: .75rem; }
+
 .help {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -1441,6 +1460,37 @@ kbd {
           <span id="goal-key" class="goal-key"><span class="hm-cell is-goal" data-level="3"></span> goal reached</span>
         </div>
         </div>
+        <!-- Answer time & retention over time (P-08) -->
+        <div id="answer-stats" class="answer-stats" hidden>
+          <div class="activity-head">
+            <h3 class="activity-title">Answer time &amp; retention</h3>
+            <p id="answer-summary" class="activity-summary"></p>
+          </div>
+          <dl class="answer-tiles">
+            <div class="answer-tile">
+              <dt>Retention · last 30 days</dt>
+              <dd id="retention-now">–</dd>
+              <dd id="retention-trend" class="answer-trend"></dd>
+            </div>
+            <div class="answer-tile">
+              <dt>Time per card · last 30 days</dt>
+              <dd id="answer-time-now">–</dd>
+              <dd id="answer-time-trend" class="answer-trend"></dd>
+            </div>
+          </dl>
+          <div class="trend-charts">
+            <figure class="trend">
+              <figcaption>Retention per week</figcaption>
+              <div id="retention-chart" class="trend-bars" role="img"></div>
+              <div class="trend-axis" aria-hidden="true"><span>12 weeks ago</span><span>this week</span></div>
+            </figure>
+            <figure class="trend">
+              <figcaption>Time per card per week</figcaption>
+              <div id="answer-time-chart" class="trend-bars is-time" role="img"></div>
+              <div class="trend-axis" aria-hidden="true"><span>12 weeks ago</span><span>this week</span></div>
+            </figure>
+          </div>
+        </div>
       </section>
 
       <details class="help">
@@ -1507,6 +1557,8 @@ kbd {
           <p>Under <strong>Daily goal</strong> on the home page, choose how many cards to rate per day (10–100, or Off). Every rating counts, in any mode and any card set; <strong>↶ Undo</strong> takes it back. While studying, <strong>🎯 12/20</strong> next to the score shows today’s progress and turns green once you reach the goal. <strong>🔥 n-day streak</strong> counts the days in a row that reached the goal; today doesn’t break it while you’re still working on it. With the goal off, any day with a rated card counts. A new goal applies from today on, so earlier days and your streak keep the goal they had.</p>
           <h3>Study activity</h3>
           <p>Once you have rated cards, the home page shows a calendar of the last 20 weeks: one square per day, darker means more cards rated that day (in any mode and any card set). A dot marks days that reached the daily goal. Hover a square to see the exact number. It is saved in this browser only.</p>
+          <h3>Answer time and retention</h3>
+          <p>Below the calendar, <strong>Answer time &amp; retention</strong> shows how you are doing over time: <strong>retention</strong> is the share of your answers that were right, <strong>time per card</strong> is how long a card was on screen before you rated it. Both are shown for the last 30 days, compared with the 30 days before, and as one bar per week for the last 12 weeks (hover or tap a bar for its numbers). Every rating counts, in any mode and any card set, retries included; <strong>↶ Undo</strong> takes it back. Time stops while the tab is in the background or a dialog is open, and a card counts at most 5 minutes.</p>
           <h3>Quick session</h3>
           <p><strong>⚡ Quick session</strong> studies just 15 cards for a short break. Each session mixes cards you got wrong (up to 6), cards you haven’t had yet, and a few cards you already know so they don’t fade. Cards from your last sessions are less likely to come up again right away, so doing several quick sessions in a row stays varied; this is remembered even after closing the page. At the end, <strong>Next 15 cards</strong> continues. Once every card has come up, a new cycle starts. With <strong>Shuffle</strong> off, a quick session simply takes the next 15 cards in file order. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
         </div>
@@ -1917,6 +1969,14 @@ kbd {
     heatmapMonths: $('heatmap-months'),
     heatmapBlock: $('heatmap-block'),
     goalKey: $('goal-key'),
+    answerStats: $('answer-stats'),
+    answerSummary: $('answer-summary'),
+    retentionNow: $('retention-now'),
+    retentionTrend: $('retention-trend'),
+    answerTimeNow: $('answer-time-now'),
+    answerTimeTrend: $('answer-time-trend'),
+    retentionChart: $('retention-chart'),
+    answerTimeChart: $('answer-time-chart'),
     goalSelect: $('goal-select'),
     goalProgress: $('goal-progress'),
     goalText: $('goal-text'),
@@ -2445,6 +2505,18 @@ kbd {
   function timerResume() {
     if (runningSince === null && roundOnScreen() && !document.hidden && !els.editDialog.open && !els.hideDialog.open && !els.hiddenDialog.open) runningSince = performance.now();
   }
+
+  // Round time so far, including the running stretch (for answer times, P-08).
+  const roundMs = () => elapsedMs + (runningSince === null ? 0 : performance.now() - runningSince);
+
+  // When the card on screen appeared, in round time. Restarts when another card (or round) is shown,
+  // not when the same card is drawn again (switching to multiple choice, editing it).
+  let cardClock = { deck: null, pos: -1, idx: -1, at: 0 };
+  function startCardClock() {
+    if (cardClock.deck === deck && cardClock.pos === pos && cardClock.idx === deck[pos]) return;
+    cardClock = { deck, pos, idx: deck[pos], at: roundMs() };
+  }
+  const cardAnswerMs = () => Math.min(ANSWER_CAP_MS, Math.max(0, roundMs() - cardClock.at));
 
   function formatDuration(ms) {
     const total = Math.round(ms / 1000);
@@ -3239,7 +3311,8 @@ kbd {
 
   const oldestKeptDay = () => { const c = new Date(); c.setFullYear(c.getFullYear() - 1); return dayKey(c); };
 
-  function logReview(delta, day = dayKey(new Date())) {
+  function logReview(delta, day = dayKey(new Date()), answer = null) {
+    if (answer) logAnswer(delta, day, answer);
     const a = loadActivity();
     const before = Number(a[day]) || 0;
     const n = Math.max(0, before + delta);
@@ -3249,6 +3322,117 @@ kbd {
     try { localStorage.setItem(ACTIVITY_KEY, JSON.stringify(a)); } catch { /* not critical */ }
     if (delta > 0) rememberGoalFor(day);
     goalChanged(day, before, n);
+  }
+
+  // ---------- Answer time & retention (P-08) ----------
+  // Every rating also adds to that day's answer log: { "YYYY-MM-DD": { n, right, ms } } with the
+  // number of ratings, how many were right and the total answer time. Answer time is the time a
+  // card was on screen before it was rated, counted like the round timer (paused while the tab is
+  // hidden or a dialog is open) and capped at ANSWER_CAP_MS so a card left open doesn't skew it.
+  // Retention is the share of ratings that were right. Kept for a year, for all card sets together.
+  const ANSWERS_KEY = 'indexcards:answers';
+  const ANSWER_CAP_MS = 5 * 60 * 1000;
+  const TREND_WEEKS = 12;
+
+  function loadAnswers() {
+    try {
+      const a = JSON.parse(localStorage.getItem(ANSWERS_KEY) || '{}');
+      return a && typeof a === 'object' && !Array.isArray(a) ? a : {};
+    } catch { return {}; }
+  }
+
+  // delta +1 adds an answer, -1 takes it back (Undo) with the same right/ms it was logged with.
+  function logAnswer(delta, day, { right, ms }) {
+    const log = loadAnswers();
+    const e = log[day] || { n: 0, right: 0, ms: 0 };
+    e.n = Math.max(0, (Number(e.n) || 0) + delta);
+    e.right = Math.min(e.n, Math.max(0, (Number(e.right) || 0) + (right ? delta : 0)));
+    e.ms = e.n ? Math.max(0, Math.round((Number(e.ms) || 0) + delta * (Number(ms) || 0))) : 0;
+    if (e.n) log[day] = e; else delete log[day];
+    const oldest = oldestKeptDay();
+    for (const k of Object.keys(log)) if (k < oldest) delete log[k];
+    try { localStorage.setItem(ANSWERS_KEY, JSON.stringify(log)); } catch { /* not critical */ }
+  }
+
+  // Sums the log over the days from `from` up to and including `to` (Date objects at midnight).
+  function sumAnswers(log, from, to) {
+    const t = { n: 0, right: 0, ms: 0 };
+    for (const d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+      const e = log[dayKey(d)];
+      if (!e) continue;
+      t.n += Number(e.n) || 0;
+      t.right += Number(e.right) || 0;
+      t.ms += Number(e.ms) || 0;
+    }
+    return t;
+  }
+
+  // 8.4 s per card; a minute or more as 1:05 min.
+  const formatPerCard = (ms) => (ms < 59950 ? `${(ms / 1000).toFixed(1)} s` : formatDuration(ms));
+  const pctOf = (t) => Math.round((t.right / t.n) * 100);
+  const daysBefore = (d, n) => { const c = new Date(d); c.setDate(c.getDate() - n); return c; };
+
+  function renderAnswerStats() {
+    const log = loadAnswers();
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+
+    // Weekly buckets (Mon–Sun) for the last TREND_WEEKS weeks, oldest first.
+    const monday = daysBefore(today, (today.getDay() + 6) % 7);
+    const weeks = [];
+    for (let w = TREND_WEEKS - 1; w >= 0; w--) {
+      const start = daysBefore(monday, w * 7);
+      const end = daysBefore(start, -6);
+      weeks.push({ start, ...sumAnswers(log, start, end < today ? end : today) });
+    }
+    const total = weeks.reduce((t, w) => ({ n: t.n + w.n, right: t.right + w.right }), { n: 0, right: 0 });
+    els.answerStats.hidden = total.n === 0;
+    if (!total.n) return;
+    els.answerSummary.textContent = `${total.n} answer${total.n === 1 ? '' : 's'} · ${pctOf(total)}% right in ${TREND_WEEKS} weeks`;
+
+    // Last 30 days, compared with the 30 days before (once both have at least 10 answers).
+    const now = sumAnswers(log, daysBefore(today, 29), today);
+    const before = sumAnswers(log, daysBefore(today, 59), daysBefore(today, 30));
+    const comparable = now.n >= 10 && before.n >= 10;
+    if (now.n) {
+      els.retentionNow.textContent = `${pctOf(now)}%`;
+      els.answerTimeNow.textContent = formatPerCard(now.ms / now.n);
+    } else {
+      els.retentionNow.textContent = '–';
+      els.answerTimeNow.textContent = '–';
+    }
+    if (!now.n) {
+      els.retentionTrend.textContent = 'no answers in the last 30 days';
+      els.answerTimeTrend.textContent = '';
+    } else if (!comparable) {
+      els.retentionTrend.textContent = `${now.right} of ${now.n} right`;
+      els.answerTimeTrend.textContent = `over ${now.n} answer${now.n === 1 ? '' : 's'}`;
+    } else {
+      const dp = pctOf(now) - pctOf(before);
+      els.retentionTrend.textContent = dp === 0 ? 'same as the 30 days before'
+        : `${dp > 0 ? '▲' : '▼'} ${Math.abs(dp)} point${Math.abs(dp) === 1 ? '' : 's'} vs. the 30 days before`;
+      const dt = now.ms / now.n - before.ms / before.n;
+      els.answerTimeTrend.textContent = Math.abs(dt) < 50 ? 'same as the 30 days before'
+        : `${formatPerCard(Math.abs(dt))} ${dt < 0 ? 'faster' : 'slower'} than the 30 days before`;
+    }
+
+    // Bars: retention on a 0–100% scale, time relative to the slowest week shown.
+    const weekLabel = (w) => `Week of ${w.start.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`;
+    const maxMs = Math.max(...weeks.map((w) => (w.n ? w.ms / w.n : 0)), 1);
+    const bars = (value, text) => weeks.map((w, i) => {
+      const bar = document.createElement('span');
+      if (i === weeks.length - 1) bar.classList.add('is-now');
+      if (!w.n) { bar.classList.add('is-empty'); bar.title = `${weekLabel(w)}: no answers`; return bar; }
+      bar.style.setProperty('--h', `${Math.max(3, value(w))}%`);
+      bar.title = `${weekLabel(w)}: ${text(w)} (${w.n} answer${w.n === 1 ? '' : 's'})`;
+      return bar;
+    });
+    const spoken = (text) => weeks.map((w) => (w.n ? text(w) : 'none')).join(', ');
+    const retText = (w) => `${pctOf(w)}% right`;
+    const timeText = (w) => `${formatPerCard(w.ms / w.n)} per card`;
+    els.retentionChart.replaceChildren(...bars((w) => (w.right / w.n) * 100, retText));
+    els.answerTimeChart.replaceChildren(...bars((w) => ((w.ms / w.n) / maxMs) * 100, timeText));
+    els.retentionChart.setAttribute('aria-label', `Retention per week, last ${TREND_WEEKS} weeks, oldest first: ${spoken((w) => `${pctOf(w)}%`)}.`);
+    els.answerTimeChart.setAttribute('aria-label', `Average time per card per week, last ${TREND_WEEKS} weeks, oldest first: ${spoken((w) => formatPerCard(w.ms / w.n))}.`);
   }
 
   // ---------- Daily goal and streak (P-04) ----------
@@ -3402,6 +3586,7 @@ kbd {
     const a = loadActivity();
     const goalDays = loadGoalDays();
     renderGoal(a);
+    renderAnswerStats();
     const today = new Date(); today.setHours(0, 0, 0, 0);
     // Start on the Monday HEATMAP_WEEKS - 1 weeks before this week's Monday.
     const start = new Date(today);
@@ -5043,6 +5228,7 @@ kbd {
     const card = cards[idx];
     const total = deck.length;
 
+    startCardClock();
     hintLevel = 0;
     setFlipped(false, true);
     paintCardText();
@@ -5103,8 +5289,11 @@ kbd {
 
   // Saves the answer for the card on screen (score, review list, retries). Used by rating and multiple choice.
   function record(isRight) {
+    const ms = cardAnswerMs();
     pushUndo(isRight);
-    logReview(1, undoStack[undoStack.length - 1].day);
+    const snap = undoStack[undoStack.length - 1];
+    snap.ms = ms;   // so Undo takes the same answer time off again
+    logReview(1, snap.day, { right: isRight, ms });
     const idx = deck[pos];
     const slot = retrySlots[pos];
     if (slot) {
@@ -5431,7 +5620,7 @@ kbd {
     if (!canUndo()) return;
     const snap = undoStack.pop();
     const isRating = snap.kind === 'rate';
-    if (isRating) logReview(-1, snap.day);
+    if (isRating) logReview(-1, snap.day, { right: snap.isRight, ms: snap.ms });
     else {
       // Hiding undone: the card gets back the state it had (it may have been buried before it was suspended).
       suspended.delete(snap.idx);

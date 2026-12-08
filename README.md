@@ -30,6 +30,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend), with the grading table shown before you start
 - **Daily goal & streak** – choose how many cards to rate per day (10–100, or off), follow today's progress on the home page and as 🎯 *12/20* while studying, and keep a 🔥 day streak going (see [Daily goal and streak](#daily-goal-and-streak))
 - **Study calendar** – a heatmap of the last 20 weeks on the home page shows how many cards you rated each day; a dot marks days that reached the goal
+- **Answer time & retention** – the share of answers you got right and the average time per card, for the last 30 days (compared with the 30 days before) and week by week for the last 12 weeks (see [Answer time and retention](#answer-time-and-retention))
 - **Card editor** – create and edit cards in the browser and download them as `.json`; warns when a question already exists in the set
 - **Edit while studying** – fix a typo in the card on screen without leaving the session (<kbd>E</kbd>); the change goes into the set and your progress is kept
 - **Markdown & formulas** – bold, lists, code and LaTeX formulas via KaTeX
@@ -99,6 +100,16 @@ Under **Daily goal** on the home page, pick how many cards you want to rate per 
 
 Goal, streak and calendar are saved in this browser only and shared by all card sets.
 
+### Answer time and retention
+
+Below the study calendar, **Answer time & retention** shows how your studying develops:
+
+- **Retention** – the share of your answers that were right (✓ Right, or the right multiple-choice pick).
+- **Time per card** – how long a card was on screen before you rated it. The clock stops while the tab is in the background or a dialog is open, and a card counts at most 5 minutes, so a card left open doesn't distort the average.
+- Both are shown for the **last 30 days**, compared with the 30 days before once each period has at least 10 answers, and as **one bar per week** for the last 12 weeks. Hover or tap a bar for its numbers.
+
+Every rating counts, in any mode and any card set, retries included; *↶ Undo* takes it back. Answers are recorded from the version that added this feature on, kept for a year, and saved in this browser only.
+
 ## JSON format
 
 ```json
@@ -157,7 +168,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 ## Privacy
 
 - Everything happens in your browser. Card files you open or paste are never uploaded.
-- Progress (wrong cards, hidden cards, quick-session history, study calendar, daily goal and streak), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
+- Progress (wrong cards, hidden cards, quick-session history, study calendar, daily goal and streak, answer times and retention), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
 - Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites, and a set opened from a web address is downloaded from where it is hosted (only that file is requested; nothing is sent there). A share link carries the cards in its `#` part, which browsers never send to a server; anyone you send the link to can read the cards. Nothing else is requested; there is no tracking or analytics.
 
 ## Keyboard shortcuts
