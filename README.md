@@ -36,6 +36,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Exam history** – every graded exam is saved per card set, and a small chart shows your grades over time (see [Exam history](#exam-history))
 - **Daily goal & streak** – choose how many cards to rate per day (10–100, or off), follow today's progress in the goal line at the top of the home page and as 🎯 *12/20* while studying, and keep a 🔥 day streak going (see [Daily goal and streak](#daily-goal-and-streak))
 - **Study calendar** – a heatmap of the last 20 weeks on the **📊 Stats** page shows how many cards you rated each day; a dot marks days that reached the goal
+- **Back up progress** – *⇩ Download backup* on the **📊 Stats** page saves all your progress, settings and (optionally) recent sets as one file; *⇧ Restore from backup* brings it back after clearing the browser or on another device (see [Backing up progress](#backing-up-progress))
 - **Answer time & retention** – the share of answers you got right and the average time per card, for the last 30 days (compared with the 30 days before) and week by week for the last 12 weeks (see [Answer time and retention](#answer-time-and-retention))
 - **Card editor** – create and edit cards in the browser and download them as `.json`; each card is just question and answer, with the optional name and pictures (🖼 *Picture*) out of the way, and saving, Anki/print export and *Start empty set* under **⋯ Save / export**; warns when a question already exists in the set
 - **Search cards** – find a card by keyword while studying (<kbd>/</kbd>) and jump to it, or look up the answer of a card that isn't in the round; the card editor filters its list as you type. Case and accents don't matter (*ubung* finds *Übung*)
@@ -182,6 +183,16 @@ Every exam you hand in, or that runs out of time, is saved for the card set it w
 
 Leaving an exam without handing it in is not graded and is not saved. **Clear history** deletes the grades of the current set. The history is kept in this browser only (up to 100 exams per set) and stays with the set when you fix a typo in a card.
 
+### Backing up progress
+
+Progress lives in the browser's local storage, so clearing the site data or switching to another device or browser starts from zero. The **Back up progress** box at the bottom of the **📊 Stats** page fixes that:
+
+- **⇩ Download backup** saves one file, `indexcards-backup-YYYY-MM-DD.json`, with everything the app keeps: wrong cards, ratings, hidden and starred cards, quick-session history, exam history, the study calendar, answer times, the daily goal, the card direction and the editor draft. With **Include recent sets** ticked (the default) it also holds your recent sets, i.e. the cards themselves; untick it for a small file with progress only.
+- **⇧ Restore from backup** reads such a file after asking for confirmation. Every item in the file replaces the one saved in this browser; anything not in the file (e.g. a set you only studied on this device) is kept. The stats and the next round use the restored progress right away.
+- The box shows when you last downloaded a backup.
+
+Progress belongs to a card set by its exact questions and answers, so after restoring, open the same set (from *Recent sets* or its file) to continue where you left off. The backup never leaves your device; if it includes recent sets, treat it like the card files themselves and don't share it. Like card sets, `*.json` backups are git-ignored.
+
 ## JSON format
 
 ```json
@@ -261,7 +272,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 ## Privacy
 
 - Everything happens in your browser. Card files you open or paste are never uploaded.
-- Progress (wrong cards, card ratings, hidden cards, quick-session history, study calendar, daily goal and streak, answer times and retention), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
+- Progress (wrong cards, card ratings, hidden cards, quick-session history, study calendar, daily goal and streak, answer times and retention), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them; *⇩ Download backup* on the Stats page saves them as a file on your device first (see [Backing up progress](#backing-up-progress)).
 - Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites, and a set opened from a web address is downloaded from where it is hosted (only that file is requested; nothing is sent there). A share link carries the cards in its `#` part, which browsers never send to a server; anyone you send the link to can read the cards. Nothing else is requested; there is no tracking or analytics.
 
 ## Keyboard shortcuts

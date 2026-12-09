@@ -1159,6 +1159,16 @@ div.search-hit .search-hit-a { display: block; }   /* not in this round: the who
 }
 .activity-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .activity-title { margin: 0; font-size: 1.05rem; }
+/* Back up progress (Q-04) */
+.backup-desc { margin: 0; color: var(--muted); font-size: .9rem; max-width: 60ch; }
+.backup-option { display: flex; align-items: center; gap: 8px; font-size: .92rem; cursor: pointer; }
+.backup-option input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.backup-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.backup-actions .btn { gap: 6px; }
+.backup-status { margin: 0; font-size: .9rem; font-weight: 600; }
+.backup-status:empty { display: none; }
+.backup-status.is-ok { color: var(--right); }
+.backup-status.is-error { color: var(--error); }
 .activity-summary { margin: 0; color: var(--muted); font-size: .92rem; font-variant-numeric: tabular-nums; }
 .heatmap-wrap { --weeks: 20; width: 100%; max-width: 520px; }
 .heatmap-months, .heatmap { display: grid; grid-template-columns: repeat(var(--weeks), minmax(0, 1fr)); gap: 3px; }
@@ -1829,6 +1839,22 @@ kbd {
           </div>
         </div>
       </section>
+      <!-- Back up progress (Q-04): everything saved in this browser as one file, and back -->
+      <section id="backup" class="activity backup" aria-labelledby="backup-title">
+        <div class="activity-head">
+          <h2 id="backup-title" class="activity-title">Back up progress</h2>
+          <p id="backup-last" class="activity-summary"></p>
+        </div>
+        <p class="backup-desc">Your progress is saved in this browser only. Download a backup file to keep it safe before clearing the browser, or restore it on another device.</p>
+        <label class="backup-option"><input type="checkbox" id="backup-sets" checked> Include recent sets (the cards themselves)</label>
+        <div class="backup-actions">
+          <button type="button" id="backup-download-btn" class="btn btn-secondary btn-small"><span aria-hidden="true">⇩</span> Download backup</button>
+          <button type="button" id="backup-restore-btn" class="btn btn-secondary btn-small" aria-describedby="backup-restore-hint"><span aria-hidden="true">⇧</span> Restore from backup</button>
+          <input type="file" id="backup-file" class="visually-hidden" accept=".json,application/json" tabindex="-1" aria-hidden="true">
+        </div>
+        <p id="backup-restore-hint" class="backup-desc">Restoring replaces the progress and settings in the file; card sets and data that aren’t in it are kept.</p>
+        <p id="backup-status" class="backup-status" role="status" aria-live="polite"></p>
+      </section>
     </section>
 
     <!-- ========== Help view (Q-11, O-03): every feature at a glance, then the details by topic ========== -->
@@ -1905,6 +1931,7 @@ kbd {
               <li><a href="#help-activity"><span class="fi" aria-hidden="true">📅</span><span><strong>Study calendar</strong> Cards rated per day, last 20 weeks</span></a></li>
               <li><a href="#help-retention"><span class="fi" aria-hidden="true">⏱</span><span><strong>Answer time &amp; retention</strong> Trends over 30 days and 12 weeks</span></a></li>
               <li><a href="#help-exam-history"><span class="fi" aria-hidden="true">📈</span><span><strong>Exam history</strong> Your grades over time, per set</span></a></li>
+              <li><a href="#help-backup"><span class="fi" aria-hidden="true">💾</span><span><strong>Back up progress</strong> Save it as a file, restore it anywhere</span></a></li>
             </ul>
           </div>
 
@@ -2105,6 +2132,11 @@ kbd {
           <section class="help-topic" id="help-exam-history" aria-labelledby="help-exam-history-t">
             <h4 id="help-exam-history-t" tabindex="-1">Exam history</h4>
             <p>Every exam you hand in (or that runs out of time) is saved for this card set. From the second exam on, <strong>📈 Exam history</strong> on the result page and in the exam setup shows your grades over time: one point per exam, grade 1 at the top, for the last 20 exams (hover or tap a point for the date, score and grade). The result page also says whether you did better or worse than last time. Leaving an exam without handing it in is not graded and not saved. <strong>Clear history</strong> deletes the grades of this set; they are saved in this browser only.</p>
+          </section>
+
+          <section class="help-topic" id="help-backup" aria-labelledby="help-backup-t">
+            <h4 id="help-backup-t" tabindex="-1">Back up progress</h4>
+            <p>Progress is saved in this browser only, so clearing the browser data deletes it. On the <strong>📊 Stats</strong> page, <strong>⇩ Download backup</strong> saves all of it as one file: wrong cards, ratings, hidden and starred cards, exam history, the calendar, answer times, the daily goal and your settings, plus your recent sets if <strong>Include recent sets</strong> is ticked. <strong>⇧ Restore from backup</strong> reads such a file, in this browser or on another device. It replaces the progress and settings that are in the file and keeps everything else. The file stays on your device; keep it somewhere safe and don't share it if it holds course material.</p>
           </section>
         </div>
 
@@ -7763,6 +7795,134 @@ kbd {
   els.helpBtn.addEventListener('click', () => openSide('help', els.helpBtn));
   els.statsBackBtn.addEventListener('click', closeSide);
   els.helpBackBtn.addEventListener('click', closeSide);
+
+  // ---------- Back up progress (Q-04) ----------
+  // Everything the app keeps is in localStorage under "indexcards:…" keys (wrong cards, grades,
+  // hidden/starred cards, exams, calendar, answers, goal, settings, recent sets, editor draft).
+  // A backup is one JSON file holding those keys with their stored text unchanged, so restoring
+  // writes back exactly what was saved. Restoring replaces only the keys in the file and keeps
+  // the rest, then reloads what is in memory so the stats and the next round use it at once.
+  const BACKUP_PREFIX = 'indexcards:';
+  const BACKUP_TYPE = 'indexcards-progress';
+  const BACKUP_VERSION = 1;
+  const LAST_BACKUP_KEY = 'indexcards:last-backup';
+  const backupEls = {
+    sets: $('backup-sets'),
+    download: $('backup-download-btn'),
+    restore: $('backup-restore-btn'),
+    file: $('backup-file'),
+    status: $('backup-status'),
+    last: $('backup-last'),
+  };
+
+  function setBackupStatus(msg, ok = true) {
+    backupEls.status.textContent = msg;
+    backupEls.status.classList.toggle('is-ok', !!msg && ok);
+    backupEls.status.classList.toggle('is-error', !!msg && !ok);
+  }
+
+  function renderLastBackup() {
+    let at = null;
+    try { at = localStorage.getItem(LAST_BACKUP_KEY); } catch { /* none */ }
+    const d = at ? new Date(at) : null;
+    backupEls.last.textContent = d && !isNaN(d)
+      ? 'Last backup: ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+      : 'No backup yet';
+  }
+
+  function collectBackup(withSets) {
+    const data = {};
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith(BACKUP_PREFIX) || key === LAST_BACKUP_KEY) continue;
+        if (!withSets && key === LIBRARY_KEY) continue;
+        data[key] = localStorage.getItem(key);
+      }
+    } catch { return null; }
+    return data;
+  }
+
+  function downloadBackup() {
+    const data = collectBackup(backupEls.sets.checked);
+    if (!data) { setBackupStatus('This browser does not allow reading saved data, so there is nothing to back up.', false); return; }
+    const count = Object.keys(data).length;
+    if (!count) { setBackupStatus('Nothing to back up yet: study some cards first.', false); return; }
+    const now = new Date();
+    const backup = { type: BACKUP_TYPE, version: BACKUP_VERSION, exportedAt: now.toISOString(), data };
+    const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    downloadText(JSON.stringify(backup), `indexcards-backup-${day}.json`, 'application/json');
+    try { localStorage.setItem(LAST_BACKUP_KEY, now.toISOString()); } catch { /* not critical */ }
+    renderLastBackup();
+    setBackupStatus(`✓ Backup downloaded (${count} saved item${count === 1 ? '' : 's'}).`);
+  }
+
+  // Checks the file and returns its { key: text } entries, or throws an Error with a readable message.
+  function parseBackup(text) {
+    let b;
+    try { b = JSON.parse(text); } catch { throw new Error('This file is not a backup: it is not valid JSON.'); }
+    if (b && Array.isArray(b.Questions)) throw new Error('This is a card set, not a backup. Open card sets on the home page.');
+    if (!b || b.type !== BACKUP_TYPE || !b.data || typeof b.data !== 'object' || Array.isArray(b.data)) {
+      throw new Error('This file is not an Index Cards backup.');
+    }
+    if (!Number.isInteger(b.version) || b.version > BACKUP_VERSION) {
+      throw new Error('This backup was made by a newer version of Index Cards. Reload the page and try again.');
+    }
+    const entries = Object.entries(b.data)
+      .filter(([k, v]) => k.startsWith(BACKUP_PREFIX) && k !== LAST_BACKUP_KEY && typeof v === 'string');
+    if (!entries.length) throw new Error('This backup is empty.');
+    return { entries, exportedAt: b.exportedAt };
+  }
+
+  // Reloads everything that is kept in memory from storage after a restore.
+  function reloadSavedState() {
+    dailyGoal = loadGoal();
+    setDirection(loadDirection(), false);
+    if (storageKey && cards.length) {
+      wrong = loadWrong();
+      cardGrades = loadGrades();
+      covered = loadCovered();
+      quick = loadQuick();
+      loadHidden();
+      loadStarred();
+    }
+    renderActivity();
+    renderGoalChip();
+  }
+
+  async function restoreBackup(file) {
+    if (!file) return;
+    let parsed;
+    try { parsed = parseBackup(await file.text()); } catch (err) { setBackupStatus(err.message, false); return; }
+    const { entries, exportedAt } = parsed;
+    const when = exportedAt && !isNaN(new Date(exportedAt))
+      ? ' from ' + new Date(exportedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+      : '';
+    if (!confirm(`Restore the backup${when}? Progress and settings saved in this browser are replaced by the ones in the file; card sets and data that aren't in it are kept.`)) {
+      setBackupStatus('');
+      return;
+    }
+    // Recent sets go last: they are the biggest, so if storage fills up the progress is in already.
+    entries.sort(([a], [b]) => (a === LIBRARY_KEY) - (b === LIBRARY_KEY));
+    let failed = 0;
+    for (const [key, value] of entries) {
+      try { localStorage.setItem(key, value); } catch { failed++; }
+    }
+    reloadSavedState();
+    if (failed === entries.length) setBackupStatus('Could not restore: this browser does not allow saving (private mode or storage full).', false);
+    else if (failed) setBackupStatus(`Restored, but ${failed} of ${entries.length} items did not fit into the browser’s storage.`, false);
+    else setBackupStatus(`✓ Progress restored (${entries.length} saved item${entries.length === 1 ? '' : 's'}).`);
+  }
+
+  backupEls.download.addEventListener('click', downloadBackup);
+  backupEls.restore.addEventListener('click', () => { setBackupStatus(''); backupEls.file.click(); });
+  backupEls.file.addEventListener('change', async () => {
+    await restoreBackup(backupEls.file.files[0]);
+    backupEls.file.value = ''; // allow choosing the same file again
+  });
+  els.statsBtn.addEventListener('click', renderLastBackup);
+  els.todayStrip.addEventListener('click', renderLastBackup);
+  renderLastBackup();
 
   // ---------- Help & features (O-03) ----------
   // The overview links to the topics below. Links are handled here instead of by the browser so
