@@ -28,6 +28,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Quick session** – 15 cards for a short break, mixing wrong, new and already known cards; the next session continues with cards you haven't had yet
 - **Round summary** with percentage, time and the list of missed cards with their answers
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend), with the grading table shown before you start
+- **Weakest cards** – the review page lists the cards you got wrong most often over all your rounds with a set, with one click to study just those (see [Weakest cards](#weakest-cards))
 - **Exam history** – every graded exam is saved per card set, and a small chart shows your grades over time (see [Exam history](#exam-history))
 - **Daily goal & streak** – choose how many cards to rate per day (10–100, or off), follow today's progress in the goal line at the top of the home page and as 🎯 *12/20* while studying, and keep a 🔥 day streak going (see [Daily goal and streak](#daily-goal-and-streak))
 - **Study calendar** – a heatmap of the last 20 weeks on the **📊 Stats** page shows how many cards you rated each day; a dot marks days that reached the goal
@@ -105,6 +106,12 @@ After flipping a card, rate how well you knew it:
 The badge on the card, the *↶ Undo* bar and the review page show the level you chose; the review page also counts how many cards got each level. Multiple choice rates a right pick as *Good* and a wrong one as *Again*. **Exams** keep ✓ Right / ✗ Wrong (<kbd>1</kbd> / <kbd>2</kbd>), since the grade only depends on right or wrong.
 
 The last level of every card (with how often it was rated and forgotten) is saved in the browser per card set and card direction. Like the review list, it follows your first rating of a card in a round. Spaced repetition will use it to decide when a card comes back.
+
+### Weakest cards
+
+At the end of a round, **📉 Your weakest cards overall** on the review page lists the (up to) 10 cards you rated wrong most often – counted over every round you have studied the set, not just the last one. Each card shows how often it was wrong, e.g. *✗ 4 of 6 times wrong (67%)*, with its answer below. Cards with the same count are ordered by their share of wrong ratings. **Study these cards** starts a round with just them.
+
+Wrong means *Again*, ✗ Wrong in an exam or a wrong multiple-choice pick; like the review list, only your first rating of a card in a round counts (retries don't), and *↶ Undo* takes it back. Hidden cards are left out. The counts are saved with the card ratings, per card set and card direction, in this browser only. For ratings saved before this feature, the count starts from what was known (how often a card was forgotten).
 
 ### Daily goal and streak
 

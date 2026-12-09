@@ -743,6 +743,12 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 
 .summary-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 
+/* Weakest cards (P-02): the cards rated wrong most often over their whole history */
+.weakest-intro { margin: 8px 0 0; color: var(--muted); font-size: .82rem; }
+.weakest-meta { display: block; margin-top: 2px; color: var(--muted); font-size: .78rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.weakest-meta .no { color: var(--wrong); }
+.weakest-study { margin-top: 10px; }
+
 /* Exam setup form */
 .exam-fields {
   display: grid;
@@ -1723,6 +1729,8 @@ kbd {
         <p>When you rate a card <strong>Again</strong> while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
         <h3>Multiple choice</h3>
         <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
+        <h3>Weakest cards</h3>
+        <p>At the end of a round, <strong>📉 Your weakest cards overall</strong> lists the cards you rated wrong most often over every round with this card set, not just the last one, e.g. <strong>✗ 4 of 6 times wrong</strong>. <strong>Study these cards</strong> starts a round with just them. Only your first rating of a card per round counts; hidden cards are left out. The counts are saved in this browser only.</p>
         <h3>Exam history</h3>
         <p>Every exam you hand in (or that runs out of time) is saved for this card set. From the second exam on, <strong>📈 Exam history</strong> on the result page and in the exam setup shows your grades over time: one point per exam, grade 1 at the top, for the last 20 exams (hover or tap a point for the date, score and grade). The result page also says whether you did better or worse than last time. Leaving an exam without handing it in is not graded and not saved. <strong>Clear history</strong> deletes the grades of this set; they are saved in this browser only.</p>
         <h3>Daily goal and streak</h3>
@@ -2062,6 +2070,14 @@ kbd {
           <ol id="missed-list"></ol>
         </details>
 
+        <!-- Weakest cards (P-02): wrong most often over the whole history of this set -->
+        <details id="weakest" class="missed" hidden>
+          <summary id="weakest-title"></summary>
+          <p class="weakest-intro">The cards you rated wrong most often, counting every round you have studied this set in this browser, not just this one.</p>
+          <ol id="weakest-list"></ol>
+          <button type="button" id="weakest-study-btn" class="btn btn-secondary btn-small weakest-study"></button>
+        </details>
+
         <div class="summary-actions">
           <button type="button" id="summary-undo-btn" class="btn btn-ghost" title="Take back the rating of the last card and go back to it (U or Ctrl+Z)" hidden></button>
           <button type="button" id="summary-review-btn" class="btn btn-wrong"></button>
@@ -2266,6 +2282,10 @@ kbd {
     missed: $('missed'),
     missedTitle: $('missed-title'),
     missedList: $('missed-list'),
+    weakest: $('weakest'),
+    weakestTitle: $('weakest-title'),
+    weakestList: $('weakest-list'),
+    weakestStudyBtn: $('weakest-study-btn'),
     summaryReviewBtn: $('summary-review-btn'),
     summaryExamBtn: $('summary-exam-btn'),
     summaryRestartBtn: $('summary-restart-btn'),
@@ -2614,9 +2634,15 @@ kbd {
   // Missed cards on the summary page: the question on one line, the correct answer below it
   // (formatted like on the card, so lists, code and formulas stay readable).
   let missedCards = [];      // [{ i: card index, answered: bool }]
+  let weakestCards = [];     // [{ i: card index, answered: true, meta: [wrong, rated] }] (P-02)
   function buildMissedList() {
-    els.missedList.innerHTML = '';
-    missedCards.forEach(({ i, answered }) => {
+    fillCardList(els.missedList, missedCards);
+    fillCardList(els.weakestList, weakestCards);
+  }
+
+  function fillCardList(list, items) {
+    list.innerHTML = '';
+    items.forEach(({ i, answered, meta }) => {
       const card = cards[i];
       if (!card) return;
       const li = document.createElement('li');
@@ -2642,6 +2668,17 @@ kbd {
         tag.textContent = '(not answered)';
         q.append(tag);
       }
+      if (meta) {
+        // "✗ 4 of 6 times wrong" (how often the card was rated wrong in all rounds so far)
+        const [nWrong, nRated] = meta;
+        const m = document.createElement('span');
+        m.className = 'weakest-meta';
+        const no = document.createElement('span');
+        no.className = 'no';
+        no.textContent = `✗ ${nWrong}`;
+        m.append(no, ` of ${nRated} time${nRated === 1 ? '' : 's'} wrong (${Math.round((nWrong / nRated) * 100)}%)`);
+        q.append(m);
+      }
       const ans = document.createElement('div');
       ans.className = 'missed-answer';
       const label = document.createElement('span');
@@ -2652,7 +2689,7 @@ kbd {
       setText(body, card.answer);
       ans.append(label, body);
       li.append(q, ans);
-      els.missedList.append(li);
+      list.append(li);
     });
   }
 
@@ -2675,7 +2712,7 @@ kbd {
   function repaint() {
     if (!els.studyView.hidden && !els.studyMain.hidden && deck.length) { paintCardText(); paintChoiceTexts(); }
     if (!els.exportView.hidden && exportCards.length) buildPrintPreview();
-    if (!els.summary.hidden && missedCards.length) buildMissedList();
+    if (!els.summary.hidden && (missedCards.length || weakestCards.length)) buildMissedList();
   }
 
   Promise.all([loadLib(LIBS.marked), loadLib(LIBS.purify)])
@@ -3165,8 +3202,55 @@ kbd {
       at: Date.now(),
       reps: (Number(prev.reps) || 0) + 1,
       lapses: (Number(prev.lapses) || 0) + (g === 1 && prev.g && prev.g > 1 ? 1 : 0),   // forgotten after knowing it
+      again: againCount(prev) + (g === 1 ? 1 : 0),   // rated wrong (Again / ✗) in all rounds so far (P-02)
     };
     saveGrades();
+  }
+
+  // How often a card was rated wrong. Grades saved before P-02 have no `again` count: every lapse
+  // was a wrong rating, and a card that is wrong now without a lapse was wrong at least once.
+  function againCount(v) {
+    if (!v) return 0;
+    if (Number.isInteger(v.again) && v.again >= 0) return v.again;
+    return (Number(v.lapses) || 0) || (v.g === 1 ? 1 : 0);
+  }
+
+  // ---------- Weakest cards (P-02) ----------
+  // The cards rated wrong most often over their whole history (every round with this set and
+  // card direction, saved in cardGrades), not just the last round. Most wrong ratings first; on a
+  // tie the higher share of wrong ratings, then the card that is wrong right now. Hidden cards
+  // are left out. Only the first rating of a card per round counts, like for the score.
+  const WEAKEST_MAX = 10;
+  function weakestList(max = WEAKEST_MAX) {
+    return Object.keys(cardGrades)
+      .map(Number)
+      .filter((i) => i < cards.length && !isHidden(i))
+      .map((i) => {
+        const v = cardGrades[i];
+        const nWrong = againCount(v);
+        return { i, nWrong, nRated: Math.max(Number(v.reps) || 0, nWrong, 1) };
+      })
+      .filter((c) => c.nWrong > 0)
+      .sort((a, b) => b.nWrong - a.nWrong
+        || b.nWrong / b.nRated - a.nWrong / a.nRated
+        || Number(wrong.has(b.i)) - Number(wrong.has(a.i))
+        || a.i - b.i)
+      .slice(0, max);
+  }
+
+  function renderWeakest() {
+    const weak = weakestList();
+    weakestCards = weak.map(({ i, nWrong, nRated }) => ({ i, answered: true, meta: [nWrong, nRated] }));
+    fillCardList(els.weakestList, weakestCards);
+    els.weakest.hidden = weak.length === 0;
+    els.weakestTitle.textContent = `📉 Your ${weak.length === 1 ? 'weakest card' : `${weak.length} weakest cards`} overall`;
+    els.weakestStudyBtn.textContent = `Study ${weak.length === 1 ? 'this card' : `these ${weak.length} cards`}`;
+  }
+
+  function studyWeakest() {
+    const weak = weakestList().map((c) => c.i);
+    if (!weak.length) return;
+    startRound('all', shuffled ? shuffleArray(weak) : weak);
   }
 
   // ---------- Quick sessions: which cards were already had (per card set) ----------
@@ -5543,6 +5627,7 @@ kbd {
       : `Show the ${missedIdx.length} card${missedIdx.length === 1 ? '' : 's'} you got wrong`;
     els.missed.open = false;
     els.missed.hidden = missedIdx.length === 0;
+    els.weakest.open = false;
 
     els.summaryExamBtn.textContent = isExam ? '🎓 New exam' : '🎓 Exam mode';
     updateSummaryActions();
@@ -5559,6 +5644,7 @@ kbd {
   function updateSummaryActions() {
     const toReview = reviewCards().length;
     const active = activeCards().length;
+    renderWeakest();   // hidden cards drop out of the list, cards brought back return
     els.summaryReviewBtn.textContent = toReview
       ? `Review wrong cards (${toReview})`
       : 'No wrong cards left';
@@ -6557,6 +6643,7 @@ kbd {
   });
   els.summaryReviewBtn.addEventListener('click', () => startRound('review'));
   els.summaryRestartBtn.addEventListener('click', () => startRound('all'));
+  els.weakestStudyBtn.addEventListener('click', studyWeakest);
 
   // Exam events
   els.setupExamBtn.addEventListener('click', () => { if (loadCards()) openExamSetup('setup'); });
