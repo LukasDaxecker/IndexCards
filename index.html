@@ -993,6 +993,24 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .input-status.is-bad { color: var(--error); }
 .input-status.is-empty { color: var(--muted); font-weight: 400; }
 
+/* Deck mastery (P-01): how much of the whole set you know */
+.mastery { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.mastery-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.mastery-title { font-weight: 700; }
+.mastery-pct { font-weight: 700; color: var(--right); font-variant-numeric: tabular-nums; }
+.mastery-bar { display: flex; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.mastery-bar.is-small { height: 4px; flex: 1 1 auto; min-width: 40px; max-width: 160px; }
+.mastery-ok, .mastery-learning { height: 100%; width: 0; transition: width .3s ease; }
+.mastery-ok { background: var(--right); }
+.mastery-learning { background: var(--warn); }
+.mastery-detail { margin: 0; color: var(--muted); font-size: .9rem; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.mastery-key { display: inline-flex; align-items: center; gap: 6px; }
+.mastery-key::before { content: ''; width: 10px; height: 10px; border-radius: 3px; background: var(--line); }
+.mastery-key.is-ok::before { background: var(--right); }
+.mastery-key.is-learning::before { background: var(--warn); }
+.library-mastery { display: flex; align-items: center; gap: 8px; width: 100%; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .mastery-ok, .mastery-learning { transition: none; } }
+
 .step-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Open / share a card set by link (H-08) */
@@ -1518,6 +1536,18 @@ kbd {
         <p id="input-status" class="input-status" role="status" aria-live="polite"></p>
         <p id="error" class="error" role="alert" hidden></p>
 
+        <!-- How much of the set in the text box you know (P-01) -->
+        <div id="deck-mastery" class="mastery" hidden>
+          <div class="mastery-head">
+            <span id="mastery-title" class="mastery-title">Deck mastery</span>
+            <span id="mastery-pct" class="mastery-pct"></span>
+          </div>
+          <div id="mastery-bar" class="mastery-bar" role="progressbar" aria-labelledby="mastery-title" aria-valuemin="0" aria-valuemax="100">
+            <span id="mastery-ok" class="mastery-ok"></span><span id="mastery-learning" class="mastery-learning"></span>
+          </div>
+          <p id="mastery-detail" class="mastery-detail"></p>
+        </div>
+
         <div class="step-actions">
           <button type="button" id="sample-btn" class="btn btn-secondary">Try the sample set</button>
           <button type="button" id="editor-btn" class="btn btn-secondary">✎ Create or edit cards</button>
@@ -1735,6 +1765,8 @@ kbd {
         <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
         <h3>Weakest cards</h3>
         <p>At the end of a round, <strong>📉 Your weakest cards overall</strong> lists the cards you rated wrong most often over every round with this card set, not just the last one, e.g. <strong>✗ 4 of 6 times wrong</strong>. <strong>Study these cards</strong> starts a round with just them. Only your first rating of a card per round counts; hidden cards are left out. The counts are saved in this browser only.</p>
+        <h3>Deck mastery</h3>
+        <p>Under the text box, <strong>Deck mastery</strong> shows how much of the whole set you know, e.g. <strong>62% mastered</strong>, with a bar split into <strong>mastered</strong> (green), <strong>learning</strong> (orange) and <strong>new</strong> cards. A card is mastered when your last rating of it was Good or Easy (a right ✓ or multiple-choice pick counts as Good) and it isn’t a leech; Again, Hard or a leech means learning; a card you never rated is new. Every set under <strong>Recent sets</strong> shows a small bar with its percentage too. Suspended cards aren’t counted. It follows the chosen card direction, since each direction keeps its own ratings, and is saved in this browser only.</p>
         <h3>Exam history</h3>
         <p>Every exam you hand in (or that runs out of time) is saved for this card set. From the second exam on, <strong>📈 Exam history</strong> on the result page and in the exam setup shows your grades over time: one point per exam, grade 1 at the top, for the last 20 exams (hover or tap a point for the date, score and grade). The result page also says whether you did better or worse than last time. Leaving an exam without handing it in is not graded and not saved. <strong>Clear history</strong> deletes the grades of this set; they are saved in this browser only.</p>
         <h3>Daily goal and streak</h3>
@@ -2207,6 +2239,12 @@ kbd {
     goalStatus: $('goal-status'),
     library: $('library'),
     libraryList: $('library-list'),
+    mastery: $('deck-mastery'),
+    masteryPct: $('mastery-pct'),
+    masteryBar: $('mastery-bar'),
+    masteryOk: $('mastery-ok'),
+    masteryLearning: $('mastery-learning'),
+    masteryDetail: $('mastery-detail'),
     libraryStatus: $('library-status'),
     studyView: $('study-view'),
     input: $('json-input'),
@@ -3150,7 +3188,8 @@ kbd {
   }
 
   // Progress is saved per card set, under a key made from all questions and answers.
-  const progressKey = () => 'indexcards:wrong:' + hashString(cards.map((c) => c.question + '\u0000' + c.answer).join('\u0001'));
+  const keyFor = (list) => 'indexcards:wrong:' + hashString(list.map((c) => c.question + '\u0000' + c.answer).join('\u0001'));
+  const progressKey = () => keyFor(cards);
 
   function loadWrong() {
     try {
@@ -4191,7 +4230,7 @@ kbd {
     els.exportView.hidden = name !== 'export';
     els.statsView.hidden = name !== 'stats';
     els.helpView.hidden = name !== 'help';
-    if (name === 'setup') { renderToday(); renderLibrary(); }
+    if (name === 'setup') { renderToday(); renderLibrary(); renderDeckMastery(); }
     if (name === 'stats') renderActivity();
     if (name === 'study') renderGoalChip();
     window.scrollTo(0, 0);
@@ -4207,6 +4246,7 @@ kbd {
   // Live status under the text box: "✓ 42 cards ready" or what's wrong. Returns true if usable.
   function updateInputStatus(source = '', extra = '') {
     const ok = readInputStatus(source, extra);
+    renderDeckMastery();
     // Export and share only make sense with cards in the box (Q-11)
     els.exportBtn.hidden = !ok;
     els.shareBtn.hidden = !ok;
@@ -4758,6 +4798,8 @@ kbd {
       const n = Number(e.count) || 0;
       meta.textContent = `${n} card${n === 1 ? '' : 's'} · opened ${timeAgo(Number(e.opened) || 0)}${e.id === libraryId ? ' · in the text box' : ''}`;
       open.append(name, meta);
+      const mastery = libraryMastery(e);
+      if (mastery) open.append(mastery);
 
       const remove = document.createElement('button');
       remove.type = 'button';
@@ -4796,6 +4838,101 @@ kbd {
     const buttons = els.libraryList.querySelectorAll('.library-remove');
     const target = buttons[Math.min(i, buttons.length - 1)];
     (target || els.fileInput).focus();
+  }
+
+  // ---------- Deck mastery (P-01) ----------
+  // How much of a whole card set you know, from the last saved rating of every card (cardGrades,
+  // saved per set and card direction). Mastered: last rating Good or Easy (✓ / a right
+  // multiple-choice pick counts as Good) and not a leech. Learning: rated, but last Again or Hard,
+  // or a leech. New: never rated. Suspended cards are left out; buried ones still count.
+  // Shown for the chosen card direction, for the set in the text box and every recent set.
+  const parsedCache = new Map();          // library entry sig → parsed cards, so re-rendering stays fast
+
+  function masteryOf(parsed) {
+    const study = studyCardsFor(parsed);
+    const key = keyFor(study);
+    let grades = {};
+    let susp = new Set();
+    try { grades = JSON.parse(localStorage.getItem(key.replace(':wrong:', ':grades:')) || '{}') || {}; } catch { /* none saved */ }
+    try { susp = new Set(JSON.parse(localStorage.getItem(key.replace(':wrong:', ':suspended:')) || '[]')); } catch { /* none saved */ }
+    let total = 0, mastered = 0, learning = 0;
+    study.forEach((_, i) => {
+      if (susp.has(i)) return;
+      total++;
+      const v = grades[i];
+      if (!v || !GRADES[v.g]) return;
+      if (v.g >= 3 && !v.leech) mastered++;
+      else learning++;
+    });
+    // Rounded down, so 100 % only shows when every card is mastered.
+    const pct = (n) => (total ? Math.floor((n / total) * 100) : 0);
+    return { total, mastered, learning, fresh: total - mastered - learning, suspended: study.length - total, pct: pct(mastered), learningPct: pct(learning) };
+  }
+
+  const masteryText = (m) => (m.mastered + m.learning === 0 ? 'Not studied yet' : `${m.pct}% mastered`);
+
+  function fillMasteryBar(okEl, learningEl, m) {
+    okEl.style.width = `${m.total ? (m.mastered / m.total) * 100 : 0}%`;
+    learningEl.style.width = `${m.total ? (m.learning / m.total) * 100 : 0}%`;
+  }
+
+  // The set in the text box: a bar with mastered / learning / new under the status line.
+  function renderDeckMastery() {
+    let parsed = null;
+    if (els.input.value.trim()) { try { parsed = parseCards(els.input.value).parsed; } catch { /* invalid: no bar */ } }
+    const m = parsed && parsed.length ? masteryOf(parsed) : null;
+    els.mastery.hidden = !m;
+    if (!m) return;
+    els.masteryPct.textContent = masteryText(m);
+    fillMasteryBar(els.masteryOk, els.masteryLearning, m);
+    els.masteryBar.setAttribute('aria-valuenow', String(m.pct));
+    els.masteryBar.setAttribute('aria-valuetext', `${m.pct}% mastered: ${m.mastered} of ${m.total} cards`);
+    const key = (cls, text) => {
+      const s = document.createElement('span');
+      s.className = 'mastery-key ' + cls;
+      s.textContent = text;
+      return s;
+    };
+    const parts = [
+      key('is-ok', `${m.mastered} mastered`),
+      key('is-learning', `${m.learning} learning`),
+      key('is-new', `${m.fresh} new`),
+    ];
+    const notes = [];
+    if (direction !== 'forward') notes.push(direction === 'both' ? 'both directions' : 'Answer → Question');
+    if (m.suspended) notes.push(`${m.suspended} suspended not counted`);
+    if (notes.length) {
+      const s = document.createElement('span');
+      s.textContent = notes.join(' · ');
+      parts.push(s);
+    }
+    els.masteryDetail.replaceChildren(...parts);
+  }
+
+  // A small bar and "62% mastered" for an entry under Recent sets.
+  function libraryMastery(e) {
+    let parsed = parsedCache.get(e.sig);
+    if (!parsed) {
+      try { parsed = parseCards(e.text).parsed; } catch { return null; }
+      parsedCache.set(e.sig, parsed);
+    }
+    if (!parsed.length) return null;
+    const m = masteryOf(parsed);
+    const row = document.createElement('span');
+    row.className = 'library-mastery';
+    const bar = document.createElement('span');
+    bar.className = 'mastery-bar is-small';
+    bar.setAttribute('aria-hidden', 'true');
+    const ok = document.createElement('span');
+    ok.className = 'mastery-ok';
+    const learning = document.createElement('span');
+    learning.className = 'mastery-learning';
+    bar.append(ok, learning);
+    fillMasteryBar(ok, learning, m);
+    const label = document.createElement('span');
+    label.textContent = masteryText(m);
+    row.append(bar, label);
+    return row;
   }
 
   // ---------- Card direction (L-08) ----------
@@ -7055,11 +7192,17 @@ kbd {
   });
 
   // Card direction: remembered in this browser; applies the next time a mode is started.
-  els.directionSelect.addEventListener('change', () => setDirection(els.directionSelect.value));
+  // Mastery is shown for the chosen direction, so it changes with it.
+  els.directionSelect.addEventListener('change', () => {
+    setDirection(els.directionSelect.value);
+    renderLibrary();
+    renderDeckMastery();
+  });
   setDirection(loadDirection(), false);
 
   renderToday();
   renderLibrary();
+  renderDeckMastery();
 })();
 </script>
 </body>

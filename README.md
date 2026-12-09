@@ -29,6 +29,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Quick session** – 15 cards for a short break, mixing wrong, new and already known cards; the next session continues with cards you haven't had yet
 - **Round summary** with percentage, time and the list of missed cards with their answers
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend), with the grading table shown before you start
+- **Deck mastery** – a bar on the home page shows how much of the whole card set you have mastered (e.g. *62% mastered*), split into mastered, learning and new cards; every recent set shows its percentage too (see [Deck mastery](#deck-mastery))
 - **Weakest cards** – the review page lists the cards you got wrong most often over all your rounds with a set, with one click to study just those (see [Weakest cards](#weakest-cards))
 - **Exam history** – every graded exam is saved per card set, and a small chart shows your grades over time (see [Exam history](#exam-history))
 - **Daily goal & streak** – choose how many cards to rate per day (10–100, or off), follow today's progress in the goal line at the top of the home page and as 🎯 *12/20* while studying, and keep a 🔥 day streak going (see [Daily goal and streak](#daily-goal-and-streak))
@@ -124,6 +125,16 @@ The count is saved with the card ratings, per card set and card direction, in th
 At the end of a round, **📉 Your weakest cards overall** on the review page lists the (up to) 10 cards you rated wrong most often – counted over every round you have studied the set, not just the last one. Each card shows how often it was wrong, e.g. *✗ 4 of 6 times wrong (67%)*, with its answer below. Cards with the same count are ordered by their share of wrong ratings. **Study these cards** starts a round with just them.
 
 Wrong means *Again*, ✗ Wrong in an exam or a wrong multiple-choice pick; like the review list, only your first rating of a card in a round counts (retries don't), and *↶ Undo* takes it back. Hidden cards are left out. The counts are saved with the card ratings, per card set and card direction, in this browser only. For ratings saved before this feature, the count starts from what was known (how often a card was forgotten).
+
+### Deck mastery
+
+Once a set is in the text box, **Deck mastery** below it shows how well you know the whole set, e.g. *62% mastered*, with a bar split into three parts:
+
+- **mastered** (green) – your last rating of the card was Good or Easy (a right ✓ in an exam or a right multiple-choice pick counts as Good), and it isn't a leech
+- **learning** (orange) – rated, but last Again or Hard, or a leech
+- **new** – never rated
+
+Every set under *Recent sets* shows a small bar with its percentage as well, so you can see at a glance which subject needs work. The percentage is rounded down, so 100% means every card is mastered. Suspended cards are left out; buried cards still count. Ratings are kept per card direction, so the numbers follow the direction chosen under *Card direction*. Everything is computed from the ratings saved in your browser; nothing new is stored.
 
 ### Daily goal and streak
 
