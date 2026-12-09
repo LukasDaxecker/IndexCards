@@ -825,6 +825,43 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 /* ---------- Home page ---------- */
 .home { gap: 20px; }
 .home-header .subtitle { font-size: 1.1rem; max-width: 60ch; }
+.home-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.home-title-row h1 { margin: 0; }
+.home-nav { display: flex; align-items: center; gap: 6px; flex: none; }
+.home-nav .btn { gap: 6px; }
+.help-btn { width: 36px; padding: 0; justify-content: center; border-radius: 50%; border-color: var(--line); font-weight: 800; font-size: 1rem; }
+.home-header .privacy-note { font-size: .85rem; }
+
+/* Today at a glance (Q-11): one slim line, opens the stats view */
+.today-strip {
+  appearance: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s;
+}
+.today-strip:hover { border-color: var(--accent); }
+.today-strip:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.today-goal { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.today-goal.is-done { color: var(--right); }
+.today-bar { flex: 1 1 80px; min-width: 60px; max-width: 220px; }
+.today-bar[hidden], .today-streak[hidden] { display: none; }
+.today-bar > span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width .4s ease; }
+.today-bar.is-done > span { background: var(--right); }
+.today-streak { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.today-more { margin-left: auto; color: var(--muted); font-size: .9rem; font-weight: 600; white-space: nowrap; }
+.today-strip:hover .today-more { color: var(--accent); }
 
 .visually-hidden {
   position: absolute !important;
@@ -842,7 +879,7 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .steps { display: flex; flex-direction: column; gap: 20px; }
 @media (min-width: 900px) {
   .app:has(> #setup-view:not([hidden])) { max-width: 1120px; }
-  .steps { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: stretch; }
+  .steps { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; }
 }
 
 .step {
@@ -962,13 +999,6 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .share-box { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border: 1px solid var(--accent); border-radius: 12px; background: var(--bg); }
 .share-box .link-note.is-warn { color: var(--warn); }
 
-.mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }   /* 2 × 2: study, MC / exam, quick */
-@media (max-width: 520px) { .mode-grid { grid-template-columns: 1fr; } }
-@media (min-width: 521px) {
-  .mode-grid .mode-btn { padding: 16px; }
-  .mode-grid .mode-title { font-size: 1.08rem; }
-  .mode-grid .mode-desc { font-size: .92rem; }
-}
 .mode-btn {
   appearance: none;
   display: flex;
@@ -993,19 +1023,40 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .mode-btn.is-primary:hover { filter: brightness(1.08); }
 .mode-title { font-size: 1.2rem; font-weight: 700; }
 .mode-desc { font-size: .98rem; line-height: 1.45; opacity: .92; }
+#load-btn { min-height: 0; }
 
-/* Card direction (L-08): question → answer, answer → question, or both */
-.direction { margin: 4px 0 0; padding: 0; border: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.direction-legend { padding: 0; font-weight: 700; font-size: 1rem; margin-bottom: 8px; }
-.segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
-@media (max-width: 520px) { .segmented { grid-template-columns: 1fr; } }
-.segmented label { position: relative; display: block; cursor: pointer; }
-.segmented input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.segmented span { display: flex; align-items: center; justify-content: center; min-height: 40px; padding: 6px 10px; border-radius: 8px; font-weight: 600; font-size: .95rem; text-align: center; color: var(--muted); transition: background .15s, color .15s; }
-.segmented label:hover span { color: var(--ink); }
-.segmented input:checked + span { background: var(--accent); color: var(--accent-ink); }
-.segmented input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
-.direction-desc { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.45; }
+/* Other modes (Q-11): compact row under the big Study button */
+.mode-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 340px) { .mode-row { grid-template-columns: 1fr; } }
+.mode-chip { text-align: center; line-height: 1.2; }
+.mode-chip {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: .95rem;
+  cursor: pointer;
+  transition: border-color .15s, transform .1s;
+}
+.mode-chip:hover { border-color: var(--accent); }
+.mode-chip:active { transform: scale(.98); }
+.mode-chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.direction-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: .92rem; font-weight: 600; }
+.direction-field select { min-height: 40px; padding: 4px 8px; font-size: .95rem; }
+
+/* Stats and help views (Q-11) */
+#stats-view .activity, #help-view .help-body { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+#help-view .help-body { padding: clamp(16px, 3vw, 22px); }
+
 .side-rev { color: var(--accent); }
 
 /* Study activity heatmap (P-07): one square per day, columns are weeks (Mon at the top); days that met the daily goal get a dot */
@@ -1099,19 +1150,6 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .eh-actions { display: flex; justify-content: flex-end; margin-top: 4px; }
 .eh-clear { min-height: 32px; padding: 4px 10px; font-size: .8rem; }
 
-.help {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--surface);
-}
-.help > summary {
-  padding: 14px 18px;
-  min-height: 44px;
-  cursor: pointer;
-  font-weight: 600;
-  border-radius: 14px;
-}
-.help > summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .help-body { padding: 0 18px 18px; font-size: 1rem; }
 .help-body h3 { margin: 16px 0 4px; font-size: 1rem; }
 .help-body h3:first-child { margin-top: 0; }
@@ -1344,7 +1382,7 @@ kbd {
   @page { size: A4 portrait; margin: 0; }
   html, body { background: #fff !important; }
   .app { max-width: none !important; padding: 0; min-height: 0; display: block; }
-  .no-print, #setup-view, #editor-view, #study-view, .lightbox { display: none !important; }
+  .no-print, #setup-view, #editor-view, #study-view, #stats-view, #help-view, .lightbox { display: none !important; }
   .sheets { padding: 0; overflow: visible; }
   .sheets-inner { zoom: 1 !important; display: block; }
   .sheet { box-shadow: none; break-after: page; page-break-after: always; }
@@ -1370,10 +1408,24 @@ kbd {
     <!-- ========== Setup view: paste or upload JSON ========== -->
     <section id="setup-view" class="view home" aria-labelledby="setup-title">
       <header class="home-header">
-        <h1 id="setup-title">Index Cards</h1>
+        <div class="home-title-row">
+          <h1 id="setup-title">Index Cards</h1>
+          <div class="home-nav">
+            <button type="button" id="stats-btn" class="btn btn-ghost btn-small"><span aria-hidden="true">📊</span> Stats</button>
+            <button type="button" id="help-btn" class="btn btn-ghost btn-small help-btn" aria-label="Help"><span aria-hidden="true">?</span></button>
+          </div>
+        </div>
         <p class="subtitle">Learn with flip cards in two steps: add your questions, then choose how you want to learn.</p>
-        <p class="privacy-note"><span aria-hidden="true">🔒</span> Your cards and progress stay in this browser. Nothing is uploaded.</p>
+        <p class="privacy-note"><span aria-hidden="true">🔒</span> Stays in your browser</p>
       </header>
+
+      <!-- Today at a glance (Q-11): goal + streak; the full stats live in the stats view -->
+      <button type="button" id="today-strip" class="today-strip" aria-describedby="today-strip-hint">
+        <span id="today-goal" class="today-goal"></span>
+        <span id="today-bar" class="goal-bar today-bar" aria-hidden="true"><span id="today-fill"></span></span>
+        <span id="today-streak" class="today-streak"></span>
+        <span id="today-strip-hint" class="today-more">Stats <span aria-hidden="true">→</span></span>
+      </button>
 
       <div class="steps">
       <!-- Step 1: get the cards -->
@@ -1410,8 +1462,9 @@ kbd {
         <div class="step-actions">
           <button type="button" id="sample-btn" class="btn btn-secondary">Try the sample set</button>
           <button type="button" id="editor-btn" class="btn btn-secondary">✎ Create or edit cards</button>
-          <button type="button" id="export-btn" class="btn btn-secondary">⇩ Export to Anki or print</button>
-          <button type="button" id="share-btn" class="btn btn-secondary">🔗 Share this set</button>
+          <!-- Only useful once there are cards in the text box (Q-11) -->
+          <button type="button" id="export-btn" class="btn btn-secondary" hidden>⇩ Export to Anki or print</button>
+          <button type="button" id="share-btn" class="btn btn-secondary" hidden>🔗 Share this set</button>
         </div>
 
         <!-- Share link for the set in the text box (H-08): the cards travel inside the link -->
@@ -1443,37 +1496,45 @@ kbd {
       <!-- Step 2: choose the mode -->
       <section class="step" aria-labelledby="step2-title">
         <h2 id="step2-title" class="step-title"><span class="step-num" aria-hidden="true">2</span>Choose how to learn</h2>
-        <div class="mode-grid">
-          <button type="button" id="load-btn" class="mode-btn is-primary">
-            <span class="mode-title">Study cards <span aria-hidden="true">→</span></span>
-            <span class="mode-desc">Go through all cards, flip them, rate yourself and repeat the ones you got wrong.</span>
+        <button type="button" id="load-btn" class="mode-btn is-primary" aria-describedby="load-desc">
+          <span class="mode-title">Study cards <span aria-hidden="true">→</span></span>
+          <span id="load-desc" class="mode-desc">Flip, rate yourself, repeat the wrong ones.</span>
+        </button>
+        <!-- Other modes: compact, the full description is the tooltip (Q-11) -->
+        <div class="mode-row">
+          <button type="button" id="setup-mc-btn" class="mode-chip" title="Pick the right answer out of four. The wrong options are answers from other cards." aria-describedby="mc-desc">
+            <span aria-hidden="true">☑</span> Multiple choice
           </button>
-          <button type="button" id="setup-mc-btn" class="mode-btn">
-            <span class="mode-title"><span aria-hidden="true">☑</span> Multiple choice</span>
-            <span class="mode-desc">Pick the right answer out of four. The wrong options are answers from other cards.</span>
+          <button type="button" id="setup-exam-btn" class="mode-chip" title="Random questions with a time limit. You get a grade at the end." aria-describedby="exam-desc">
+            <span aria-hidden="true">🎓</span> Exam
           </button>
-          <button type="button" id="setup-exam-btn" class="mode-btn">
-            <span class="mode-title"><span aria-hidden="true">🎓</span> Exam mode</span>
-            <span class="mode-desc">Random questions with a time limit. You get a grade at the end.</span>
+          <button type="button" id="setup-quick-btn" class="mode-chip" title="15 cards for a short study break. The next one continues with cards you haven’t had yet." aria-describedby="quick-desc">
+            <span aria-hidden="true">⚡</span> Quick 15
           </button>
-          <button type="button" id="setup-quick-btn" class="mode-btn">
-            <span class="mode-title"><span aria-hidden="true">⚡</span> Quick session</span>
-            <span class="mode-desc">15 cards for a short study break. The next one continues with cards you haven’t had yet.</span>
-          </button>
+          <span id="mc-desc" class="visually-hidden">Pick the right answer out of four. The wrong options are answers from other cards.</span>
+          <span id="exam-desc" class="visually-hidden">Random questions with a time limit. You get a grade at the end.</span>
+          <span id="quick-desc" class="visually-hidden">15 cards for a short study break. The next one continues with cards you haven’t had yet.</span>
         </div>
 
-        <fieldset class="direction" aria-describedby="direction-desc">
-          <legend class="direction-legend">Card direction</legend>
-          <div class="segmented">
-            <label><input type="radio" name="direction" value="forward" checked><span>Question → Answer</span></label>
-            <label><input type="radio" name="direction" value="reverse"><span>Answer → Question</span></label>
-            <label><input type="radio" name="direction" value="both"><span>⇄ Both directions</span></label>
-          </div>
-          <p id="direction-desc" class="direction-desc"></p>
-        </fieldset>
+        <label class="direction-field">Card direction
+          <select id="direction-select" aria-describedby="direction-desc">
+            <option value="forward">Question → Answer</option>
+            <option value="reverse">Answer → Question</option>
+            <option value="both">⇄ Both directions</option>
+          </select>
+        </label>
+        <p id="direction-desc" class="visually-hidden"></p>
       </section>
       </div>
+    </section>
 
+    <!-- ========== Stats view (Q-11): daily goal, streak, calendar, answer time & retention ========== -->
+    <section id="stats-view" class="view" aria-labelledby="stats-title" hidden>
+      <div class="toolbar">
+        <button type="button" id="stats-back-btn" class="btn btn-ghost">← Back</button>
+        <h2 id="stats-title" class="editor-title">Stats</h2>
+        <span></span>
+      </div>
       <!-- Study activity: daily goal, streak (P-04) and cards rated per day (P-07) -->
       <section id="activity" class="activity" aria-labelledby="activity-title">
         <div class="activity-head">
@@ -1542,81 +1603,86 @@ kbd {
           </div>
         </div>
       </section>
+    </section>
 
-      <details class="help">
-        <summary>Help: file format, spreadsheets, formatting, pictures, Anki, printing and keyboard shortcuts</summary>
-        <div class="help-body">
-          <h3>File format</h3>
-          <p>Each card needs a <code>question</code> and an <code>answer</code>. The <code>name</code> (for example a chapter number) is optional.</p>
-          <pre><code>{ "Questions": [
+    <!-- ========== Help view (Q-11): was a long section at the bottom of the home page ========== -->
+    <section id="help-view" class="view" aria-labelledby="help-title" hidden>
+      <div class="toolbar">
+        <button type="button" id="help-back-btn" class="btn btn-ghost">← Back</button>
+        <h2 id="help-title" class="editor-title">Help</h2>
+        <span></span>
+      </div>
+      <div class="help-body">
+        <h3>File format</h3>
+        <p>Each card needs a <code>question</code> and an <code>answer</code>. The <code>name</code> (for example a chapter number) is optional.</p>
+        <pre><code>{ "Questions": [
   { "name": "1.1",
     "question": "What is a system?",
     "answer": "Ein System ist …" }
 ] }</code></pre>
-          <h3>Privacy</h3>
-          <p>Index Cards runs entirely in your browser. The cards you open or paste, your progress, recent sets and editor drafts are saved only in this browser (local storage) and are never sent anywhere. To format cards, the page uses Markdown and formula libraries that come with it in the <code>vendor</code> folder (only if they are missing does it load them from the jsDelivr CDN), and loads SheetJS from its CDN when you open an Excel file; pictures given as web addresses load from their own sites, and a set opened from a web address is downloaded from where it is hosted. A share link carries the cards inside the link itself; that part of the link is never sent to any server, but anyone you send it to can read the cards. Clearing this site’s data in the browser deletes everything it saved.</p>
-          <h3>Recent sets</h3>
-          <p>Every set you open from a file or study is kept under <strong>Recent sets</strong> at the top of step 1, so you can switch subjects without looking for the file again. Click a set to put it back in the text box. The last 8 sets are kept, newest first; a newer version of the same file, or a set you edited, replaces its old entry. <strong>✕</strong> removes a set from the list but keeps your progress, so it comes back when you open the file again. The sets are saved in this browser only; very large sets (lots of embedded pictures) aren’t kept.</p>
-          <h3>Share a set by link</h3>
-          <p>Open or paste a set, click <strong>🔗 Share this set</strong>, then <strong>Copy link</strong> (or <strong>Share…</strong> on a phone) and send the link to your classmates. The cards are packed into the link itself, after the <code>#</code>, so nothing is uploaded anywhere: opening the link puts the set straight into the text box, ready to study. Everyone’s progress stays in their own browser. Sets with embedded pictures are usually too large for a link; send the file instead. Pictures given as file paths only show for others if they are online next to this app.</p>
-          <p><strong>Short links for big sets:</strong> put the card file online where other websites may read it, for example in a public GitHub repository or a <a href="https://gist.github.com" target="_blank" rel="noopener">GitHub Gist</a>, and open it under <strong>🌐 Open a set from a web address</strong>. <strong>🔗 Share this set</strong> then gives a short link that loads the file from there, so later updates to the file reach everyone. A GitHub file page is turned into its raw file automatically. Pictures with a relative path (<code>images/a.png</code>) are looked for next to the card file. Some sites (Google Drive, OneDrive, many university servers) don’t let other pages read their files; then download the file and open it with <strong>Open a card file</strong>. Everyone’s progress stays in their own browser.</p>
-          <h3>Cards from a spreadsheet (CSV / Excel)</h3>
-          <p>Write one card per row in Excel, LibreOffice or Google Sheets, with a header row naming the columns: <code>name</code>, <code>question</code>, <code>answer</code> and optionally <code>image</code> and <code>answerImage</code> (German <code>Frage</code>/<code>Antwort</code> works too). Then open the <code>.xlsx</code> or <code>.csv</code> file here, or copy the cells including the header row and paste them into the text box. Without a header row the columns are read in order: name, question, answer.</p>
-          <p>Line breaks inside a cell stay line breaks, and Markdown and formulas work as in JSON, but backslashes are written only once: <code>$\frac{a}{b}$</code>. The cards are converted to JSON, so you can edit and save them with the card editor. Opening <code>.xlsx</code> files needs an internet connection; CSV files work offline.</p>
-          <h3>Formatting (Markdown)</h3>
-          <p>Questions and answers can use simple Markdown. In a JSON file, write a line break as <code>\n</code>.</p>
-          <table>
-            <thead><tr><th>You write</th><th>You get</th></tr></thead>
-            <tbody>
-              <tr><td><code>**bold**</code> · <code>*italic*</code></td><td><strong>bold</strong> · <em>italic</em></td></tr>
-              <tr><td><code>- item</code> or <code>1. item</code> (one per line)</td><td>bullet or numbered list</td></tr>
-              <tr><td><code>`code`</code> · <code>```</code> block <code>```</code></td><td>code in a monospace font</td></tr>
-              <tr><td><code>$a^2 + b^2 = c^2$</code></td><td>formula in the text</td></tr>
-              <tr><td><code>$$\frac{a}{b}$$</code></td><td>formula on its own line</td></tr>
-            </tbody>
-          </table>
-          <p>Formulas use LaTeX. In a JSON file, backslashes must be doubled: <code>"$\\frac{a}{b}$"</code>. Write <code>\$</code> for a plain dollar sign. Formatting and formulas load from the internet; without a connection the cards show plain text.</p>
-          <h3>Pictures (optional)</h3>
-          <p>Add <code>"image"</code> to show a picture with the question and the answer, and <code>"answerImage"</code> for a different picture on the back. Use a path like <code>images/uml.png</code>, a web address, or an embedded <code>data:image/…</code> picture.</p>
-          <h3>Import from Anki</h3>
-          <p>In Anki choose <strong>File → Export…</strong>, format <strong>Notes in Plain Text (.txt)</strong>, and open that file here. The first field becomes the question, the second the answer. Cloze notes become “fill in the gap” cards. The cards are converted to JSON, so you can edit and save them with the card editor.</p>
-          <p>Pictures in Anki notes refer to files in Anki’s media folder. To see them, copy those files next to this <code>index.html</code>.</p>
-          <h3>Export to Anki</h3>
-          <p><strong>⇩ Export to Anki or print</strong> downloads a <code>.txt</code> file. In Anki choose <strong>File → Import…</strong> and select it: the deck, note type (Basic) and fields are set automatically. Formatting is kept and formulas are converted to Anki’s MathJax format.</p>
-          <h3>Print two-sided cards</h3>
-          <p>The print page puts the questions on odd pages and the answers on even pages, mirrored so each answer lands on the back of its question. Print on A4 at 100 % scale, two-sided, with the same flip edge you chose on the page, then cut along the dashed lines.</p>
-          <h3>Keyboard</h3>
-          <ul>
-            <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the text box starts studying</li>
-            <li><kbd>Space</kbd> flips a card, <kbd>←</kbd> <kbd>→</kbd> move between cards</li>
-            <li><kbd>H</kbd> (or <strong>💡 Hint</strong>) shows a hint on the front: first a keyword of the answer (never a filler word like “Die” or “The”), then its first line</li>
-            <li><kbd>1</kbd> = Again, <kbd>2</kbd> = Hard, <kbd>3</kbd> = Good, <kbd>4</kbd> = Easy (in an exam: <kbd>1</kbd> = wrong, <kbd>2</kbd> = right)</li>
-            <li><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> (or <strong>↶ Undo</strong>) takes back your last rating or multiple-choice pick and goes back to that card, e.g. after a mis-tap. Press it again to go further back.</li>
-            <li><kbd>E</kbd> (or <strong>✎ Edit</strong>) fixes a typo in the card on screen without leaving the session. The change goes into the set and your editor draft, and your progress is kept. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels. Not available during an exam. If the new question matches another card, a warning says which one.</li>
-            <li><kbd>F</kbd> turns focus mode on or off (only the card, full screen), <kbd>Esc</kbd> leaves it</li>
-          </ul>
-          <h3>Card direction</h3>
-          <p>Under <strong>Card direction</strong> on the home page, choose what you see first. <strong>Answer → Question</strong> shows the answer and you recall the question, which is useful for terms and definitions. <strong>⇄ Both directions</strong> works like Anki’s “Basic and reversed”: every card comes once each way, so a set of 20 cards gives 40 to study. Reversed cards are labelled <strong>⇄ Answer</strong> on the front. The choice applies to every mode and is remembered in this browser. Each direction keeps its own list of wrong cards and quick-session progress; editing a reversed card still changes the original question and answer.</p>
-          <h3>Card order</h3>
-          <p>Cards come in a new random order every time, in every mode. Turn <strong>Shuffle</strong> off to go through them in the order of the file instead; it stays off until you load a set again.</p>
-          <h3>Again, Hard, Good, Easy</h3>
-          <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again counts as wrong; Hard, Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
-          <h3>Wrong cards come back</h3>
-          <p>When you rate a card <strong>Again</strong> while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
-          <h3>Multiple choice</h3>
-          <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
-          <h3>Exam history</h3>
-          <p>Every exam you hand in (or that runs out of time) is saved for this card set. From the second exam on, <strong>📈 Exam history</strong> on the result page and in the exam setup shows your grades over time: one point per exam, grade 1 at the top, for the last 20 exams (hover or tap a point for the date, score and grade). The result page also says whether you did better or worse than last time. Leaving an exam without handing it in is not graded and not saved. <strong>Clear history</strong> deletes the grades of this set; they are saved in this browser only.</p>
-          <h3>Daily goal and streak</h3>
-          <p>Under <strong>Daily goal</strong> on the home page, choose how many cards to rate per day (10–100, or Off). Every rating counts, in any mode and any card set; <strong>↶ Undo</strong> takes it back. While studying, <strong>🎯 12/20</strong> next to the score shows today’s progress and turns green once you reach the goal. <strong>🔥 n-day streak</strong> counts the days in a row that reached the goal; today doesn’t break it while you’re still working on it. With the goal off, any day with a rated card counts. A new goal applies from today on, so earlier days and your streak keep the goal they had.</p>
-          <h3>Study activity</h3>
-          <p>Once you have rated cards, the home page shows a calendar of the last 20 weeks: one square per day, darker means more cards rated that day (in any mode and any card set). A dot marks days that reached the daily goal. Hover a square to see the exact number. It is saved in this browser only.</p>
-          <h3>Answer time and retention</h3>
-          <p>Below the calendar, <strong>Answer time &amp; retention</strong> shows how you are doing over time: <strong>retention</strong> is the share of your answers that were right, <strong>time per card</strong> is how long a card was on screen before you rated it. Both are shown for the last 30 days, compared with the 30 days before, and as one bar per week for the last 12 weeks (hover or tap a bar for its numbers). Every rating counts, in any mode and any card set, retries included; <strong>↶ Undo</strong> takes it back. Time stops while the tab is in the background or a dialog is open, and a card counts at most 5 minutes.</p>
-          <h3>Quick session</h3>
-          <p><strong>⚡ Quick session</strong> studies just 15 cards for a short break. Each session mixes cards you got wrong (up to 6), cards you haven’t had yet, and a few cards you already know so they don’t fade. Cards from your last sessions are less likely to come up again right away, so doing several quick sessions in a row stays varied; this is remembered even after closing the page. At the end, <strong>Next 15 cards</strong> continues. Once every card has come up, a new cycle starts. With <strong>Shuffle</strong> off, a quick session simply takes the next 15 cards in file order. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
-        </div>
-      </details>
+        <h3>Privacy</h3>
+        <p>Index Cards runs entirely in your browser. The cards you open or paste, your progress, recent sets and editor drafts are saved only in this browser (local storage) and are never sent anywhere. To format cards, the page uses Markdown and formula libraries that come with it in the <code>vendor</code> folder (only if they are missing does it load them from the jsDelivr CDN), and loads SheetJS from its CDN when you open an Excel file; pictures given as web addresses load from their own sites, and a set opened from a web address is downloaded from where it is hosted. A share link carries the cards inside the link itself; that part of the link is never sent to any server, but anyone you send it to can read the cards. Clearing this site’s data in the browser deletes everything it saved.</p>
+        <h3>Recent sets</h3>
+        <p>Every set you open from a file or study is kept under <strong>Recent sets</strong> at the top of step 1, so you can switch subjects without looking for the file again. Click a set to put it back in the text box. The last 8 sets are kept, newest first; a newer version of the same file, or a set you edited, replaces its old entry. <strong>✕</strong> removes a set from the list but keeps your progress, so it comes back when you open the file again. The sets are saved in this browser only; very large sets (lots of embedded pictures) aren’t kept.</p>
+        <h3>Share a set by link</h3>
+        <p>Open or paste a set, click <strong>🔗 Share this set</strong> (it appears once there are cards in the text box), then <strong>Copy link</strong> (or <strong>Share…</strong> on a phone) and send the link to your classmates. The cards are packed into the link itself, after the <code>#</code>, so nothing is uploaded anywhere: opening the link puts the set straight into the text box, ready to study. Everyone’s progress stays in their own browser. Sets with embedded pictures are usually too large for a link; send the file instead. Pictures given as file paths only show for others if they are online next to this app.</p>
+        <p><strong>Short links for big sets:</strong> put the card file online where other websites may read it, for example in a public GitHub repository or a <a href="https://gist.github.com" target="_blank" rel="noopener">GitHub Gist</a>, and open it under <strong>🌐 Open a set from a web address</strong>. <strong>🔗 Share this set</strong> then gives a short link that loads the file from there, so later updates to the file reach everyone. A GitHub file page is turned into its raw file automatically. Pictures with a relative path (<code>images/a.png</code>) are looked for next to the card file. Some sites (Google Drive, OneDrive, many university servers) don’t let other pages read their files; then download the file and open it with <strong>Open a card file</strong>. Everyone’s progress stays in their own browser.</p>
+        <h3>Cards from a spreadsheet (CSV / Excel)</h3>
+        <p>Write one card per row in Excel, LibreOffice or Google Sheets, with a header row naming the columns: <code>name</code>, <code>question</code>, <code>answer</code> and optionally <code>image</code> and <code>answerImage</code> (German <code>Frage</code>/<code>Antwort</code> works too). Then open the <code>.xlsx</code> or <code>.csv</code> file here, or copy the cells including the header row and paste them into the text box. Without a header row the columns are read in order: name, question, answer.</p>
+        <p>Line breaks inside a cell stay line breaks, and Markdown and formulas work as in JSON, but backslashes are written only once: <code>$\frac{a}{b}$</code>. The cards are converted to JSON, so you can edit and save them with the card editor. Opening <code>.xlsx</code> files needs an internet connection; CSV files work offline.</p>
+        <h3>Formatting (Markdown)</h3>
+        <p>Questions and answers can use simple Markdown. In a JSON file, write a line break as <code>\n</code>.</p>
+        <table>
+          <thead><tr><th>You write</th><th>You get</th></tr></thead>
+          <tbody>
+            <tr><td><code>**bold**</code> · <code>*italic*</code></td><td><strong>bold</strong> · <em>italic</em></td></tr>
+            <tr><td><code>- item</code> or <code>1. item</code> (one per line)</td><td>bullet or numbered list</td></tr>
+            <tr><td><code>`code`</code> · <code>```</code> block <code>```</code></td><td>code in a monospace font</td></tr>
+            <tr><td><code>$a^2 + b^2 = c^2$</code></td><td>formula in the text</td></tr>
+            <tr><td><code>$$\frac{a}{b}$$</code></td><td>formula on its own line</td></tr>
+          </tbody>
+        </table>
+        <p>Formulas use LaTeX. In a JSON file, backslashes must be doubled: <code>"$\\frac{a}{b}$"</code>. Write <code>\$</code> for a plain dollar sign. Formatting and formulas load from the internet; without a connection the cards show plain text.</p>
+        <h3>Pictures (optional)</h3>
+        <p>Add <code>"image"</code> to show a picture with the question and the answer, and <code>"answerImage"</code> for a different picture on the back. Use a path like <code>images/uml.png</code>, a web address, or an embedded <code>data:image/…</code> picture.</p>
+        <h3>Import from Anki</h3>
+        <p>In Anki choose <strong>File → Export…</strong>, format <strong>Notes in Plain Text (.txt)</strong>, and open that file here. The first field becomes the question, the second the answer. Cloze notes become “fill in the gap” cards. The cards are converted to JSON, so you can edit and save them with the card editor.</p>
+        <p>Pictures in Anki notes refer to files in Anki’s media folder. To see them, copy those files next to this <code>index.html</code>.</p>
+        <h3>Export to Anki</h3>
+        <p><strong>⇩ Export to Anki or print</strong> (shown once there are cards in the text box) downloads a <code>.txt</code> file. In Anki choose <strong>File → Import…</strong> and select it: the deck, note type (Basic) and fields are set automatically. Formatting is kept and formulas are converted to Anki’s MathJax format.</p>
+        <h3>Print two-sided cards</h3>
+        <p>The print page puts the questions on odd pages and the answers on even pages, mirrored so each answer lands on the back of its question. Print on A4 at 100 % scale, two-sided, with the same flip edge you chose on the page, then cut along the dashed lines.</p>
+        <h3>Keyboard</h3>
+        <ul>
+          <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the text box starts studying</li>
+          <li><kbd>Space</kbd> flips a card, <kbd>←</kbd> <kbd>→</kbd> move between cards</li>
+          <li><kbd>H</kbd> (or <strong>💡 Hint</strong>) shows a hint on the front: first a keyword of the answer (never a filler word like “Die” or “The”), then its first line</li>
+          <li><kbd>1</kbd> = Again, <kbd>2</kbd> = Hard, <kbd>3</kbd> = Good, <kbd>4</kbd> = Easy (in an exam: <kbd>1</kbd> = wrong, <kbd>2</kbd> = right)</li>
+          <li><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> (or <strong>↶ Undo</strong>) takes back your last rating or multiple-choice pick and goes back to that card, e.g. after a mis-tap. Press it again to go further back.</li>
+          <li><kbd>E</kbd> (or <strong>✎ Edit</strong>) fixes a typo in the card on screen without leaving the session. The change goes into the set and your editor draft, and your progress is kept. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels. Not available during an exam. If the new question matches another card, a warning says which one.</li>
+          <li><kbd>F</kbd> turns focus mode on or off (only the card, full screen), <kbd>Esc</kbd> leaves it</li>
+        </ul>
+        <h3>Card direction</h3>
+        <p>Under <strong>Card direction</strong> on the home page (below the study modes), choose what you see first. <strong>Answer → Question</strong> shows the answer and you recall the question, which is useful for terms and definitions. <strong>⇄ Both directions</strong> works like Anki’s “Basic and reversed”: every card comes once each way, so a set of 20 cards gives 40 to study. Reversed cards are labelled <strong>⇄ Answer</strong> on the front. The choice applies to every mode and is remembered in this browser. Each direction keeps its own list of wrong cards and quick-session progress; editing a reversed card still changes the original question and answer.</p>
+        <h3>Card order</h3>
+        <p>Cards come in a new random order every time, in every mode. Turn <strong>Shuffle</strong> off to go through them in the order of the file instead; it stays off until you load a set again.</p>
+        <h3>Again, Hard, Good, Easy</h3>
+        <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again counts as wrong; Hard, Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
+        <h3>Wrong cards come back</h3>
+        <p>When you rate a card <strong>Again</strong> while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
+        <h3>Multiple choice</h3>
+        <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
+        <h3>Exam history</h3>
+        <p>Every exam you hand in (or that runs out of time) is saved for this card set. From the second exam on, <strong>📈 Exam history</strong> on the result page and in the exam setup shows your grades over time: one point per exam, grade 1 at the top, for the last 20 exams (hover or tap a point for the date, score and grade). The result page also says whether you did better or worse than last time. Leaving an exam without handing it in is not graded and not saved. <strong>Clear history</strong> deletes the grades of this set; they are saved in this browser only.</p>
+        <h3>Daily goal and streak</h3>
+        <p>Open <strong>📊 Stats</strong> (or the goal line at the top of the home page) and choose under <strong>Daily goal</strong> how many cards to rate per day (10–100, or Off). Every rating counts, in any mode and any card set; <strong>↶ Undo</strong> takes it back. While studying, <strong>🎯 12/20</strong> next to the score shows today’s progress and turns green once you reach the goal. <strong>🔥 n-day streak</strong> counts the days in a row that reached the goal; today doesn’t break it while you’re still working on it. With the goal off, any day with a rated card counts. A new goal applies from today on, so earlier days and your streak keep the goal they had.</p>
+        <h3>Study activity</h3>
+        <p>Once you have rated cards, <strong>📊 Stats</strong> shows a calendar of the last 20 weeks: one square per day, darker means more cards rated that day (in any mode and any card set). A dot marks days that reached the daily goal. Hover a square to see the exact number. It is saved in this browser only.</p>
+        <h3>Answer time and retention</h3>
+        <p>Below the calendar, <strong>Answer time &amp; retention</strong> shows how you are doing over time: <strong>retention</strong> is the share of your answers that were right, <strong>time per card</strong> is how long a card was on screen before you rated it. Both are shown for the last 30 days, compared with the 30 days before, and as one bar per week for the last 12 weeks (hover or tap a bar for its numbers). Every rating counts, in any mode and any card set, retries included; <strong>↶ Undo</strong> takes it back. Time stops while the tab is in the background or a dialog is open, and a card counts at most 5 minutes.</p>
+        <h3>Quick session</h3>
+        <p><strong>⚡ Quick 15</strong> studies just 15 cards for a short break. Each session mixes cards you got wrong (up to 6), cards you haven’t had yet, and a few cards you already know so they don’t fade. Cards from your last sessions are less likely to come up again right away, so doing several quick sessions in a row stays varied; this is remembered even after closing the page. At the end, <strong>Next 15 cards</strong> continues. Once every card has come up, a new cycle starts. With <strong>Shuffle</strong> off, a quick session simply takes the next 15 cards in file order. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
+      </div>
     </section>
 
     <!-- ========== Editor view: create & edit cards ========== -->
@@ -2023,7 +2089,18 @@ kbd {
   const els = {
     setupView: $('setup-view'),
     directionDesc: $('direction-desc'),
-    directionInputs: document.querySelectorAll('input[name="direction"]'),
+    directionSelect: $('direction-select'),
+    statsView: $('stats-view'),
+    helpView: $('help-view'),
+    statsBtn: $('stats-btn'),
+    helpBtn: $('help-btn'),
+    statsBackBtn: $('stats-back-btn'),
+    helpBackBtn: $('help-back-btn'),
+    todayStrip: $('today-strip'),
+    todayGoal: $('today-goal'),
+    todayBar: $('today-bar'),
+    todayFill: $('today-fill'),
+    todayStreak: $('today-streak'),
     sideFront: $('side-front'),
     sideBack: $('side-back'),
     dirLabel: $('dir-label'),
@@ -3792,6 +3869,20 @@ kbd {
     }
   }
 
+  // The goal line at the top of the home page (Q-11): "🎯 12 / 20 today · 🔥 3-day streak". Opens the stats view.
+  function renderToday(a = loadActivity()) {
+    const { current, doneToday, count } = streakInfo(a);
+    els.todayGoal.textContent = dailyGoal
+      ? (doneToday ? `✓ Goal reached · ${count} today` : `🎯 ${count} / ${dailyGoal} cards today`)
+      : (count ? `${count} card${count === 1 ? '' : 's'} today` : '🎯 Set a daily goal');
+    els.todayGoal.classList.toggle('is-done', !!dailyGoal && doneToday);
+    els.todayBar.hidden = !dailyGoal;
+    els.todayBar.classList.toggle('is-done', doneToday);
+    els.todayFill.style.width = dailyGoal ? `${(Math.min(count, dailyGoal) / dailyGoal) * 100}%` : '0';
+    els.todayStreak.textContent = current ? `🔥 ${current}-day streak` : '';
+    els.todayStreak.hidden = !current;
+  }
+
   // The chip in the study view: "🎯 12/20" (hidden when the goal is off).
   function renderGoalChip(pop = false) {
     els.goalChip.hidden = !dailyGoal;
@@ -3825,6 +3916,7 @@ kbd {
     // Today is measured against the new goal, earlier days keep theirs.
     if (Number(loadActivity()[dayKey(new Date())])) rememberGoalFor(dayKey(new Date()));
     renderActivity();
+    renderToday();
     renderGoalChip();
   }
 
@@ -3885,7 +3977,10 @@ kbd {
     els.studyView.hidden = name !== 'study';
     els.editorView.hidden = name !== 'editor';
     els.exportView.hidden = name !== 'export';
-    if (name === 'setup') { renderActivity(); renderLibrary(); }
+    els.statsView.hidden = name !== 'stats';
+    els.helpView.hidden = name !== 'help';
+    if (name === 'setup') { renderToday(); renderLibrary(); }
+    if (name === 'stats') renderActivity();
     if (name === 'study') renderGoalChip();
     window.scrollTo(0, 0);
   }
@@ -3899,6 +3994,15 @@ kbd {
 
   // Live status under the text box: "✓ 42 cards ready" or what's wrong. Returns true if usable.
   function updateInputStatus(source = '', extra = '') {
+    const ok = readInputStatus(source, extra);
+    // Export and share only make sense with cards in the box (Q-11)
+    els.exportBtn.hidden = !ok;
+    els.shareBtn.hidden = !ok;
+    if (!ok) els.shareBox.hidden = true;
+    return ok;
+  }
+
+  function readInputStatus(source, extra) {
     syncDeckLink();
     const text = els.input.value.trim();
     const s = els.inputStatus;
@@ -4502,8 +4606,9 @@ kbd {
 
   function setDirection(d, save = true) {
     direction = Object.hasOwn(DIRECTIONS, d) ? d : 'forward';
-    els.directionInputs.forEach((input) => { input.checked = input.value === direction; });
+    els.directionSelect.value = direction;
     els.directionDesc.textContent = DIRECTIONS[direction];
+    els.directionSelect.title = DIRECTIONS[direction];
     if (save) { try { localStorage.setItem(DIRECTION_KEY, direction); } catch { /* not critical */ } }
   }
 
@@ -6399,6 +6504,14 @@ kbd {
   // Export & print events
   els.exportBtn.addEventListener('click', openExport);
   els.exportBackBtn.addEventListener('click', backToSetup);
+  // Stats and help views (Q-11); back returns focus to the button that opened them
+  const openSide = (view, from) => { showView(view); (view === 'stats' ? els.statsBackBtn : els.helpBackBtn).focus(); openSide.from = from; };
+  const closeSide = () => { showView('setup'); (openSide.from || els.statsBtn).focus(); };
+  els.statsBtn.addEventListener('click', () => openSide('stats', els.statsBtn));
+  els.todayStrip.addEventListener('click', () => openSide('stats', els.todayStrip));
+  els.helpBtn.addEventListener('click', () => openSide('help', els.helpBtn));
+  els.statsBackBtn.addEventListener('click', closeSide);
+  els.helpBackBtn.addEventListener('click', closeSide);
   els.ankiBtn.addEventListener('click', downloadAnki);
   els.printBtn.addEventListener('click', () => window.print());
   [els.printSize, els.printFlip, els.printCutlines, els.printNames].forEach((el) => el.addEventListener('change', buildPrintPreview));
@@ -6516,7 +6629,8 @@ kbd {
   window.addEventListener('storage', (e) => {
     if (e.key === GOAL_KEY) dailyGoal = loadGoal();
     if (![ACTIVITY_KEY, GOAL_KEY, GOAL_DAYS_KEY].includes(e.key)) return;
-    if (!els.setupView.hidden) renderActivity();
+    if (!els.setupView.hidden) renderToday();
+    if (!els.statsView.hidden) renderActivity();
     renderGoalChip();
   });
   els.goalSelect.addEventListener('change', () => setGoal(Number(els.goalSelect.value)));
@@ -6651,10 +6765,10 @@ kbd {
   });
 
   // Card direction: remembered in this browser; applies the next time a mode is started.
-  els.directionInputs.forEach((input) => input.addEventListener('change', () => { if (input.checked) setDirection(input.value); }));
+  els.directionSelect.addEventListener('change', () => setDirection(els.directionSelect.value));
   setDirection(loadDirection(), false);
 
-  renderActivity();
+  renderToday();
   renderLibrary();
 })();
 </script>

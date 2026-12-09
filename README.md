@@ -29,8 +29,8 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Round summary** with percentage, time and the list of missed cards with their answers
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend), with the grading table shown before you start
 - **Exam history** – every graded exam is saved per card set, and a small chart shows your grades over time (see [Exam history](#exam-history))
-- **Daily goal & streak** – choose how many cards to rate per day (10–100, or off), follow today's progress on the home page and as 🎯 *12/20* while studying, and keep a 🔥 day streak going (see [Daily goal and streak](#daily-goal-and-streak))
-- **Study calendar** – a heatmap of the last 20 weeks on the home page shows how many cards you rated each day; a dot marks days that reached the goal
+- **Daily goal & streak** – choose how many cards to rate per day (10–100, or off), follow today's progress in the goal line at the top of the home page and as 🎯 *12/20* while studying, and keep a 🔥 day streak going (see [Daily goal and streak](#daily-goal-and-streak))
+- **Study calendar** – a heatmap of the last 20 weeks on the **📊 Stats** page shows how many cards you rated each day; a dot marks days that reached the goal
 - **Answer time & retention** – the share of answers you got right and the average time per card, for the last 30 days (compared with the 30 days before) and week by week for the last 12 weeks (see [Answer time and retention](#answer-time-and-retention))
 - **Card editor** – create and edit cards in the browser and download them as `.json`; warns when a question already exists in the set
 - **Edit while studying** – fix a typo in the card on screen without leaving the session (<kbd>E</kbd>); the change goes into the set and your progress is kept
@@ -44,7 +44,8 @@ Your cards never leave your device: files you open are read in the browser, and 
 ## Usage
 
 1. Open [the live site](https://lukasdaxecker.github.io/IndexCards/), or for offline use download this repository (*Code → Download ZIP*) and open `index.html` in any modern browser. Keep the `vendor` folder next to `index.html`: it holds the formatting libraries, so Markdown and formulas also work without internet.
-2. Open a card file (or click **Try the sample set**) and choose **Study cards**, **Multiple choice**, **Exam mode** or **Quick session**.
+2. Open a card file (or click **Try the sample set**) and choose **Study cards**, or one of the smaller buttons below it: **Multiple choice**, **Exam** or **Quick 15** (hover a button for what it does).
+3. **📊 Stats** (or the goal line at the top) opens your daily goal, streak, study calendar and answer statistics; **?** opens the help. *⇩ Export to Anki or print* and *🔗 Share this set* appear once there are cards in the text box.
 
 ### Try the example set
 
@@ -107,7 +108,7 @@ The last level of every card (with how often it was rated and forgotten) is save
 
 ### Daily goal and streak
 
-Under **Daily goal** on the home page, pick how many cards you want to rate per day: 10, 20 (the default), 30, 50, 100 or *Off*. Every rating counts, in any mode and any card set (flip cards, multiple choice, quick sessions, reviews, exams); *↶ Undo* takes it back again.
+Under **Daily goal** on the **📊 Stats** page (also opened by the goal line at the top of the home page), pick how many cards you want to rate per day: 10, 20 (the default), 30, 50, 100 or *Off*. Every rating counts, in any mode and any card set (flip cards, multiple choice, quick sessions, reviews, exams); *↶ Undo* takes it back again.
 
 - A bar shows today's progress, and **🎯 12/20** next to the score shows it while you study. When you reach the goal the chip turns green, and the end-of-round page says so.
 - **🔥 n-day streak** counts the days in a row that reached the goal. Today doesn't break the streak while you're still working on it; a day without reaching the goal does. With the goal *Off*, every day with at least one rated card counts. Your best streak of the last year is shown too.
