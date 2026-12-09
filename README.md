@@ -280,7 +280,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 | <kbd>X</kbd> | Hide the card on screen, then <kbd>B</kbd> = bury until tomorrow, <kbd>S</kbd> = suspend (not during an exam) |
 | <kbd>F</kbd> | Focus mode on/off (<kbd>Esc</kbd> leaves it) |
 | <kbd>/</kbd> | Search the cards of the set (not during an exam); in the card editor: jump to the search box; on the help page: jump to *Find a feature* |
-| <kbd>Esc</kbd> | On the help page: back to the home page (clears *Find a feature* first if it has text) |
+| <kbd>Esc</kbd> | On the help or stats page: back to the home page (on the help page, clears *Find a feature* first if it has text) |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> | Start studying (in the JSON box) / add card (in the editor) |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> | In the card editor's question: make the selected text a cloze gap (with <kbd>Alt</kbd>: same number as the last gap) |
 
