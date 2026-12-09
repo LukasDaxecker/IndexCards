@@ -84,6 +84,7 @@ textarea,
 select,
 input[type="text"],
 input[type="url"],
+input[type="search"],
 input[type="number"] {
   width: 100%;
   padding: 10px 12px;
@@ -98,6 +99,7 @@ textarea:focus-visible,
 select:focus-visible,
 input[type="text"]:focus-visible,
 input[type="url"]:focus-visible,
+input[type="search"]:focus-visible,
 input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 #json-input {
@@ -175,9 +177,14 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .toolbar-end { display: flex; align-items: center; gap: 4px; }
 @media (max-width: 420px) {
-  .focus-btn-text, .edit-btn-text, .hide-btn-text { display: none; }
+  .focus-btn-text, .edit-btn-text, .hide-btn-text, .search-btn-text { display: none; }
   .toolbar-end { gap: 0; }
-  .toolbar-end .btn, #back-btn { padding-inline: 10px; }
+  .toolbar-end .btn, #back-btn { padding-inline: 8px; }
+  #back-btn { white-space: nowrap; }
+}
+@media (max-width: 400px) {
+  .back-btn-text { display: none; }   /* just "←": room for the toolbar buttons on small phones */
+  .toolbar-end .btn, #back-btn { padding-inline: 6px; }
 }
 .progress { white-space: nowrap; }
 .progress { margin: 0; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -506,6 +513,55 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .hidden-item-q .missed-name { color: var(--muted); }
 .hidden-tag { color: var(--muted); font-size: .8rem; }
 .hidden-empty { margin: 0; color: var(--muted); }
+
+/* ---------- Search cards (O-03) ---------- */
+#study-view:has(#study-main[hidden]) #search-btn { display: none; }   /* only while cards are on screen */
+.search-count { margin: 0; color: var(--muted); font-size: .85rem; }
+.search-count:empty { display: none; }
+.search-results {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: min(50vh, 420px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.search-results:empty { display: none; }
+.search-hit {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+button.search-hit { cursor: pointer; }
+button.search-hit:hover { border-color: var(--accent); }
+button.search-hit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.search-hit-q { font-weight: 600; overflow-wrap: anywhere; }
+.search-hit-q .missed-name { color: var(--muted); }
+.search-hit-a {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+div.search-hit .search-hit-a { display: block; }   /* not in this round: the whole answer, to look it up */
+.search-hit-tag { display: block; margin-top: 2px; color: var(--muted); font-size: .8rem; }
+.search-hit mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--warn) 30%, transparent);
+  color: inherit;
+}
 
 /* ---------- Hint (front side) ---------- */
 .card-hint {
@@ -1208,6 +1264,9 @@ kbd {
 .editor-help > summary { width: fit-content; min-height: 32px; display: flex; align-items: center; cursor: pointer; font-weight: 600; border-radius: 6px; }
 .editor-help > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .editor-help ul { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
+.editor-search { display: flex; align-items: center; gap: 10px; }
+.editor-search input { flex: 1; min-width: 0; }
+.editor-search-count { color: var(--muted); font-size: .85rem; white-space: nowrap; }
 .editor-notice { text-align: left; color: var(--accent); font-weight: 600; }
 
 .editor-list {
@@ -1750,7 +1809,11 @@ kbd {
           <li><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> (or <strong>↶ Undo</strong>) takes back your last rating or multiple-choice pick and goes back to that card, e.g. after a mis-tap. Press it again to go further back.</li>
           <li><kbd>E</kbd> (or <strong>✎ Edit</strong>) fixes a typo in the card on screen without leaving the session. The change goes into the set and your editor draft, and your progress is kept. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels. Not available during an exam. If the new question matches another card, a warning says which one.</li>
           <li><kbd>F</kbd> turns focus mode on or off (only the card, full screen), <kbd>Esc</kbd> leaves it</li>
+          <li><kbd>/</kbd> (or <strong>🔍 Search</strong>) searches the cards of the set while studying, see <a href="#help-search">Search cards</a>. In the card editor, <kbd>/</kbd> jumps to the search box.</li>
         </ul>
+        <h3 id="help-search">Search cards</h3>
+        <p>While studying, <strong>🔍 Search</strong> (<kbd>/</kbd>) finds cards by a keyword in the question, answer or name. Upper and lower case and accents don’t matter (<em>ubung</em> finds <em>Übung</em>, <em>strasse</em> finds <em>Straße</em>); with several words, a card must contain all of them. Pick a result (or press <kbd>Enter</kbd> for the first one) to jump to that card in this round, like with <strong>← →</strong>. Cards that aren’t in this round, e.g. hidden cards or cards outside a review, show their whole answer so you can still look them up. Not available during an exam.</p>
+        <p>In the card editor, <strong>🔍 Search cards</strong> above the list shows only the cards with your keywords, e.g. to fix one card in a long set. <kbd>Esc</kbd> clears it and shows all cards again; <strong>+ Add card</strong> clears it too.</p>
         <h3>Card direction</h3>
         <p>Under <strong>Card direction</strong> on the home page (below the study modes), choose what you see first. <strong>Answer → Question</strong> shows the answer and you recall the question, which is useful for terms and definitions. <strong>⇄ Both directions</strong> works like Anki’s “Basic and reversed”: every card comes once each way, so a set of 20 cards gives 40 to study. Reversed cards are labelled <strong>⇄ Answer</strong> on the front. The choice applies to every mode and is remembered in this browser. Each direction keeps its own list of wrong cards and quick-session progress; editing a reversed card still changes the original question and answer.</p>
         <h3>Card order</h3>
@@ -1794,8 +1857,13 @@ kbd {
           <li>The name (e.g. <code>1.1</code>) and pictures are optional.</li>
           <li class="kbd-hint"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in a card adds a new card.</li>
           <li>Your changes are kept as a draft in this browser while you work.</li>
+          <li><strong>🔍 Search cards</strong> shows only the cards with your keywords in the name, question or answer<span class="kbd-hint"> (<kbd>/</kbd> jumps to it, <kbd>Esc</kbd> clears it)</span>.</li>
         </ul>
       </details>
+      <div class="editor-search" role="search">
+        <input type="search" id="editor-search" placeholder="🔍 Search cards" aria-label="Search the cards in the editor" aria-describedby="editor-search-count" autocomplete="off" spellcheck="false">
+        <span id="editor-search-count" class="editor-search-count" role="status" aria-live="polite"></span>
+      </div>
       <p id="editor-notice" class="notice editor-notice" role="status" hidden></p>
 
       <ol id="editor-list" class="editor-list"></ol>
@@ -1928,9 +1996,10 @@ kbd {
     <!-- ========== Study view: flashcards ========== -->
     <section id="study-view" class="view" aria-label="Study cards" hidden>
       <div class="toolbar">
-        <button type="button" id="back-btn" class="btn btn-ghost">← New set</button>
+        <button type="button" id="back-btn" class="btn btn-ghost" aria-label="New set" title="Back to choose a new set"><span aria-hidden="true">←</span><span class="back-btn-text"> New set</span></button>
         <p id="progress" class="progress" aria-live="polite"></p>
         <div class="toolbar-end">
+          <button type="button" id="search-btn" class="btn btn-ghost" aria-label="Search cards" aria-haspopup="dialog" title="Search cards (/)"><span aria-hidden="true">🔍</span><span class="search-btn-text"> Search</span></button>
           <button type="button" id="edit-card-btn" class="btn btn-ghost" aria-label="Edit this card" title="Edit this card (E)"><span aria-hidden="true">✎</span><span class="edit-btn-text"> Edit</span></button>
           <button type="button" id="hide-card-btn" class="btn btn-ghost" aria-label="Hide this card" aria-haspopup="dialog" title="Hide this card: bury until tomorrow or suspend (X)"><span aria-hidden="true">⊘</span><span class="hide-btn-text"> Hide</span></button>
           <button type="button" id="shuffle-btn" class="btn btn-ghost" aria-pressed="true" title="Cards come in random order; turn off for the original order">Shuffle</button>
@@ -1995,10 +2064,10 @@ kbd {
         </div>
 
         <p id="flip-hint" class="hint">
-          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · <span id="rate-keys">1 = again · 2 = hard · 3 = good · 4 = easy</span> · U = undo · E = edit card · X = hide card · F = focus mode</span>
+          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · <span id="rate-keys">1 = again · 2 = hard · 3 = good · 4 = easy</span> · U = undo · E = edit card · X = hide card · / = search · F = focus mode</span>
         </p>
         <p id="mc-hint" class="hint" hidden>
-          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · U = undo · E = edit card · X = hide card · F = focus mode</span>
+          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · U = undo · E = edit card · X = hide card · / = search · F = focus mode</span>
         </p>
 
         <!-- Multiple choice: the right answer + answers from other cards -->
@@ -2191,6 +2260,20 @@ kbd {
       </form>
     </dialog>
 
+    <!-- Search the set while studying (O-03) -->
+    <dialog id="search-dialog" class="edit-dialog" aria-labelledby="search-dialog-title">
+      <form method="dialog" class="edit-form">
+        <h2 id="search-dialog-title">🔍 Search cards</h2>
+        <input type="search" id="search-input" placeholder="Keyword in the question, answer or name" aria-label="Search cards" aria-describedby="search-count" aria-controls="search-results" autocomplete="off" spellcheck="false">
+        <p id="search-count" class="search-count" role="status" aria-live="polite"></p>
+        <ul id="search-results" class="search-results" aria-label="Matching cards"></ul>
+        <p class="edit-dialog-note">Pick a card to jump to it in this round. Cards that aren’t in this round show their whole answer, so you can still look them up.<span class="kbd-hint"> ↓ ↑ = move through the results · Enter = go to the first one · Esc = close</span></p>
+        <div class="edit-dialog-actions">
+          <button type="submit" class="btn btn-primary">Close</button>
+        </div>
+      </form>
+    </dialog>
+
   </main>
   <script>
 (() => {
@@ -2289,6 +2372,13 @@ kbd {
     buryBtn: $('bury-btn'),
     hiddenBtn: $('hidden-btn'),
     hiddenDialog: $('hidden-dialog'),
+    searchBtn: $('search-btn'),
+    searchDialog: $('search-dialog'),
+    searchInput: $('search-input'),
+    searchCount: $('search-count'),
+    searchResults: $('search-results'),
+    editorSearch: $('editor-search'),
+    editorSearchCount: $('editor-search-count'),
     hiddenList: $('hidden-list'),
     hiddenEmpty: $('hidden-empty'),
     hiddenStatus: $('hidden-status'),
@@ -5182,6 +5272,7 @@ kbd {
     editorCards = start && start.length ? start.map(({ src, ...c }) => ({ ...blankCard(), ...c })) : [blankCard()];
     picsOpen = new WeakSet(editorCards.filter(hasPicture));
     els.editorMore.open = false;
+    els.editorSearch.value = '';
     showView('editor');
     renderEditor();
 
@@ -5247,6 +5338,7 @@ kbd {
     });
     updateDuplicates();
     updateEditorCount();
+    applyEditorSearch();
   }
 
   function setPicsOpen(li, open) {
@@ -5339,11 +5431,13 @@ kbd {
     const li = els.editorList.children[index];
     const el = li && li.querySelector(`[data-field="${field}"]`);
     if (!el) return;
+    if (li.hidden) clearEditorSearch();   // a card the search hides (e.g. a duplicate or an incomplete card)
     el.focus({ preventScroll: true });
     if (scroll) li.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   function addCard() {
+    els.editorSearch.value = '';          // the new, empty card must be visible
     editorCards.push(blankCard());
     saveDraft();
     renderEditor();
@@ -5356,7 +5450,12 @@ kbd {
     if (!editorCards.length) editorCards.push(blankCard());
     saveDraft();
     renderEditor();
-    focusField(Math.min(index, editorCards.length - 1), 'question', false);
+    // Next card still shown by the search, else the one before; the search box if none is left.
+    const shown = [...els.editorList.children].map((li) => !li.hidden);
+    let to = shown.indexOf(true, index);
+    if (to === -1) to = shown.lastIndexOf(true);
+    if (to === -1) els.editorSearch.focus();
+    else focusField(to, 'question', false);
   }
 
   function clearCards() {
@@ -5953,6 +6052,7 @@ kbd {
 
     // Buttons
     els.examBtn.hidden = Boolean(exam);
+    els.searchBtn.hidden = Boolean(exam);     // no looking up answers during an exam
     els.editCardBtn.hidden = Boolean(exam);   // no peeking at (or changing) answers during an exam
     els.mcBtn.hidden = Boolean(exam);
     els.mcBtn.setAttribute('aria-pressed', String(answerStyle === 'mc'));
@@ -6638,6 +6738,181 @@ kbd {
     next.focus();
   }
 
+  // ---------- Search cards (O-03) ----------
+  // Keywords match whatever the case and accents ("ubung" finds "Übung", "strasse" finds
+  // "Straße"). With several words, a card must contain every one of them, in any of its fields.
+  // `map` leads from each letter of `folded` back to its place in `text`, to mark the matches.
+  function foldText(text) {
+    let folded = '';
+    const map = [];
+    for (let i = 0; i < text.length;) {
+      const ch = String.fromCodePoint(text.codePointAt(i));
+      const f = ch.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss');
+      for (let k = 0; k < f.length; k++) map.push(i);
+      folded += f;
+      i += ch.length;
+    }
+    map.push(text.length);
+    return { folded, map };
+  }
+  const searchTerms = (query) => [...new Set(foldText(query).folded.split(/\s+/).filter(Boolean))];
+  const matchesAll = (folded, terms) => terms.every((t) => folded.includes(t));
+
+  // Where the search terms are in `text`: merged [start, end) ranges, in order.
+  function matchRanges(text, terms) {
+    const { folded, map } = foldText(text);
+    const ranges = [];
+    terms.forEach((t) => {
+      for (let at = folded.indexOf(t); at !== -1; at = folded.indexOf(t, at + 1)) {
+        const lastChar = map[at + t.length - 1];
+        let k = at + t.length;
+        while (map[k] <= lastChar) k++;   // a match ending inside "ß" → "ss" still marks the whole letter
+        ranges.push([map[at], map[k]]);
+      }
+    });
+    ranges.sort((a, b) => a[0] - b[0]);
+    const merged = [];
+    ranges.forEach(([a, b]) => {
+      const m = merged[merged.length - 1];
+      if (m && a <= m[1]) m[1] = Math.max(m[1], b);
+      else merged.push([a, b]);
+    });
+    return merged;
+  }
+
+  // `text` with every search term marked (<mark>).
+  function highlight(text, terms) {
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    matchRanges(text, terms).forEach(([a, b]) => {
+      if (a > last) frag.append(text.slice(last, a));
+      const mark = document.createElement('mark');
+      mark.textContent = text.slice(a, b);
+      frag.append(mark);
+      last = b;
+    });
+    if (last < text.length) frag.append(text.slice(last));
+    return frag;
+  }
+
+  // A long answer starts a little before its first match, so the match is visible in two lines.
+  function snippetAround(text, terms) {
+    const first = matchRanges(text, terms)[0];
+    if (!first || first[0] < 60) return text;
+    const space = text.lastIndexOf(' ', first[0] - 30);
+    return '…' + text.slice(space > first[0] - 60 ? space + 1 : first[0] - 30);
+  }
+
+  // While studying: search every card of the set (hidden ones too) and jump to a card in this
+  // round. Not during an exam.
+  const SEARCH_MAX = 50;      // results shown at most
+  let searchIndex = [];       // per card of the set: { b, name, q, a, folded } (plain text)
+  const canSearch = () => !exam && !els.studyView.hidden && !els.studyMain.hidden && deck.length > 0;
+
+  function openSearch() {
+    if (!canSearch() || els.searchDialog.open) return;
+    searchIndex = setCards.map((c, b) => {
+      const name = c.name || '';
+      const q = plainText(c.question);
+      const a = plainText(c.answer);
+      return { b, name, q, a, folded: foldText(`${name}\n${q}\n${a}`).folded };
+    });
+    timerPause();
+    els.searchDialog.showModal();
+    els.searchInput.focus();
+    els.searchInput.select();   // the last search stays, ready to be typed over
+    renderSearch();
+  }
+
+  // Position in this round for a card of the set: its next showing from here on, else the
+  // closest one before (with both directions a card comes twice); -1 if it isn't in the round.
+  function deckPosOf(b) {
+    let before = -1;
+    for (let p = 0; p < deck.length; p++) {
+      if (cards[deck[p]].base !== b) continue;
+      if (p >= pos) return p;
+      before = p;
+    }
+    return before;
+  }
+
+  function notInRoundTag(b) {
+    const copies = cards.map((_, i) => i).filter((i) => cards[i].base === b);
+    if (copies.length && copies.every(isHidden)) {
+      return copies.some((i) => suspended.has(i)) ? '⏸️ Suspended · not in this round' : '💤 Buried until tomorrow · not in this round';
+    }
+    return 'Not in this round';
+  }
+
+  function renderSearch() {
+    const terms = searchTerms(els.searchInput.value);
+    els.searchResults.innerHTML = '';
+    if (!terms.length) {
+      const n = setCards.length;
+      els.searchCount.textContent = `Type a keyword to search the ${n} card${n === 1 ? '' : 's'} of this set.`;
+      return;
+    }
+    const hits = searchIndex.filter((e) => matchesAll(e.folded, terms));
+    els.searchCount.textContent = !hits.length ? 'No card matches.'
+      : hits.length > SEARCH_MAX ? `${hits.length} cards match, showing the first ${SEARCH_MAX}. Add a word to narrow it down.`
+      : `${hits.length} card${hits.length === 1 ? ' matches' : 's match'}.`;
+    hits.slice(0, SEARCH_MAX).forEach((e) => {
+      const p = deckPosOf(e.b);
+      const li = document.createElement('li');
+      const hit = document.createElement(p === -1 ? 'div' : 'button');
+      hit.className = 'search-hit';
+      if (p !== -1) { hit.type = 'button'; hit.dataset.pos = String(p); }
+      const q = document.createElement('div');
+      q.className = 'search-hit-q';
+      if (e.name) {
+        const nm = document.createElement('span');
+        nm.className = 'missed-name';
+        nm.append(highlight(e.name, terms));
+        q.append(nm);
+      }
+      q.append(highlight(e.q, terms));
+      const a = document.createElement('div');
+      a.className = 'search-hit-a';
+      a.append(highlight(p === -1 ? e.a : snippetAround(e.a, terms), terms));
+      const tag = document.createElement('span');
+      tag.className = 'search-hit-tag';
+      tag.textContent = p === -1 ? notInRoundTag(e.b)
+        : p === pos ? 'On screen now'
+        : `→ Card ${p + 1} of ${deck.length}${p < pos ? ' (had already)' : ''}`;
+      hit.append(q, a, tag);
+      li.append(hit);
+      els.searchResults.append(li);
+    });
+  }
+
+  function goToSearchHit(hit) {
+    const p = Number(hit.dataset.pos);
+    if (Number.isInteger(p) && p >= 0 && p < deck.length && p !== pos) { pos = p; render(); }
+    els.searchDialog.close();
+  }
+
+  // In the card editor: show only the cards with all keywords (Markdown marks are ignored).
+  function applyEditorSearch() {
+    const terms = searchTerms(els.editorSearch.value);
+    let shown = 0;
+    [...els.editorList.children].forEach((li, i) => {
+      const c = editorCards[i];
+      const ok = !terms.length || Boolean(c && matchesAll(
+        foldText(`${c.name}\n${c.question}\n${c.answer}`.replace(/[*_`]/g, '')).folded, terms));
+      li.hidden = !ok;
+      if (ok) shown++;
+    });
+    const total = editorCards.length;
+    els.editorSearchCount.textContent = !terms.length ? ''
+      : shown ? `${shown} of ${total} card${total === 1 ? '' : 's'}` : 'No card matches';
+  }
+
+  function clearEditorSearch() {
+    if (!els.editorSearch.value) return;
+    els.editorSearch.value = '';
+    applyEditorSearch();
+  }
+
   // ---------- Edit the card on screen (E) ----------
   // Fixes a typo without leaving the session. The change is written into the set in the text
   // box (so it is there for the editor, export and the next start) and into the editor draft,
@@ -7139,6 +7414,51 @@ kbd {
     }
   });
 
+  // Search events (O-03)
+  els.searchBtn.addEventListener('click', openSearch);
+  els.searchInput.addEventListener('input', renderSearch);
+  els.searchInput.addEventListener('keydown', (e) => {
+    const first = els.searchResults.querySelector('button.search-hit');
+    if (e.key === 'Enter') { e.preventDefault(); if (first) goToSearchHit(first); }
+    else if (e.key === 'ArrowDown' && first) { e.preventDefault(); first.focus(); }
+    else if (e.key === 'Escape') { e.preventDefault(); els.searchDialog.close(); }   // not just clear the box
+  });
+  els.searchResults.addEventListener('click', (e) => {
+    const hit = e.target.closest('button.search-hit');
+    if (hit) goToSearchHit(hit);
+  });
+  els.searchResults.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const hits = [...els.searchResults.querySelectorAll('button.search-hit')];
+    const i = hits.indexOf(document.activeElement);
+    if (i === -1) return;
+    e.preventDefault();
+    if (e.key === 'ArrowDown') (hits[i + 1] || hits[i]).focus();
+    else (i > 0 ? hits[i - 1] : els.searchInput).focus();
+  });
+  els.searchDialog.addEventListener('close', () => {
+    timerResume();
+    if (canSearch()) els.card.focus();
+  });
+
+  els.editorSearch.addEventListener('input', applyEditorSearch);
+  els.editorSearch.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && els.editorSearch.value) { e.preventDefault(); clearEditorSearch(); }
+    else if (e.key === 'Enter') {
+      // Enter: into the first card shown
+      e.preventDefault();
+      const i = [...els.editorList.children].findIndex((li) => !li.hidden);
+      if (i !== -1) focusField(i, 'question');
+    }
+  });
+  // "/" jumps to the editor search (when not typing in a field)
+  document.addEventListener('keydown', (e) => {
+    if (els.editorView.hidden || e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable) return;
+    e.preventDefault();
+    els.editorSearch.focus();
+  });
+
   // Multiple choice: the card stays on the question until an option is picked.
   const mcLocked = () => isMc() && choiceSlots[pos] && choiceSlots[pos].picked === null;
   const focusFirstChoice = () => { const b = els.choiceList.querySelector('.choice'); if (b) b.focus(); };
@@ -7147,7 +7467,7 @@ kbd {
   document.addEventListener('keydown', (e) => {
     if (els.lightbox.open) return;         // Esc / buttons handle the enlarged picture
     if (els.editDialog.open) return;       // typing in the edit form
-    if (els.hideDialog.open || els.hiddenDialog.open) return;
+    if (els.hideDialog.open || els.hiddenDialog.open || els.searchDialog.open) return;
     if (els.studyView.hidden) return;
     const tag = e.target.tagName;
     if (tag === 'TEXTAREA' || tag === 'INPUT') return;
@@ -7163,6 +7483,7 @@ kbd {
     if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFocus(); return; }
     if ((e.key === 'e' || e.key === 'E') && canEdit()) { e.preventDefault(); openCardEdit(); return; }
     if ((e.key === 'x' || e.key === 'X') && canHide()) { e.preventDefault(); openHideDialog(); return; }
+    if (e.key === '/' && canSearch()) { e.preventDefault(); openSearch(); return; }
     if ((e.key === 'h' || e.key === 'H') && canHint()) { e.preventDefault(); showHint(); return; }
     if (e.key === 'Escape' && focusMode) { e.preventDefault(); exitFocus(); els.card.focus(); return; }
 
