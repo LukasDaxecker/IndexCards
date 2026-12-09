@@ -23,6 +23,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Undo the last rating** – take back a mis-tap with *↶ Undo*, <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd>, even from the end-of-round page
 - **Hide cards** without deleting them (*⊘ Hide* or <kbd>X</kbd>): **bury** a card until tomorrow, or **suspend** it until you bring it back, e.g. a card you know perfectly or one that's off-topic. Hidden cards are left out of every mode (also reviews, quick sessions and exams); *⊘ n hidden* lists them with a *Bring back* button (see [Hiding cards](#hiding-cards))
 - **Wrong cards come back** 3–5 cards later in the same round, so you fix them while they’re fresh (not in exam mode)
+- **Leech cards** – a card missed 5 times in a row is tagged 🪱 *Leech* and comes up more often until you know it again (see [Leech cards](#leech-cards))
 - **Multiple choice** – pick the right answer out of four; the wrong options are answers from other cards (same chapter first). Switch between flip cards and multiple choice any time
 - **Reverse cards** – study question → answer, answer → question, or **both directions** (like Anki's *Basic and reversed*); works in every mode and is remembered in the browser
 - **Quick session** – 15 cards for a short break, mixing wrong, new and already known cards; the next session continues with cards you haven't had yet
@@ -106,6 +107,17 @@ After flipping a card, rate how well you knew it:
 The badge on the card, the *↶ Undo* bar and the review page show the level you chose; the review page also counts how many cards got each level. Multiple choice rates a right pick as *Good* and a wrong one as *Again*. **Exams** keep ✓ Right / ✗ Wrong (<kbd>1</kbd> / <kbd>2</kbd>), since the grade only depends on right or wrong.
 
 The last level of every card (with how often it was rated and forgotten) is saved in the browser per card set and card direction. Like the review list, it follows your first rating of a card in a round. Spaced repetition will use it to decide when a card comes back.
+
+### Leech cards
+
+A card you answer wrong **5 times in a row** becomes a **🪱 Leech** – a card that keeps slipping away. Every wrong answer counts, retries included, so it can happen within one round or over several. Getting the card right the first time it comes up in a round resets the count; getting a retry right doesn't, since you just saw the answer.
+
+- In every study round a leech comes up **once more**, 6–10 cards after its first showing (badge *🪱 Leech · once more*), whether you knew it or not.
+- In every **⚡ Quick 15** session leeches are always included, as the 2nd or 3rd card.
+- After you get it right the first time it comes up in **3 rounds in a row**, it goes back to normal by itself.
+- The *↶ Undo* bar says when a card becomes or stops being a leech, and Undo takes that back too. Exams count towards the streak of misses but show no leech badge and add no extra showings.
+
+The count is saved with the card ratings, per card set and card direction, in this browser only.
 
 ### Weakest cards
 

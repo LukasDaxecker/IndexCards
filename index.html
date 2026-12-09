@@ -298,6 +298,7 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .badge.is-hard { color: var(--warn); }
 .badge.is-easy { color: var(--easy); }
 .badge.is-retry { color: var(--accent); }
+.badge.is-leech { color: var(--wrong); border-style: dashed; }   /* L-10: missed 5 times in a row */
 
 /* Body of a face: picture (optional) + text */
 .card-body {
@@ -621,6 +622,7 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .undo-text .no { color: var(--wrong); font-weight: 700; }
 .undo-text .hard { color: var(--warn); font-weight: 700; }
 .undo-text .easy { color: var(--easy); font-weight: 700; }
+.undo-text .leech { color: var(--wrong); }
 
 /* ---------- Navigation ---------- */
 .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1727,6 +1729,8 @@ kbd {
         <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again counts as wrong; Hard, Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
         <h3>Wrong cards come back</h3>
         <p>When you rate a card <strong>Again</strong> while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
+        <h3>Leech cards</h3>
+        <p>A card you answer wrong <strong>5 times in a row</strong> becomes a <strong>🪱 Leech</strong>: a card that keeps slipping away. Every wrong answer counts, retries included, so it can happen over several sessions or within one. Getting a card right the first time it comes up in a round resets the count; getting a retry right doesn’t, since you just saw the answer. A leech comes up more often: once more 6–10 cards later in every study round (<strong>🪱 Leech · once more</strong>), whether you knew it or not, and in every <strong>⚡ Quick 15</strong> as the 2nd or 3rd card. After you get it right the first time it comes up in <strong>3 rounds in a row</strong>, it goes back to normal by itself. The <strong>↶ Undo</strong> bar says when a card becomes or stops being a leech, and Undo takes it back. Exams count too, but show no leech badge and add no extra showings.</p>
         <h3>Multiple choice</h3>
         <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
         <h3>Weakest cards</h3>
@@ -2426,7 +2430,7 @@ kbd {
   let mode = 'all';          // 'all' | 'review' | 'exam'
   let results = new Map();   // card index → 'right' | 'wrong' (first rating this round; counts for the score)
   let roundGrades = new Map(); // card index → 1–4 (Again/Hard/Good/Easy) of that first rating
-  let cardGrades = {};       // card index → { g, at, reps, lapses }: last graded rating, saved per card set (L-02)
+  let cardGrades = {};       // card index → { g, at, reps, lapses, fails?, leech?, cure? }: last graded rating, saved per card set (L-02, L-10)
   let wrong = new Set();     // card indices currently marked wrong (saved in the browser)
   let storageKey = null;
   let answerStyle = 'flip';  // 'flip' (flip + rate yourself) | 'mc' (multiple choice); exams always flip
@@ -3198,6 +3202,7 @@ kbd {
   function noteGrade(idx, g) {
     const prev = cardGrades[idx] || { reps: 0, lapses: 0 };
     cardGrades[idx] = {
+      ...prev,   // keeps the leech fields (L-10)
       g,
       at: Date.now(),
       reps: (Number(prev.reps) || 0) + 1,
@@ -3251,6 +3256,69 @@ kbd {
     const weak = weakestList().map((c) => c.i);
     if (!weak.length) return;
     startRound('all', shuffled ? shuffleArray(weak) : weak);
+  }
+
+  // ---------- Leech detection (L-10) ----------
+  // A card answered wrong 5 times in a row becomes a "leech": it is tagged 🪱 Leech and comes up
+  // more often (a second time later in every study round, and early in every quick session).
+  // Every wrong answer counts, retries in the same round included, so 5 misses can happen over
+  // several sessions or within one. A right answer on the first showing of a round resets the
+  // count; a right retry doesn't (the answer was just seen). A leech goes back to normal after
+  // it is answered right on the first showing 3 rounds in a row. Saved with the card's grade.
+  const LEECH_FAILS = 5;       // wrong answers in a row that make a card a leech
+  const LEECH_CURE = 3;        // right first answers in a row that end it
+  const LEECH_GAP_MIN = 6;     // the extra showing comes 6–10 cards later (or at the end)
+  const LEECH_GAP_MAX = 10;
+  const LEECH_TITLE = `Missed ${LEECH_FAILS} times in a row: comes up more often until you know it ${LEECH_CURE} rounds in a row`;
+  const isLeech = (i) => Boolean(cardGrades[i] && cardGrades[i].leech);
+
+  // first: the card's first showing in this round (not a retry or extra leech showing).
+  // Returns 'new' when the card just became a leech, 'cured' when it stopped being one, else null.
+  function noteLeech(idx, isRight, first) {
+    const c = cardGrades[idx];
+    if (!c) return null;
+    let change = null;
+    if (!isRight) {
+      c.fails = (Number(c.fails) || 0) + 1;
+      if (c.leech) c.cure = 0;
+      else if (c.fails >= LEECH_FAILS) { c.leech = true; c.cure = 0; change = 'new'; }
+    } else if (first) {
+      c.fails = 0;
+      if (c.leech) {
+        c.cure = (Number(c.cure) || 0) + 1;
+        if (c.cure >= LEECH_CURE) { delete c.leech; delete c.cure; change = 'cured'; }
+      }
+    }
+    saveGrades();
+    return change;
+  }
+
+  // Quick sessions always include the leech cards (at most 40 % of the session). Two of them go
+  // to the 2nd and 3rd place, so they come up early but never as the very first card; any others
+  // are mixed in further on. `order` is the session as picked so far.
+  function placeLeeches(order, size) {
+    const leeches = shuffleArray(activeCards().filter(isLeech)).slice(0, Math.max(2, Math.ceil(size * 0.4)));
+    if (!leeches.length) return order;
+    const chosen = new Set(leeches);
+    const out = order.filter((i) => !chosen.has(i)).slice(0, Math.max(0, size - leeches.length));
+    leeches.forEach((i, n) => {
+      const at = n < 2
+        ? Math.min(n + 1, out.length)
+        : Math.min(out.length, 3 + Math.floor(Math.random() * Math.max(1, out.length - 2)));
+      out.splice(at, 0, i);
+    });
+    return out;
+  }
+
+  // Study rounds show a leech card once more, 6–10 cards after its first showing (or at the end),
+  // whether it was answered right or wrong. Not when that would put it straight after itself.
+  function queueLeechRepeat(idx) {
+    const gap = LEECH_GAP_MIN + Math.floor(Math.random() * (LEECH_GAP_MAX - LEECH_GAP_MIN + 1));
+    const at = Math.min(pos + 1 + gap, deck.length);
+    if (deck[at - 1] === idx) return;
+    deck.splice(at, 0, idx);
+    retrySlots.splice(at, 0, { result: null, leech: true });
+    choiceSlots.splice(at, 0, null);
   }
 
   // ---------- Quick sessions: which cards were already had (per card set) ----------
@@ -5484,13 +5552,13 @@ kbd {
     if (!customDeck && sessionSize > 0 && base.length > sessionSize) {
       if (newMode === 'all') {
         if (shuffled) {
-          // Mix of wrong, new and already known cards (see pickQuickCards).
-          deck = shuffleArray(pickQuickCards(sessionSize));
+          // Mix of wrong, new and already known cards (see pickQuickCards); leeches early on.
+          deck = placeLeeches(shuffleArray(pickQuickCards(sessionSize)), sessionSize);
         } else {
           // Shuffle off: simply the next cards in file order.
           let fresh = deck.filter((i) => !covered.has(i));
           if (!fresh.length) { covered = new Set(); fresh = deck; }   // every card had: start a new cycle
-          deck = fresh.slice(0, sessionSize);
+          deck = placeLeeches(fresh.slice(0, sessionSize), sessionSize);
         }
         quick.n += 1;
         deck.forEach((i) => { covered.add(i); quick.last[i] = quick.n; });
@@ -5606,6 +5674,8 @@ kbd {
       const fixed = [...retryStats.values()].filter((r) => r.fixed).length;
       notes.push(`${fixed} of ${retryStats.size} wrong card${retryStats.size === 1 ? '' : 's'} right on retry`);
     }
+    const nLeech = isExam ? 0 : roundCards.filter(isLeech).length;
+    if (nLeech) notes.push(`🪱 ${nLeech} leech card${nLeech === 1 ? '' : 's'} (come${nLeech === 1 ? 's' : ''} up more often)`);
     const nHidden = hiddenCount();
     if (nHidden) notes.push(`${nHidden} card${nHidden === 1 ? '' : 's'} hidden (⊘ Hidden brings ${nHidden === 1 ? 'it' : 'them'} back)`);
     if (dailyGoal) {
@@ -5684,16 +5754,21 @@ kbd {
     const g = slot ? slot.grade : roundGrades.get(idx);
     let text = '';
     let cls = '';
-    if (slot && !result) { text = '↻ Retry'; cls = 'is-retry'; }
+    if (slot && !result) {
+      if (slot.leech) { text = '🪱 Leech · once more'; cls = 'is-leech'; }
+      else { text = '↻ Retry'; cls = 'is-retry'; }
+    }
     else if (g) { text = GRADES[g]; cls = GRADE_CLASS[g]; }
     else if (result === 'right') { text = '✓ Right'; cls = 'is-right'; }
     else if (result === 'wrong') { text = '✗ Wrong'; cls = 'is-wrong'; }
+    else if (mode !== 'exam' && isLeech(idx)) { text = '🪱 Leech'; cls = 'is-leech'; }
     else if (mode === 'all' && wrong.has(idx)) { text = 'Missed before'; cls = 'is-wrong'; }
 
     [els.badgeFront, els.badgeBack].forEach((b) => {
       b.textContent = text;
       b.className = 'badge ' + cls;
       b.hidden = !text;
+      b.title = cls === 'is-leech' ? LEECH_TITLE : '';
     });
   }
 
@@ -5847,26 +5922,35 @@ kbd {
     logReview(1, snap.day, { right: isRight, ms });
     const idx = deck[pos];
     const slot = retrySlots[pos];
+    // Undo puts back the saved grade and leech count as they were before this answer.
+    snap.prevGrade = Object.prototype.hasOwnProperty.call(cardGrades, idx) ? { ...cardGrades[idx] } : null;
+    snap.gradeSaved = true;
     if (slot) {
-      // A retry: the first rating still counts for the score and the review list.
+      // A retry (or extra leech showing): the first rating still counts for the score and the review list.
       slot.result = isRight ? 'right' : 'wrong';
       slot.grade = graded ? grade : null;
       const stats = retryStats.get(idx);
-      stats.fixed = isRight;
+      if (stats) stats.fixed = isRight;
     } else {
       results.set(idx, isRight ? 'right' : 'wrong');
       if (graded) roundGrades.set(idx, grade); else roundGrades.delete(idx);
       if (isRight) wrong.delete(idx); else wrong.add(idx);
       saveWrong();
       // Like the review list, the saved grade follows the first rating of the round.
-      snap.prevGrade = Object.prototype.hasOwnProperty.call(cardGrades, idx) ? { ...cardGrades[idx] } : null;
-      snap.gradeSaved = true;
       noteGrade(idx, grade);
     }
+    // Leech count (L-10): every wrong answer counts, retries included.
+    snap.leech = noteLeech(idx, isRight, !slot);
     if (!exam) {
-      dropPendingRetries(idx);
+      dropPendingRetries(idx, Boolean(slot));
       if (!isRight) queueRetry(idx);
-      else if (!slot && !deck.some((d, p) => d === idx && retrySlots[p])) retryStats.delete(idx); // corrected before any retry
+      else if (!slot && !deck.some((d, p) => d === idx && retrySlots[p] && !retrySlots[p].leech)) retryStats.delete(idx); // corrected before any retry
+      if (!slot && isLeech(idx)) queueLeechRepeat(idx);
+    }
+    if (snap.leech === 'new') {
+      els.undoStatus.textContent = `Card ${snap.name} is now a leech: missed ${LEECH_FAILS} times in a row, so it will come up more often.`;
+    } else if (snap.leech === 'cured') {
+      els.undoStatus.textContent = `Card ${snap.name} is no longer a leech.`;
     }
   }
 
@@ -6238,6 +6322,12 @@ kbd {
       els.summaryUndoBtn.textContent = `↶ Undo hiding (${last.name})`;
     }
     els.undoText.append(`${last.name}: `, mark);
+    if (last.kind === 'rate' && last.leech) {
+      const note = document.createElement('span');
+      note.className = 'leech';
+      note.textContent = last.leech === 'new' ? ' · 🪱 now a leech' : ' · no longer a leech';
+      els.undoText.append(note);
+    }
     els.undoBtn.setAttribute('aria-label', label);
     els.summaryUndoBtn.setAttribute('aria-label', label);
   }
@@ -6260,10 +6350,11 @@ kbd {
   }
 
   // Removes retries of this card that are still waiting further on
-  // (e.g. it was rated again after going back with ←).
-  function dropPendingRetries(idx) {
+  // (e.g. it was rated again after going back with ←). keepLeech: leave a waiting extra
+  // leech showing in place (when a retry is rated, not the card's first showing).
+  function dropPendingRetries(idx, keepLeech = false) {
     for (let p = deck.length - 1; p > pos; p--) {
-      if (deck[p] === idx && retrySlots[p] && !retrySlots[p].result) {
+      if (deck[p] === idx && retrySlots[p] && !retrySlots[p].result && !(keepLeech && retrySlots[p].leech)) {
         deck.splice(p, 1);
         retrySlots.splice(p, 1);
         choiceSlots.splice(p, 1);
