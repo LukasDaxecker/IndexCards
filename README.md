@@ -45,13 +45,14 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Anki import & export** – open Anki's plain-text export, or download a file for Anki's *File → Import*
 - **Print layout** – two-sided A4 sheets with cut lines, backs mirrored for duplex printing
 - Works offline, including Markdown and formulas (the libraries ship in `vendor/`)
+- **Help & features** – the **?** button on the home page lists every feature with a one-line how-to, grouped by what you want to do; each line opens the full explanation, and *Find a feature* (<kbd>/</kbd>) narrows the page to the features you type
 - Mobile-friendly, dark mode, keyboard accessible
 
 ## Usage
 
 1. Open [the live site](https://lukasdaxecker.github.io/IndexCards/), or for offline use download this repository (*Code → Download ZIP*) and open `index.html` in any modern browser. Keep the `vendor` folder next to `index.html`: it holds the formatting libraries, so Markdown and formulas also work without internet.
 2. Open a card file (or click **Try the sample set**) and choose **Study cards**, or one of the smaller buttons below it: **Multiple choice**, **Exam** or **Quick 15** (hover a button for what it does).
-3. **📊 Stats** (or the goal line at the top) opens your daily goal, streak, study calendar and answer statistics; **?** opens the help. *⇩ Export to Anki or print* and *🔗 Share this set* appear once there are cards in the text box.
+3. **📊 Stats** (or the goal line at the top) opens your daily goal, streak, study calendar and answer statistics; **?** opens *Help & features*: an overview of everything the app can do, with the details one click away. *⇩ Export to Anki or print* and *🔗 Share this set* appear once there are cards in the text box.
 
 ### Try the example set
 
@@ -278,7 +279,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 | <kbd>E</kbd> | Edit the card on screen (not during an exam) |
 | <kbd>X</kbd> | Hide the card on screen, then <kbd>B</kbd> = bury until tomorrow, <kbd>S</kbd> = suspend (not during an exam) |
 | <kbd>F</kbd> | Focus mode on/off (<kbd>Esc</kbd> leaves it) |
-| <kbd>/</kbd> | Search the cards of the set (not during an exam); in the card editor: jump to the search box |
+| <kbd>/</kbd> | Search the cards of the set (not during an exam); in the card editor: jump to the search box; on the help page: jump to *Find a feature* |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> | Start studying (in the JSON box) / add card (in the editor) |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> | In the card editor's question: make the selected text a cloze gap (with <kbd>Alt</kbd>: same number as the last gap) |
 

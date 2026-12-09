@@ -1254,6 +1254,73 @@ div.search-hit .search-hit-a { display: block; }   /* not in this round: the who
 }
 .help-body table { border-collapse: collapse; margin: 0 0 8px; font-size: .92rem; }
 .help-body th, .help-body td { padding: 4px 10px; border: 1px solid var(--line); text-align: left; }
+
+/* Feature overview (O-03): every feature in one line, linked to its topic; grouped topics below */
+.help-body .help-intro { margin-bottom: 12px; color: var(--muted); }
+.help-body p a { color: var(--accent); font-weight: 600; text-underline-offset: 2px; }
+.help-find { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.help-find input { flex: 1; min-width: 0; }
+.help-empty { color: var(--muted); }
+.help-empty .btn { margin-left: 6px; vertical-align: baseline; }
+.help-overview { margin-bottom: 8px; }
+.help-overview > h3 { margin: 0 0 8px; font-size: 1.1rem; }
+.feature-group { margin: 0 0 14px; }
+.help-body .feature-group h4 {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: .78rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.help-body .feature-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 6px;
+}
+.help-body .feature-list li { margin: 0; }
+.feature-list a {
+  height: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: .88rem;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.feature-list a:hover { border-color: var(--accent); }
+.feature-list a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.feature-list strong { display: block; color: var(--ink); font-size: .95rem; }
+.feature-list .fi {
+  flex: none;
+  width: 1.8em;
+  text-align: center;
+  color: var(--accent);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.feature-list code, .feature-list kbd { font-size: .8em; }
+.help-group { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); }
+.help-body .help-group-title { margin: 0 0 2px; font-size: 1.1rem; }
+.help-body h4 { margin: 14px 0 4px; font-size: 1rem; }
+.help-topic { scroll-margin-top: 12px; }
+.help-topic h4:focus { outline: none; }
+.help-topic h4:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.help-topic.is-target h4 { color: var(--accent); }
+.help-body .keys-table { width: 100%; }
+.keys-table td:first-child { white-space: nowrap; }
+.keys-table .keys-sub th { background: var(--bg); font-size: .82rem; color: var(--muted); }
+@media (max-width: 480px) { .keys-table td:first-child { white-space: normal; } }
 kbd {
   display: inline-block;
   padding: 1px 6px;
@@ -1559,7 +1626,7 @@ kbd {
           <h1 id="setup-title">Index Cards</h1>
           <div class="home-nav">
             <button type="button" id="stats-btn" class="btn btn-ghost btn-small"><span aria-hidden="true">📊</span> Stats</button>
-            <button type="button" id="help-btn" class="btn btn-ghost btn-small help-btn" aria-label="Help"><span aria-hidden="true">?</span></button>
+            <button type="button" id="help-btn" class="btn btn-ghost btn-small help-btn" aria-label="Help and all features" title="Help &amp; all features"><span aria-hidden="true">?</span></button>
           </div>
         </div>
         <p class="subtitle">Learn with flip cards in two steps: add your questions, then choose how you want to learn.</p>
@@ -1764,102 +1831,369 @@ kbd {
       </section>
     </section>
 
-    <!-- ========== Help view (Q-11): was a long section at the bottom of the home page ========== -->
+    <!-- ========== Help view (Q-11, O-03): every feature at a glance, then the details by topic ========== -->
     <section id="help-view" class="view" aria-labelledby="help-title" hidden>
       <div class="toolbar">
         <button type="button" id="help-back-btn" class="btn btn-ghost">← Back</button>
-        <h2 id="help-title" class="editor-title">Help</h2>
+        <h2 id="help-title" class="editor-title">Help &amp; features</h2>
         <span></span>
       </div>
       <div class="help-body">
-        <h3>File format</h3>
-        <p>Each card needs a <code>question</code> and an <code>answer</code>. The <code>name</code> (for example a chapter number) is optional.</p>
-        <pre><code>{ "Questions": [
+        <p class="help-intro">Everything Index Cards can do, and how to use it. Pick a feature below for the details, or type what you are looking for.</p>
+        <div class="help-find" role="search">
+          <input type="search" id="help-filter" placeholder="🔍 Find a feature, e.g. exam" aria-label="Find a feature in the help" aria-describedby="help-filter-count" autocomplete="off" spellcheck="false">
+          <span id="help-filter-count" class="editor-search-count" role="status" aria-live="polite"></span>
+        </div>
+        <p id="help-empty" class="help-empty" hidden>No feature matches your words. <button type="button" id="help-filter-clear" class="btn btn-ghost btn-small">Show all</button></p>
+
+        <!-- Overview: one line per feature, each links to its topic below -->
+        <section id="help-overview" class="help-overview" aria-labelledby="help-overview-title">
+          <h3 id="help-overview-title" tabindex="-1">All features at a glance</h3>
+
+          <div class="feature-group">
+            <h4>Get your cards</h4>
+            <ul class="feature-list">
+              <li><a href="#help-open"><span class="fi" aria-hidden="true">📂</span><span><strong>Open a card file</strong> Click <em>Open a card file</em> or drag a file onto the page</span></a></li>
+              <li><a href="#help-open"><span class="fi" aria-hidden="true">📋</span><span><strong>Paste cards</strong> Paste JSON or spreadsheet cells into the text box</span></a></li>
+              <li><a href="#help-open"><span class="fi" aria-hidden="true">🧪</span><span><strong>Sample set</strong> <em>Try the sample set</em> to look around first</span></a></li>
+              <li><a href="#help-spreadsheet"><span class="fi" aria-hidden="true">📊</span><span><strong>Spreadsheets</strong> Open a .csv or .xlsx with one card per row</span></a></li>
+              <li><a href="#help-anki-import"><span class="fi" aria-hidden="true">⇧</span><span><strong>Import from Anki</strong> Open Anki’s plain-text export (.txt)</span></a></li>
+              <li><a href="#help-share"><span class="fi" aria-hidden="true">🌐</span><span><strong>Open from a web address</strong> Load a card file from GitHub, a Gist …</span></a></li>
+              <li><a href="#help-recent"><span class="fi" aria-hidden="true">🕘</span><span><strong>Recent sets</strong> Your last 8 sets, one click away on the home page</span></a></li>
+              <li><a href="#help-editor"><span class="fi" aria-hidden="true">✎</span><span><strong>Card editor</strong> <em>✎ Create or edit cards</em>, then download as .json</span></a></li>
+            </ul>
+          </div>
+
+          <div class="feature-group">
+            <h4>Ways to study</h4>
+            <ul class="feature-list">
+              <li><a href="#help-study"><span class="fi" aria-hidden="true">🃏</span><span><strong>Study cards</strong> Flip, rate yourself, repeat the wrong ones</span></a></li>
+              <li><a href="#help-mc"><span class="fi" aria-hidden="true">☑</span><span><strong>Multiple choice</strong> Pick the right answer out of four</span></a></li>
+              <li><a href="#help-exam"><span class="fi" aria-hidden="true">🎓</span><span><strong>Exam</strong> Random questions, time limit, a grade at the end</span></a></li>
+              <li><a href="#help-quick"><span class="fi" aria-hidden="true">⚡</span><span><strong>Quick 15</strong> 15 cards for a short break, continues next time</span></a></li>
+              <li><a href="#help-review"><span class="fi" aria-hidden="true">↻</span><span><strong>Review wrong cards</strong> Study only the cards you got wrong</span></a></li>
+              <li><a href="#help-starred"><span class="fi" aria-hidden="true">★</span><span><strong>Study starred</strong> A round with only the cards you starred</span></a></li>
+              <li><a href="#help-weakest"><span class="fi" aria-hidden="true">📉</span><span><strong>Weakest cards</strong> The cards you missed most often, ever</span></a></li>
+              <li><a href="#help-direction"><span class="fi" aria-hidden="true">⇄</span><span><strong>Card direction</strong> Question → answer, the other way, or both</span></a></li>
+              <li><a href="#help-order"><span class="fi" aria-hidden="true">🔀</span><span><strong>Shuffle</strong> Random order, or turn it off for file order</span></a></li>
+            </ul>
+          </div>
+
+          <div class="feature-group">
+            <h4>While studying</h4>
+            <ul class="feature-list">
+              <li><a href="#help-study"><span class="fi" aria-hidden="true">↺</span><span><strong>Flip &amp; move</strong> Tap the card or <kbd>Space</kbd>; <kbd>←</kbd> <kbd>→</kbd> or swipe</span></a></li>
+              <li><a href="#help-rating"><span class="fi" aria-hidden="true">🎚</span><span><strong>Rate yourself</strong> Again, Hard, Good, Easy (<kbd>1</kbd>–<kbd>4</kbd>)</span></a></li>
+              <li><a href="#help-hint"><span class="fi" aria-hidden="true">💡</span><span><strong>Hint</strong> A keyword of the answer before you flip (<kbd>H</kbd>)</span></a></li>
+              <li><a href="#help-undo"><span class="fi" aria-hidden="true">↶</span><span><strong>Undo</strong> Take back a mis-tap (<kbd>U</kbd>)</span></a></li>
+              <li><a href="#help-starred"><span class="fi" aria-hidden="true">☆</span><span><strong>Star a card</strong> Mark tricky cards for later (<kbd>S</kbd>)</span></a></li>
+              <li><a href="#help-edit"><span class="fi" aria-hidden="true">✎</span><span><strong>Edit a card</strong> Fix a typo without leaving (<kbd>E</kbd>)</span></a></li>
+              <li><a href="#help-hide"><span class="fi" aria-hidden="true">⊘</span><span><strong>Hide a card</strong> Bury until tomorrow or suspend (<kbd>X</kbd>)</span></a></li>
+              <li><a href="#help-search"><span class="fi" aria-hidden="true">🔍</span><span><strong>Search cards</strong> Find a card and jump to it (<kbd>/</kbd>)</span></a></li>
+              <li><a href="#help-focus"><span class="fi" aria-hidden="true">⛶</span><span><strong>Focus mode</strong> Only the card, full screen (<kbd>F</kbd>)</span></a></li>
+              <li><a href="#help-pictures"><span class="fi" aria-hidden="true">🔎</span><span><strong>Enlarge pictures</strong> Tap a picture on a card</span></a></li>
+            </ul>
+          </div>
+
+          <div class="feature-group">
+            <h4>Track your progress</h4>
+            <ul class="feature-list">
+              <li><a href="#help-retry"><span class="fi" aria-hidden="true">↻</span><span><strong>Wrong cards come back</strong> 3–5 cards later in the same round</span></a></li>
+              <li><a href="#help-leech"><span class="fi" aria-hidden="true">🪱</span><span><strong>Leech cards</strong> Cards missed 5 times come up more often</span></a></li>
+              <li><a href="#help-mastery"><span class="fi" aria-hidden="true">▰</span><span><strong>Deck mastery</strong> How much of a set you know, on the home page</span></a></li>
+              <li><a href="#help-goal"><span class="fi" aria-hidden="true">🎯</span><span><strong>Daily goal &amp; streak</strong> Cards per day and 🔥 days in a row</span></a></li>
+              <li><a href="#help-activity"><span class="fi" aria-hidden="true">📅</span><span><strong>Study calendar</strong> Cards rated per day, last 20 weeks</span></a></li>
+              <li><a href="#help-retention"><span class="fi" aria-hidden="true">⏱</span><span><strong>Answer time &amp; retention</strong> Trends over 30 days and 12 weeks</span></a></li>
+              <li><a href="#help-exam-history"><span class="fi" aria-hidden="true">📈</span><span><strong>Exam history</strong> Your grades over time, per set</span></a></li>
+            </ul>
+          </div>
+
+          <div class="feature-group">
+            <h4>Write better cards</h4>
+            <ul class="feature-list">
+              <li><a href="#help-format"><span class="fi" aria-hidden="true">{ }</span><span><strong>File format</strong> <code>name</code>, <code>question</code>, <code>answer</code></span></a></li>
+              <li><a href="#help-markdown"><span class="fi" aria-hidden="true">𝐁</span><span><strong>Markdown &amp; formulas</strong> Bold, lists, code, LaTeX <code>$…$</code></span></a></li>
+              <li><a href="#help-cloze"><span class="fi" aria-hidden="true">[…]</span><span><strong>Cloze cards</strong> Fill in the gap: <code>{{c1::…}}</code></span></a></li>
+              <li><a href="#help-pictures"><span class="fi" aria-hidden="true">🖼</span><span><strong>Pictures</strong> On the front, or a different one on the back</span></a></li>
+            </ul>
+          </div>
+
+          <div class="feature-group">
+            <h4>Share, export &amp; more</h4>
+            <ul class="feature-list">
+              <li><a href="#help-share"><span class="fi" aria-hidden="true">🔗</span><span><strong>Share by link</strong> The cards travel inside the link</span></a></li>
+              <li><a href="#help-anki-export"><span class="fi" aria-hidden="true">⇩</span><span><strong>Export to Anki</strong> A .txt file for Anki’s File → Import</span></a></li>
+              <li><a href="#help-print"><span class="fi" aria-hidden="true">🖨</span><span><strong>Print cards</strong> Two-sided A4 sheets to cut out</span></a></li>
+              <li><a href="#help-keyboard"><span class="fi" aria-hidden="true">⌨</span><span><strong>Keyboard shortcuts</strong> Every key at a glance</span></a></li>
+              <li><a href="#help-privacy"><span class="fi" aria-hidden="true">🔒</span><span><strong>Privacy &amp; offline</strong> Nothing leaves your browser</span></a></li>
+            </ul>
+          </div>
+        </section>
+
+        <!-- ===== Get your cards ===== -->
+        <div class="help-group">
+          <h3 class="help-group-title">Get your cards</h3>
+
+          <section class="help-topic" id="help-open" aria-labelledby="help-open-t">
+            <h4 id="help-open-t" tabindex="-1">Open or paste a card set</h4>
+            <p>On the home page, step 1: click <strong>📂 Open a card file</strong> and choose a file, or drag the file onto it. It takes a <code>.json</code> card file, a spreadsheet (<code>.csv</code>, <code>.tsv</code>, <code>.xlsx</code>, <code>.xls</code>, <code>.ods</code>) or an Anki export (<code>.txt</code>). You can also paste JSON, or cells copied from a spreadsheet, straight into the text box. Below it you see at once how many cards are ready, or what is wrong with the data. <strong>Try the sample set</strong> loads a few example cards to look around. Then choose a way to study in step 2; <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the text box starts studying right away.</p>
+          </section>
+
+          <section class="help-topic" id="help-format" aria-labelledby="help-format-t">
+            <h4 id="help-format-t" tabindex="-1">File format</h4>
+            <p>Each card needs a <code>question</code> and an <code>answer</code>. The <code>name</code> (for example a chapter number) is optional.</p>
+            <pre><code>{ "Questions": [
   { "name": "1.1",
     "question": "What is a system?",
     "answer": "Ein System ist …" }
 ] }</code></pre>
-        <h3>Privacy</h3>
-        <p>Index Cards runs entirely in your browser. The cards you open or paste, your progress, recent sets and editor drafts are saved only in this browser (local storage) and are never sent anywhere. To format cards, the page uses Markdown and formula libraries that come with it in the <code>vendor</code> folder (only if they are missing does it load them from the jsDelivr CDN), and loads SheetJS from its CDN when you open an Excel file; pictures given as web addresses load from their own sites, and a set opened from a web address is downloaded from where it is hosted. A share link carries the cards inside the link itself; that part of the link is never sent to any server, but anyone you send it to can read the cards. Clearing this site’s data in the browser deletes everything it saved.</p>
-        <h3>Recent sets</h3>
-        <p>Every set you open from a file or study is kept under <strong>Recent sets</strong> at the top of step 1, so you can switch subjects without looking for the file again. Click a set to put it back in the text box. The last 8 sets are kept, newest first; a newer version of the same file, or a set you edited, replaces its old entry. <strong>✕</strong> removes a set from the list but keeps your progress, so it comes back when you open the file again. The sets are saved in this browser only; very large sets (lots of embedded pictures) aren’t kept.</p>
-        <h3>Share a set by link</h3>
-        <p>Open or paste a set, click <strong>🔗 Share this set</strong> (it appears once there are cards in the text box), then <strong>Copy link</strong> (or <strong>Share…</strong> on a phone) and send the link to your classmates. The cards are packed into the link itself, after the <code>#</code>, so nothing is uploaded anywhere: opening the link puts the set straight into the text box, ready to study. Everyone’s progress stays in their own browser. Sets with embedded pictures are usually too large for a link; send the file instead. Pictures given as file paths only show for others if they are online next to this app.</p>
-        <p><strong>Short links for big sets:</strong> put the card file online where other websites may read it, for example in a public GitHub repository or a <a href="https://gist.github.com" target="_blank" rel="noopener">GitHub Gist</a>, and open it under <strong>🌐 Open a set from a web address</strong>. <strong>🔗 Share this set</strong> then gives a short link that loads the file from there, so later updates to the file reach everyone. A GitHub file page is turned into its raw file automatically. Pictures with a relative path (<code>images/a.png</code>) are looked for next to the card file. Some sites (Google Drive, OneDrive, many university servers) don’t let other pages read their files; then download the file and open it with <strong>Open a card file</strong>. Everyone’s progress stays in their own browser.</p>
-        <h3>Cards from a spreadsheet (CSV / Excel)</h3>
-        <p>Write one card per row in Excel, LibreOffice or Google Sheets, with a header row naming the columns: <code>name</code>, <code>question</code>, <code>answer</code> and optionally <code>image</code> and <code>answerImage</code> (German <code>Frage</code>/<code>Antwort</code> works too). Then open the <code>.xlsx</code> or <code>.csv</code> file here, or copy the cells including the header row and paste them into the text box. Without a header row the columns are read in order: name, question, answer.</p>
-        <p>Line breaks inside a cell stay line breaks, and Markdown and formulas work as in JSON, but backslashes are written only once: <code>$\frac{a}{b}$</code>. The cards are converted to JSON, so you can edit and save them with the card editor. Opening <code>.xlsx</code> files needs an internet connection; CSV files work offline.</p>
-        <h3>Formatting (Markdown)</h3>
-        <p>Questions and answers can use simple Markdown. In a JSON file, write a line break as <code>\n</code>.</p>
-        <table>
-          <thead><tr><th>You write</th><th>You get</th></tr></thead>
-          <tbody>
-            <tr><td><code>**bold**</code> · <code>*italic*</code></td><td><strong>bold</strong> · <em>italic</em></td></tr>
-            <tr><td><code>- item</code> or <code>1. item</code> (one per line)</td><td>bullet or numbered list</td></tr>
-            <tr><td><code>`code`</code> · <code>```</code> block <code>```</code></td><td>code in a monospace font</td></tr>
-            <tr><td><code>$a^2 + b^2 = c^2$</code></td><td>formula in the text</td></tr>
-            <tr><td><code>$$\frac{a}{b}$$</code></td><td>formula on its own line</td></tr>
-          </tbody>
-        </table>
-        <p>Formulas use LaTeX. In a JSON file, backslashes must be doubled: <code>"$\\frac{a}{b}$"</code>. Write <code>\$</code> for a plain dollar sign. Formatting and formulas load from the internet; without a connection the cards show plain text.</p>
-        <h3>Cloze cards (fill in the gap)</h3>
-        <p>Mark the words to hide in the question as <code>{{c1::…}}</code>, like in Anki. Each gap number becomes its own card: it hides the gaps with that number and shows the others filled in. <code>{{c1::text::hint}}</code> shows the hint in the gap instead of <code>[…]</code>. The answer is optional on a cloze card; if there is one, it is shown under the filled-in text.</p>
-        <pre><code>{ "name": "2.3",
+          </section>
+
+          <section class="help-topic" id="help-spreadsheet" aria-labelledby="help-spreadsheet-t">
+            <h4 id="help-spreadsheet-t" tabindex="-1">Cards from a spreadsheet (CSV / Excel)</h4>
+            <p>Write one card per row in Excel, LibreOffice or Google Sheets, with a header row naming the columns: <code>name</code>, <code>question</code>, <code>answer</code> and optionally <code>image</code> and <code>answerImage</code> (German <code>Frage</code>/<code>Antwort</code> works too). Then open the <code>.xlsx</code> or <code>.csv</code> file here, or copy the cells including the header row and paste them into the text box. Without a header row the columns are read in order: name, question, answer.</p>
+            <p>Line breaks inside a cell stay line breaks, and Markdown and formulas work as in JSON, but backslashes are written only once: <code>$\frac{a}{b}$</code>. The cards are converted to JSON, so you can edit and save them with the card editor. Opening <code>.xlsx</code> files needs an internet connection; CSV files work offline.</p>
+          </section>
+
+          <section class="help-topic" id="help-anki-import" aria-labelledby="help-anki-import-t">
+            <h4 id="help-anki-import-t" tabindex="-1">Import from Anki</h4>
+            <p>In Anki choose <strong>File → Export…</strong>, format <strong>Notes in Plain Text (.txt)</strong>, and open that file here. The first field becomes the question, the second the answer. Cloze notes stay cloze cards with their gaps (see <a href="#help-cloze">Cloze cards</a>). The cards are converted to JSON, so you can edit and save them with the card editor.</p>
+            <p>Pictures in Anki notes refer to files in Anki’s media folder. To see them, copy those files next to this <code>index.html</code>.</p>
+          </section>
+
+          <section class="help-topic" id="help-recent" aria-labelledby="help-recent-t">
+            <h4 id="help-recent-t" tabindex="-1">Recent sets</h4>
+            <p>Every set you open from a file or study is kept under <strong>Recent sets</strong> at the top of step 1, so you can switch subjects without looking for the file again. Click a set to put it back in the text box. The last 8 sets are kept, newest first; a newer version of the same file, or a set you edited, replaces its old entry. <strong>✕</strong> removes a set from the list but keeps your progress, so it comes back when you open the file again. The sets are saved in this browser only; very large sets (lots of embedded pictures) aren’t kept.</p>
+          </section>
+
+          <section class="help-topic" id="help-editor" aria-labelledby="help-editor-t">
+            <h4 id="help-editor-t" tabindex="-1">Card editor</h4>
+            <p><strong>✎ Create or edit cards</strong> on the home page opens the cards in the text box (or an empty set) in the editor. Every card is a question and an answer; <strong>Name</strong> is optional, <strong>🖼 Picture</strong> adds pictures, <strong>[…] Gap</strong> makes cloze gaps, and <strong>🗑</strong> deletes a card. <strong>+ Add card</strong> (or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in a card) adds the next one. A warning shows when a question already exists in the set, and <strong>🔍 Search cards</strong> above the list shows only the cards with your keywords.</p>
+            <p>Your changes are kept as a draft in this browser while you work. Under <strong>⋯ Save / export</strong>: <strong>⬇ Download .json</strong> saves the set as a file (choose the file name above it), <strong>⇩ Anki / print</strong> exports it, and <strong>Start empty set</strong> begins from scratch. <strong>Study these cards</strong> starts studying straight away. To fix a single card while studying, see <a href="#help-edit">Edit a card while studying</a>.</p>
+          </section>
+        </div>
+
+        <!-- ===== Ways to study ===== -->
+        <div class="help-group">
+          <h3 class="help-group-title">Ways to study</h3>
+
+          <section class="help-topic" id="help-study" aria-labelledby="help-study-t">
+            <h4 id="help-study-t" tabindex="-1">Study cards: flip and move</h4>
+            <p><strong>Study cards →</strong> in step 2 starts a round with every card of the set (hidden cards left out). Read the question, answer it in your head, then tap or click the card (or press <kbd>Space</kbd>) to flip it and see the answer, and <a href="#help-rating">rate yourself</a>. <strong>← Previous</strong> / <strong>Next →</strong>, the arrow keys <kbd>←</kbd> <kbd>→</kbd> or a swipe on the card move between cards. The bar at the top and the counter show how far you are, the score next to them your right and wrong answers so far.</p>
+            <p>The buttons above the card switch to <strong>☑ Multiple choice</strong> or <strong>🎓 Exam</strong> at any time, and <strong>Review wrong (n)</strong> starts a round with the cards you missed. <strong>← New set</strong> goes back to the home page. After the last card, the <a href="#help-review">review page</a> shows how you did.</p>
+          </section>
+
+          <section class="help-topic" id="help-mc" aria-labelledby="help-mc-t">
+            <h4 id="help-mc-t" tabindex="-1">Multiple choice</h4>
+            <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Start it with <strong>☑ Multiple choice</strong> on the home page, or switch between flip cards and multiple choice at any time with the button above the card. Sets with fewer than four different answers get fewer options.</p>
+          </section>
+
+          <section class="help-topic" id="help-exam" aria-labelledby="help-exam-t">
+            <h4 id="help-exam-t" tabindex="-1">Exam</h4>
+            <p><strong>🎓 Exam</strong> on the home page, above the card or on the review page opens the exam setup. Choose the <strong>number of questions</strong> (drawn at random from the set, hidden cards left out) and the <strong>time limit</strong> in minutes (1 minute per question to begin with; your last choice is remembered). The grading table shows how many right answers each grade needs. Then click <strong>Start exam</strong>.</p>
+            <p>The countdown runs above the card and turns red in the last minute. Flip each card and rate it <strong>✓ Right</strong> (<kbd>2</kbd>) or <strong>✗ Wrong</strong> (<kbd>1</kbd>); there are no hints, retries, edits, hidden cards or search during an exam, but you can still star a card. <strong>Hand in</strong> ends the exam (unanswered questions count as wrong), and it ends by itself when the time is up. The result page shows your grade: above 90 % = 1 Sehr gut, up to 90 % = 2 Gut, up to 80 % = 3 Befriedigend, up to 70 % = 4 Genügend, 60 % or less = 5 Nicht genügend. See also <a href="#help-exam-history">Exam history</a>.</p>
+          </section>
+
+          <section class="help-topic" id="help-quick" aria-labelledby="help-quick-t">
+            <h4 id="help-quick-t" tabindex="-1">Quick session</h4>
+            <p><strong>⚡ Quick 15</strong> studies just 15 cards for a short break. Each session mixes cards you got wrong (up to 6), cards you haven’t had yet, and a few cards you already know so they don’t fade. Cards from your last sessions are less likely to come up again right away, so doing several quick sessions in a row stays varied; this is remembered even after closing the page. At the end, <strong>Next 15 cards</strong> continues. Once every card has come up, a new cycle starts. With <strong>Shuffle</strong> off, a quick session simply takes the next 15 cards in file order. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
+          </section>
+
+          <section class="help-topic" id="help-review" aria-labelledby="help-review-t">
+            <h4 id="help-review-t" tabindex="-1">Review page and wrong cards</h4>
+            <p>After the last card of a round, the review page shows the share of right answers, the time you took and how many cards you got right and wrong (with how often you chose Again, Hard, Good and Easy). <strong>Missed cards</strong> lists the cards you got wrong with their answers, and <a href="#help-weakest">📉 Your weakest cards overall</a> the ones you miss most often.</p>
+            <p><strong>Review wrong cards (n)</strong> starts a round with only the cards you got wrong; <strong>★ Study starred</strong> one with your <a href="#help-starred">starred cards</a>, <strong>🎓 Exam mode</strong> an exam, and <strong>Study all cards again</strong> the whole set. The list of wrong cards is saved in this browser for each card set, so <strong>Review wrong (n)</strong> above the card works in a later session too. <strong>↶ Undo</strong> still takes back the last rating from here.</p>
+          </section>
+
+          <section class="help-topic" id="help-weakest" aria-labelledby="help-weakest-t">
+            <h4 id="help-weakest-t" tabindex="-1">Weakest cards</h4>
+            <p>At the end of a round, <strong>📉 Your weakest cards overall</strong> lists the cards you rated wrong most often over every round with this card set, not just the last one, e.g. <strong>✗ 4 of 6 times wrong</strong>. <strong>Study these cards</strong> starts a round with just them. Only your first rating of a card per round counts; hidden cards are left out. The counts are saved in this browser only.</p>
+          </section>
+
+          <section class="help-topic" id="help-direction" aria-labelledby="help-direction-t">
+            <h4 id="help-direction-t" tabindex="-1">Card direction</h4>
+            <p>Under <strong>Card direction</strong> on the home page (below the study modes), choose what you see first. <strong>Answer → Question</strong> shows the answer and you recall the question, which is useful for terms and definitions. <strong>⇄ Both directions</strong> works like Anki’s “Basic and reversed”: every card comes once each way, so a set of 20 cards gives 40 to study. Reversed cards are labelled <strong>⇄ Answer</strong> on the front. The choice applies to every mode and is remembered in this browser. Each direction keeps its own list of wrong cards and quick-session progress; editing a reversed card still changes the original question and answer.</p>
+          </section>
+
+          <section class="help-topic" id="help-order" aria-labelledby="help-order-t">
+            <h4 id="help-order-t" tabindex="-1">Card order (Shuffle)</h4>
+            <p>Cards come in a new random order every time, in every mode. Turn <strong>Shuffle</strong> (above the card) off to go through them in the order of the file instead; it stays off until you load a set again. Switching it during a round only re-orders the cards still to come.</p>
+          </section>
+        </div>
+
+        <!-- ===== While studying ===== -->
+        <div class="help-group">
+          <h3 class="help-group-title">While studying</h3>
+
+          <section class="help-topic" id="help-rating" aria-labelledby="help-rating-t">
+            <h4 id="help-rating-t" tabindex="-1">Again, Hard, Good, Easy</h4>
+            <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again counts as wrong; Hard, Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
+          </section>
+
+          <section class="help-topic" id="help-hint" aria-labelledby="help-hint-t">
+            <h4 id="help-hint-t" tabindex="-1">Hint</h4>
+            <p>Stuck on a question? <strong>💡 Hint</strong> (<kbd>H</kbd>) below the card shows a hint on the front: first a keyword of the answer (never a filler word like “Die” or “The”), then, with <strong>💡 More of the hint</strong>, its first line. Not available in multiple choice or an exam.</p>
+          </section>
+
+          <section class="help-topic" id="help-undo" aria-labelledby="help-undo-t">
+            <h4 id="help-undo-t" tabindex="-1">Undo</h4>
+            <p><strong>↶ Undo</strong> below the card, <kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> takes back your last rating, multiple-choice pick or hidden card and goes back to that card, e.g. after a mis-tap. Press it again to go further back. It works from the review page too, and also takes back what the rating counted towards your daily goal and statistics.</p>
+          </section>
+
+          <section class="help-topic" id="help-starred" aria-labelledby="help-starred-t">
+            <h4 id="help-starred-t" tabindex="-1">Starred cards</h4>
+            <p>Press <strong>☆</strong> above the card (<kbd>S</kbd>) to mark a tricky card, for example one you want to go over again before an exam; press it again to take the star away. Starred cards show a <strong>★</strong> in the corner. <strong>★ n starred</strong> above the card, or <strong>★ Study starred</strong> at the end of a round, starts a round with only those cards; <strong>All cards</strong> goes back to the whole set. Unlike wrong cards, a star stays until you remove it, however you rate the card. You can star cards during an exam too. Stars are saved in this browser per card set and card direction (like wrong cards), are kept when you edit a card, and don’t change the card file. Hidden cards are left out of a starred round.</p>
+          </section>
+
+          <section class="help-topic" id="help-edit" aria-labelledby="help-edit-t">
+            <h4 id="help-edit-t" tabindex="-1">Edit a card while studying</h4>
+            <p><strong>✎ Edit</strong> above the card (<kbd>E</kbd>) fixes a typo in the card on screen without leaving the session. The change goes into the set and your editor draft, and your progress is kept. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels. If the new question matches another card, a warning says which one. Pictures are changed in the <a href="#help-editor">card editor</a>. Not available during an exam.</p>
+          </section>
+
+          <section class="help-topic" id="help-hide" aria-labelledby="help-hide-t">
+            <h4 id="help-hide-t" tabindex="-1">Hide a card (bury or suspend)</h4>
+            <p>For a card you know perfectly, or one that is off-topic, press <strong>⊘ Hide</strong> above the card (<kbd>X</kbd>) and choose <strong>💤 Bury until tomorrow</strong> (<kbd>B</kbd>): it is skipped for the rest of the day and comes back by itself, or <strong>⏸️ Suspend</strong> (<kbd>S</kbd>): it is skipped until you bring it back. The card leaves the current round straight away; <kbd>U</kbd> undoes it.</p>
+            <p>Hidden cards are left out of every mode, including reviews, quick sessions and exams. <strong>⊘ n hidden</strong> above the card lists them, with a button to bring each one (or all) back; they come up again from the next round. Hidden cards are saved in this browser per card set and card direction; nothing in the card file changes. Not available during an exam.</p>
+          </section>
+
+          <section class="help-topic" id="help-search" aria-labelledby="help-search-t">
+            <h4 id="help-search-t" tabindex="-1">Search cards</h4>
+            <p>While studying, <strong>🔍 Search</strong> (<kbd>/</kbd>) finds cards by a keyword in the question, answer or name. Upper and lower case and accents don’t matter (<em>ubung</em> finds <em>Übung</em>, <em>strasse</em> finds <em>Straße</em>); with several words, a card must contain all of them. Pick a result (or press <kbd>Enter</kbd> for the first one) to jump to that card in this round, like with <strong>← →</strong>. Cards that aren’t in this round, e.g. hidden cards or cards outside a review, show their whole answer so you can still look them up. Not available during an exam.</p>
+            <p>In the card editor, <strong>🔍 Search cards</strong> above the list shows only the cards with your keywords, e.g. to fix one card in a long set. <kbd>Esc</kbd> clears it and shows all cards again; <strong>+ Add card</strong> clears it too.</p>
+          </section>
+
+          <section class="help-topic" id="help-focus" aria-labelledby="help-focus-t">
+            <h4 id="help-focus-t" tabindex="-1">Focus mode</h4>
+            <p><strong>⛶ Focus</strong> above the card (<kbd>F</kbd>) hides everything but the card and its buttons and shows it full screen, for studying without distractions. <strong>✕ Exit focus</strong>, <kbd>Esc</kbd> or <kbd>F</kbd> again leaves it; it also ends when you leave the study page.</p>
+          </section>
+        </div>
+
+        <!-- ===== Track your progress ===== -->
+        <div class="help-group">
+          <h3 class="help-group-title">Track your progress</h3>
+
+          <section class="help-topic" id="help-retry" aria-labelledby="help-retry-t">
+            <h4 id="help-retry-t" tabindex="-1">Wrong cards come back</h4>
+            <p>When you rate a card <strong>Again</strong> while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
+          </section>
+
+          <section class="help-topic" id="help-leech" aria-labelledby="help-leech-t">
+            <h4 id="help-leech-t" tabindex="-1">Leech cards</h4>
+            <p>A card you answer wrong <strong>5 times in a row</strong> becomes a <strong>🪱 Leech</strong>: a card that keeps slipping away. Every wrong answer counts, retries included, so it can happen over several sessions or within one. Getting a card right the first time it comes up in a round resets the count; getting a retry right doesn’t, since you just saw the answer. A leech comes up more often: once more 6–10 cards later in every study round (<strong>🪱 Leech · once more</strong>), whether you knew it or not, and in every <strong>⚡ Quick 15</strong> as the 2nd or 3rd card. After you get it right the first time it comes up in <strong>3 rounds in a row</strong>, it goes back to normal by itself. The <strong>↶ Undo</strong> bar says when a card becomes or stops being a leech, and Undo takes it back. Exams count too, but show no leech badge and add no extra showings.</p>
+          </section>
+
+          <section class="help-topic" id="help-mastery" aria-labelledby="help-mastery-t">
+            <h4 id="help-mastery-t" tabindex="-1">Deck mastery</h4>
+            <p>Under the text box, <strong>Deck mastery</strong> shows how much of the whole set you know, e.g. <strong>62% mastered</strong>, with a bar split into <strong>mastered</strong> (green), <strong>learning</strong> (orange) and <strong>new</strong> cards. A card is mastered when your last rating of it was Good or Easy (a right ✓ or multiple-choice pick counts as Good) and it isn’t a leech; Again, Hard or a leech means learning; a card you never rated is new. Every set under <strong>Recent sets</strong> shows a small bar with its percentage too. Suspended cards aren’t counted. It follows the chosen card direction, since each direction keeps its own ratings, and is saved in this browser only.</p>
+          </section>
+
+          <section class="help-topic" id="help-goal" aria-labelledby="help-goal-t">
+            <h4 id="help-goal-t" tabindex="-1">Daily goal and streak</h4>
+            <p>Open <strong>📊 Stats</strong> (or the goal line at the top of the home page) and choose under <strong>Daily goal</strong> how many cards to rate per day (10–100, or Off). Every rating counts, in any mode and any card set; <strong>↶ Undo</strong> takes it back. While studying, <strong>🎯 12/20</strong> next to the score shows today’s progress and turns green once you reach the goal. <strong>🔥 n-day streak</strong> counts the days in a row that reached the goal; today doesn’t break it while you’re still working on it. With the goal off, any day with a rated card counts. A new goal applies from today on, so earlier days and your streak keep the goal they had.</p>
+          </section>
+
+          <section class="help-topic" id="help-activity" aria-labelledby="help-activity-t">
+            <h4 id="help-activity-t" tabindex="-1">Study calendar</h4>
+            <p>Once you have rated cards, <strong>📊 Stats</strong> shows a calendar of the last 20 weeks: one square per day, darker means more cards rated that day (in any mode and any card set). A dot marks days that reached the daily goal. Hover a square to see the exact number. It is saved in this browser only.</p>
+          </section>
+
+          <section class="help-topic" id="help-retention" aria-labelledby="help-retention-t">
+            <h4 id="help-retention-t" tabindex="-1">Answer time and retention</h4>
+            <p>Below the calendar, <strong>Answer time &amp; retention</strong> shows how you are doing over time: <strong>retention</strong> is the share of your answers that were right, <strong>time per card</strong> is how long a card was on screen before you rated it. Both are shown for the last 30 days, compared with the 30 days before, and as one bar per week for the last 12 weeks (hover or tap a bar for its numbers). Every rating counts, in any mode and any card set, retries included; <strong>↶ Undo</strong> takes it back. Time stops while the tab is in the background or a dialog is open, and a card counts at most 5 minutes.</p>
+          </section>
+
+          <section class="help-topic" id="help-exam-history" aria-labelledby="help-exam-history-t">
+            <h4 id="help-exam-history-t" tabindex="-1">Exam history</h4>
+            <p>Every exam you hand in (or that runs out of time) is saved for this card set. From the second exam on, <strong>📈 Exam history</strong> on the result page and in the exam setup shows your grades over time: one point per exam, grade 1 at the top, for the last 20 exams (hover or tap a point for the date, score and grade). The result page also says whether you did better or worse than last time. Leaving an exam without handing it in is not graded and not saved. <strong>Clear history</strong> deletes the grades of this set; they are saved in this browser only.</p>
+          </section>
+        </div>
+
+        <!-- ===== Write better cards ===== -->
+        <div class="help-group">
+          <h3 class="help-group-title">Write better cards</h3>
+
+          <section class="help-topic" id="help-markdown" aria-labelledby="help-markdown-t">
+            <h4 id="help-markdown-t" tabindex="-1">Formatting (Markdown) and formulas</h4>
+            <p>Questions and answers can use simple Markdown. In a JSON file, write a line break as <code>\n</code>.</p>
+            <table>
+              <thead><tr><th>You write</th><th>You get</th></tr></thead>
+              <tbody>
+                <tr><td><code>**bold**</code> · <code>*italic*</code></td><td><strong>bold</strong> · <em>italic</em></td></tr>
+                <tr><td><code>- item</code> or <code>1. item</code> (one per line)</td><td>bullet or numbered list</td></tr>
+                <tr><td><code>`code`</code> · <code>```</code> block <code>```</code></td><td>code in a monospace font</td></tr>
+                <tr><td><code>$a^2 + b^2 = c^2$</code></td><td>formula in the text</td></tr>
+                <tr><td><code>$$\frac{a}{b}$$</code></td><td>formula on its own line</td></tr>
+              </tbody>
+            </table>
+            <p>Formulas use LaTeX. In a JSON file, backslashes must be doubled: <code>"$\\frac{a}{b}$"</code>. Write <code>\$</code> for a plain dollar sign. The formatting libraries come with the app in its <code>vendor</code> folder, so this works offline too.</p>
+          </section>
+
+          <section class="help-topic" id="help-cloze" aria-labelledby="help-cloze-t">
+            <h4 id="help-cloze-t" tabindex="-1">Cloze cards (fill in the gap)</h4>
+            <p>Mark the words to hide in the question as <code>{{c1::…}}</code>, like in Anki. Each gap number becomes its own card: it hides the gaps with that number and shows the others filled in. <code>{{c1::text::hint}}</code> shows the hint in the gap instead of <code>[…]</code>. The answer is optional on a cloze card; if there is one, it is shown under the filled-in text.</p>
+            <pre><code>{ "name": "2.3",
   "question": "A {{c1::block definition diagram}} shows the structure, an {{c2::internal block diagram::IBD}} the connections." }</code></pre>
-        <p>This card makes two cards. In the card editor, select the words and click <strong>[…] Gap</strong>. Cloze cards have no reversed side: with “Answer → Question” or both directions they still come once per gap.</p>
-        <h3>Pictures (optional)</h3>
-        <p>Add <code>"image"</code> to show a picture with the question and the answer, and <code>"answerImage"</code> for a different picture on the back. Use a path like <code>images/uml.png</code>, a web address, or an embedded <code>data:image/…</code> picture.</p>
-        <h3>Import from Anki</h3>
-        <p>In Anki choose <strong>File → Export…</strong>, format <strong>Notes in Plain Text (.txt)</strong>, and open that file here. The first field becomes the question, the second the answer. Cloze notes stay cloze cards with their gaps (see above). The cards are converted to JSON, so you can edit and save them with the card editor.</p>
-        <p>Pictures in Anki notes refer to files in Anki’s media folder. To see them, copy those files next to this <code>index.html</code>.</p>
-        <h3>Export to Anki</h3>
-        <p><strong>⇩ Export to Anki or print</strong> (shown once there are cards in the text box) downloads a <code>.txt</code> file. In Anki choose <strong>File → Import…</strong> and select it: the deck, note type (Basic, or Cloze for cloze cards) and fields are set automatically. Formatting is kept and formulas are converted to Anki’s MathJax format.</p>
-        <h3>Print two-sided cards</h3>
-        <p>The print page puts the questions on odd pages and the answers on even pages, mirrored so each answer lands on the back of its question. Print on A4 at 100 % scale, two-sided, with the same flip edge you chose on the page, then cut along the dashed lines.</p>
-        <h3>Keyboard</h3>
-        <ul>
-          <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the text box starts studying</li>
-          <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> in a question of the card editor makes the selected text a cloze gap (with <kbd>Alt</kbd>: same number as the last gap)</li>
-          <li><kbd>Space</kbd> flips a card, <kbd>←</kbd> <kbd>→</kbd> move between cards</li>
-          <li><kbd>H</kbd> (or <strong>💡 Hint</strong>) shows a hint on the front: first a keyword of the answer (never a filler word like “Die” or “The”), then its first line</li>
-          <li><kbd>1</kbd> = Again, <kbd>2</kbd> = Hard, <kbd>3</kbd> = Good, <kbd>4</kbd> = Easy (in an exam: <kbd>1</kbd> = wrong, <kbd>2</kbd> = right)</li>
-          <li><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> (or <strong>↶ Undo</strong>) takes back your last rating or multiple-choice pick and goes back to that card, e.g. after a mis-tap. Press it again to go further back.</li>
-          <li><kbd>S</kbd> (or <strong>☆</strong>) stars the card on screen, or takes the star away again, see <a href="#help-starred">Starred cards</a></li>
-          <li><kbd>E</kbd> (or <strong>✎ Edit</strong>) fixes a typo in the card on screen without leaving the session. The change goes into the set and your editor draft, and your progress is kept. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels. Not available during an exam. If the new question matches another card, a warning says which one.</li>
-          <li><kbd>F</kbd> turns focus mode on or off (only the card, full screen), <kbd>Esc</kbd> leaves it</li>
-          <li><kbd>/</kbd> (or <strong>🔍 Search</strong>) searches the cards of the set while studying, see <a href="#help-search">Search cards</a>. In the card editor, <kbd>/</kbd> jumps to the search box.</li>
-        </ul>
-        <h3 id="help-search">Search cards</h3>
-        <p>While studying, <strong>🔍 Search</strong> (<kbd>/</kbd>) finds cards by a keyword in the question, answer or name. Upper and lower case and accents don’t matter (<em>ubung</em> finds <em>Übung</em>, <em>strasse</em> finds <em>Straße</em>); with several words, a card must contain all of them. Pick a result (or press <kbd>Enter</kbd> for the first one) to jump to that card in this round, like with <strong>← →</strong>. Cards that aren’t in this round, e.g. hidden cards or cards outside a review, show their whole answer so you can still look them up. Not available during an exam.</p>
-        <p>In the card editor, <strong>🔍 Search cards</strong> above the list shows only the cards with your keywords, e.g. to fix one card in a long set. <kbd>Esc</kbd> clears it and shows all cards again; <strong>+ Add card</strong> clears it too.</p>
-        <h3>Card direction</h3>
-        <p>Under <strong>Card direction</strong> on the home page (below the study modes), choose what you see first. <strong>Answer → Question</strong> shows the answer and you recall the question, which is useful for terms and definitions. <strong>⇄ Both directions</strong> works like Anki’s “Basic and reversed”: every card comes once each way, so a set of 20 cards gives 40 to study. Reversed cards are labelled <strong>⇄ Answer</strong> on the front. The choice applies to every mode and is remembered in this browser. Each direction keeps its own list of wrong cards and quick-session progress; editing a reversed card still changes the original question and answer.</p>
-        <h3>Card order</h3>
-        <p>Cards come in a new random order every time, in every mode. Turn <strong>Shuffle</strong> off to go through them in the order of the file instead; it stays off until you load a set again. Switching it during a round only re-orders the cards still to come.</p>
-        <h3>Again, Hard, Good, Easy</h3>
-        <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again counts as wrong; Hard, Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
-        <h3>Wrong cards come back</h3>
-        <p>When you rate a card <strong>Again</strong> while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
-        <h3>Leech cards</h3>
-        <p>A card you answer wrong <strong>5 times in a row</strong> becomes a <strong>🪱 Leech</strong>: a card that keeps slipping away. Every wrong answer counts, retries included, so it can happen over several sessions or within one. Getting a card right the first time it comes up in a round resets the count; getting a retry right doesn’t, since you just saw the answer. A leech comes up more often: once more 6–10 cards later in every study round (<strong>🪱 Leech · once more</strong>), whether you knew it or not, and in every <strong>⚡ Quick 15</strong> as the 2nd or 3rd card. After you get it right the first time it comes up in <strong>3 rounds in a row</strong>, it goes back to normal by itself. The <strong>↶ Undo</strong> bar says when a card becomes or stops being a leech, and Undo takes it back. Exams count too, but show no leech badge and add no extra showings.</p>
-        <h3>Multiple choice</h3>
-        <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
-        <h3>Weakest cards</h3>
-        <p>At the end of a round, <strong>📉 Your weakest cards overall</strong> lists the cards you rated wrong most often over every round with this card set, not just the last one, e.g. <strong>✗ 4 of 6 times wrong</strong>. <strong>Study these cards</strong> starts a round with just them. Only your first rating of a card per round counts; hidden cards are left out. The counts are saved in this browser only.</p>
-        <h3 id="help-starred">Starred cards</h3>
-        <p>Press <strong>☆</strong> above the card (<kbd>S</kbd>) to mark a tricky card, for example one you want to go over again before an exam; press it again to take the star away. Starred cards show a <strong>★</strong> in the corner. <strong>★ n starred</strong> above the card, or <strong>★ Study starred</strong> at the end of a round, starts a round with only those cards; <strong>All cards</strong> goes back to the whole set. Unlike wrong cards, a star stays until you remove it, however you rate the card. You can star cards during an exam too. Stars are saved in this browser per card set and card direction (like wrong cards), are kept when you edit a card, and don’t change the card file. Hidden cards are left out of a starred round.</p>
-        <h3>Deck mastery</h3>
-        <p>Under the text box, <strong>Deck mastery</strong> shows how much of the whole set you know, e.g. <strong>62% mastered</strong>, with a bar split into <strong>mastered</strong> (green), <strong>learning</strong> (orange) and <strong>new</strong> cards. A card is mastered when your last rating of it was Good or Easy (a right ✓ or multiple-choice pick counts as Good) and it isn’t a leech; Again, Hard or a leech means learning; a card you never rated is new. Every set under <strong>Recent sets</strong> shows a small bar with its percentage too. Suspended cards aren’t counted. It follows the chosen card direction, since each direction keeps its own ratings, and is saved in this browser only.</p>
-        <h3>Exam history</h3>
-        <p>Every exam you hand in (or that runs out of time) is saved for this card set. From the second exam on, <strong>📈 Exam history</strong> on the result page and in the exam setup shows your grades over time: one point per exam, grade 1 at the top, for the last 20 exams (hover or tap a point for the date, score and grade). The result page also says whether you did better or worse than last time. Leaving an exam without handing it in is not graded and not saved. <strong>Clear history</strong> deletes the grades of this set; they are saved in this browser only.</p>
-        <h3>Daily goal and streak</h3>
-        <p>Open <strong>📊 Stats</strong> (or the goal line at the top of the home page) and choose under <strong>Daily goal</strong> how many cards to rate per day (10–100, or Off). Every rating counts, in any mode and any card set; <strong>↶ Undo</strong> takes it back. While studying, <strong>🎯 12/20</strong> next to the score shows today’s progress and turns green once you reach the goal. <strong>🔥 n-day streak</strong> counts the days in a row that reached the goal; today doesn’t break it while you’re still working on it. With the goal off, any day with a rated card counts. A new goal applies from today on, so earlier days and your streak keep the goal they had.</p>
-        <h3>Study activity</h3>
-        <p>Once you have rated cards, <strong>📊 Stats</strong> shows a calendar of the last 20 weeks: one square per day, darker means more cards rated that day (in any mode and any card set). A dot marks days that reached the daily goal. Hover a square to see the exact number. It is saved in this browser only.</p>
-        <h3>Answer time and retention</h3>
-        <p>Below the calendar, <strong>Answer time &amp; retention</strong> shows how you are doing over time: <strong>retention</strong> is the share of your answers that were right, <strong>time per card</strong> is how long a card was on screen before you rated it. Both are shown for the last 30 days, compared with the 30 days before, and as one bar per week for the last 12 weeks (hover or tap a bar for its numbers). Every rating counts, in any mode and any card set, retries included; <strong>↶ Undo</strong> takes it back. Time stops while the tab is in the background or a dialog is open, and a card counts at most 5 minutes.</p>
-        <h3>Quick session</h3>
-        <p><strong>⚡ Quick 15</strong> studies just 15 cards for a short break. Each session mixes cards you got wrong (up to 6), cards you haven’t had yet, and a few cards you already know so they don’t fade. Cards from your last sessions are less likely to come up again right away, so doing several quick sessions in a row stays varied; this is remembered even after closing the page. At the end, <strong>Next 15 cards</strong> continues. Once every card has come up, a new cycle starts. With <strong>Shuffle</strong> off, a quick session simply takes the next 15 cards in file order. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
+            <p>This card makes two cards. In the card editor, select the words and click <strong>[…] Gap</strong> (or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd>; with <kbd>Alt</kbd>: same number as the last gap). Cloze cards have no reversed side: with “Answer → Question” or both directions they still come once per gap.</p>
+          </section>
+
+          <section class="help-topic" id="help-pictures" aria-labelledby="help-pictures-t">
+            <h4 id="help-pictures-t" tabindex="-1">Pictures</h4>
+            <p>Add <code>"image"</code> to show a picture with the question and the answer, and <code>"answerImage"</code> for a different picture on the back. Use a path like <code>images/uml.png</code>, a web address, or an embedded <code>data:image/…</code> picture. In the card editor, <strong>🖼 Picture</strong> on a card takes a path or web address, or <strong>📎 Embed file</strong> puts a picture from your device into the set. While studying, tap a picture to enlarge it; <kbd>Esc</kbd> closes it.</p>
+          </section>
+        </div>
+
+        <!-- ===== Share, export & more ===== -->
+        <div class="help-group">
+          <h3 class="help-group-title">Share, export &amp; more</h3>
+
+          <section class="help-topic" id="help-share" aria-labelledby="help-share-t">
+            <h4 id="help-share-t" tabindex="-1">Share a set by link</h4>
+            <p>Open or paste a set, click <strong>🔗 Share this set</strong> (it appears once there are cards in the text box), then <strong>Copy link</strong> (or <strong>Share…</strong> on a phone) and send the link to your classmates. The cards are packed into the link itself, after the <code>#</code>, so nothing is uploaded anywhere: opening the link puts the set straight into the text box, ready to study. Everyone’s progress stays in their own browser. Sets with embedded pictures are usually too large for a link; send the file instead. Pictures given as file paths only show for others if they are online next to this app.</p>
+            <p><strong>Short links for big sets:</strong> put the card file online where other websites may read it, for example in a public GitHub repository or a <a href="https://gist.github.com" target="_blank" rel="noopener">GitHub Gist</a>, and open it under <strong>🌐 Open a set from a web address</strong>. <strong>🔗 Share this set</strong> then gives a short link that loads the file from there, so later updates to the file reach everyone. A GitHub file page is turned into its raw file automatically. Pictures with a relative path (<code>images/a.png</code>) are looked for next to the card file. Some sites (Google Drive, OneDrive, many university servers) don’t let other pages read their files; then download the file and open it with <strong>Open a card file</strong>.</p>
+          </section>
+
+          <section class="help-topic" id="help-anki-export" aria-labelledby="help-anki-export-t">
+            <h4 id="help-anki-export-t" tabindex="-1">Export to Anki</h4>
+            <p><strong>⇩ Export to Anki or print</strong> (shown once there are cards in the text box) opens the export page. Choose a deck name and click <strong>⬇ Download for Anki (.txt)</strong>. In Anki choose <strong>File → Import…</strong> and select the file: the deck, note type (Basic, or Cloze for cloze cards) and fields are set automatically. Formatting is kept, formulas are converted to Anki’s MathJax format, and card names become tags.</p>
+          </section>
+
+          <section class="help-topic" id="help-print" aria-labelledby="help-print-t">
+            <h4 id="help-print-t" tabindex="-1">Print two-sided cards</h4>
+            <p>On the same export page, choose the card size (small, medium or A6), the flip edge, and whether to print cut lines and card names; the preview below updates as you go. <strong>🖨 Print</strong> puts the questions on odd pages and the answers on even pages, mirrored so each answer lands on the back of its question. Print on A4 at 100 % scale, two-sided, with the same flip edge you chose on the page, then cut along the dashed lines. No duplex printer? Print the odd pages, put the stack back in, then print the even pages.</p>
+          </section>
+
+          <section class="help-topic" id="help-keyboard" aria-labelledby="help-keyboard-t">
+            <h4 id="help-keyboard-t" tabindex="-1">Keyboard shortcuts</h4>
+            <table class="keys-table">
+              <thead><tr><th>Key</th><th>What it does</th></tr></thead>
+              <tbody>
+                <tr class="keys-sub"><th colspan="2">Home page, card editor and help</th></tr>
+                <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd></td><td>in the text box: start studying · in the card editor: add a card · in the edit dialog: save</td></tr>
+                <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd></td><td>in a question of the card editor: make the selected text a cloze gap (with <kbd>Alt</kbd>: same number as the last gap)</td></tr>
+                <tr><td><kbd>/</kbd></td><td>in the card editor: jump to the search box · on this help page: jump to <em>Find a feature</em> (<kbd>Esc</kbd> clears either)</td></tr>
+                <tr class="keys-sub"><th colspan="2">While studying</th></tr>
+                <tr><td><kbd>Space</kbd> or <kbd>Enter</kbd></td><td>flip the card</td></tr>
+                <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>previous / next card</td></tr>
+                <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Again / Hard / Good / Easy · in an exam: <kbd>1</kbd> = wrong, <kbd>2</kbd> = right · in multiple choice: pick an answer (also <kbd>A</kbd>–<kbd>D</kbd>)</td></tr>
+                <tr><td><kbd>H</kbd></td><td>show a hint (press again for more)</td></tr>
+                <tr><td><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd></td><td>undo the last rating, pick or hidden card</td></tr>
+                <tr><td><kbd>S</kbd></td><td>star the card, or take the star away</td></tr>
+                <tr><td><kbd>E</kbd></td><td>edit the card</td></tr>
+                <tr><td><kbd>X</kbd></td><td>hide the card, then <kbd>B</kbd> = bury, <kbd>S</kbd> = suspend</td></tr>
+                <tr><td><kbd>/</kbd></td><td>search the cards (<kbd>↓</kbd> <kbd>↑</kbd> move through the results, <kbd>Enter</kbd> goes to the first one)</td></tr>
+                <tr><td><kbd>F</kbd></td><td>focus mode on or off</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>leave focus mode, close a dialog or an enlarged picture</td></tr>
+              </tbody>
+            </table>
+            <p>Tooltips on the buttons name their key too: hover a button to see it.</p>
+          </section>
+
+          <section class="help-topic" id="help-privacy" aria-labelledby="help-privacy-t">
+            <h4 id="help-privacy-t" tabindex="-1">Privacy, offline use and dark mode</h4>
+            <p>Index Cards runs entirely in your browser. The cards you open or paste, your progress, recent sets and editor drafts are saved only in this browser (local storage) and are never sent anywhere. To format cards, the page uses Markdown and formula libraries that come with it in the <code>vendor</code> folder (only if they are missing does it load them from the jsDelivr CDN), and loads SheetJS from its CDN when you open an Excel file; pictures given as web addresses load from their own sites, and a set opened from a web address is downloaded from where it is hosted. A share link carries the cards inside the link itself; that part of the link is never sent to any server, but anyone you send it to can read the cards. Clearing this site’s data in the browser deletes everything it saved.</p>
+            <p>Use the app online, or download it and open <code>index.html</code> to use it without internet (keep the <code>vendor</code> folder next to it). It follows your device’s light or dark mode and works on phones, tablets and computers.</p>
+          </section>
+        </div>
       </div>
     </section>
 
@@ -7428,6 +7762,86 @@ kbd {
   els.helpBtn.addEventListener('click', () => openSide('help', els.helpBtn));
   els.statsBackBtn.addEventListener('click', closeSide);
   els.helpBackBtn.addEventListener('click', closeSide);
+
+  // ---------- Help & features (O-03) ----------
+  // The overview links to the topics below. Links are handled here instead of by the browser so
+  // the address keeps its share-link "#set=…" part. The filter box shows only the features and
+  // topics that contain every typed word (case and accents ignored, like the card search).
+  const helpFilter = $('help-filter');
+  const helpFilterCount = $('help-filter-count');
+  const helpEmpty = $('help-empty');
+  const helpTopics = [...els.helpView.querySelectorAll('.help-topic')];
+  const helpTiles = [...els.helpView.querySelectorAll('.feature-list li')];
+  const helpFolded = new Map();
+  const foldedOf = (el) => {
+    if (!helpFolded.has(el)) helpFolded.set(el, foldText(el.textContent.replace(/\s+/g, ' ')).folded);
+    return helpFolded.get(el);
+  };
+
+  function filterHelp() {
+    const terms = searchTerms(helpFilter.value);
+    const on = terms.length > 0;
+    let topics = 0;
+    let tiles = 0;
+    helpTopics.forEach((t) => { t.hidden = on && !matchesAll(foldedOf(t), terms); if (!t.hidden) topics++; });
+    helpTiles.forEach((li) => { li.hidden = on && !matchesAll(foldedOf(li), terms); if (!li.hidden) tiles++; });
+    els.helpView.querySelectorAll('.help-group').forEach((g) => { g.hidden = !g.querySelector('.help-topic:not([hidden])'); });
+    els.helpView.querySelectorAll('.feature-group').forEach((g) => { g.hidden = !g.querySelector('li:not([hidden])'); });
+    $('help-overview').hidden = on && !tiles;
+    helpEmpty.hidden = !on || topics + tiles > 0;
+    helpFilterCount.textContent = !on ? '' : topics ? `${topics} topic${topics === 1 ? '' : 's'}` : 'No match';
+  }
+  function clearHelpFilter() {
+    if (!helpFilter.value) return;
+    helpFilter.value = '';
+    filterHelp();
+  }
+
+  function showHelpTopic(id) {
+    const topic = document.getElementById(id);
+    if (!topic || !els.helpView.contains(topic)) return;
+    if (topic.hidden || topic.closest('[hidden]')) clearHelpFilter();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    topic.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    const heading = topic.querySelector('h3, h4') || topic;
+    heading.focus({ preventScroll: true });
+    els.helpView.querySelectorAll('.is-target').forEach((t) => t.classList.remove('is-target'));
+    topic.classList.add('is-target');
+  }
+
+  els.helpView.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#help-"]');
+    if (!a) return;
+    e.preventDefault();
+    showHelpTopic(a.getAttribute('href').slice(1));
+  });
+  helpFilter.addEventListener('input', filterHelp);
+  helpFilter.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && helpFilter.value) { e.preventDefault(); clearHelpFilter(); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      // Enter goes to the first topic whose title matches ("exam" → Exam, not a topic that
+      // only mentions an example), else to the first topic that matches at all
+      const terms = searchTerms(helpFilter.value);
+      const shown = helpTopics.filter((t) => !t.hidden);
+      const first = shown.find((t) => matchesAll(foldedOf(t.querySelector('h4')), terms)) || shown[0];
+      if (terms.length && first) showHelpTopic(first.id);
+    }
+  });
+  $('help-filter-clear').addEventListener('click', () => { clearHelpFilter(); helpFilter.focus(); });
+  els.helpBtn.addEventListener('click', () => {
+    clearHelpFilter();
+    els.helpView.querySelectorAll('.is-target').forEach((t) => t.classList.remove('is-target'));
+  });
+  // "/" on the help page jumps to the filter box
+  document.addEventListener('keydown', (e) => {
+    if (els.helpView.hidden || e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    e.preventDefault();
+    helpFilter.focus();
+    helpFilter.select();
+  });
   els.ankiBtn.addEventListener('click', downloadAnki);
   els.printBtn.addEventListener('click', () => window.print());
   [els.printSize, els.printFlip, els.printCutlines, els.printNames].forEach((el) => el.addEventListener('change', buildPrintPreview));
