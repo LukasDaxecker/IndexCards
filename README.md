@@ -22,6 +22,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Graded rating** – rate each card *Again*, *Hard*, *Good* or *Easy* like in Anki (<kbd>1</kbd>–<kbd>4</kbd>), and **review only the wrong cards** (remembered per card set in the browser; see [Graded rating](#graded-rating))
 - **Undo the last rating** – take back a mis-tap with *↶ Undo*, <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd>, even from the end-of-round page
 - **Hide cards** without deleting them (*⊘ Hide* or <kbd>X</kbd>): **bury** a card until tomorrow, or **suspend** it until you bring it back, e.g. a card you know perfectly or one that's off-topic. Hidden cards are left out of every mode (also reviews, quick sessions and exams); *⊘ n hidden* lists them with a *Bring back* button (see [Hiding cards](#hiding-cards))
+- **Star tricky cards** (*☆* or <kbd>S</kbd>) and study only the starred ones with *★ n starred* or *★ Study starred* at the end of a round; stars stay until you remove them (see [Starred cards](#starred-cards))
 - **Wrong cards come back** 3–5 cards later in the same round, so you fix them while they’re fresh (not in exam mode)
 - **Leech cards** – a card missed 5 times in a row is tagged 🪱 *Leech* and comes up more often until you know it again (see [Leech cards](#leech-cards))
 - **Multiple choice** – pick the right answer out of four; the wrong options are answers from other cards (same chapter first). Switch between flip cards and multiple choice any time
@@ -95,6 +96,17 @@ While studying, press <kbd>X</kbd> (or *⊘ Hide*) and choose:
 - **⏸️ Suspend** (<kbd>S</kbd>) – the card is skipped until you bring it back.
 
 The card leaves the current round straight away; <kbd>U</kbd> undoes it. *⊘ n hidden* above the card lists the hidden cards, where you can bring them back one by one or all at once; they come up again from the next round. Like the wrong cards, hidden cards are saved in the browser per card set and card direction (studying both directions, each way can be hidden on its own). Nothing in the card file changes.
+
+### Starred cards
+
+While studying, press <kbd>S</kbd> (or *☆* above the card) to star a tricky card, e.g. one you want to go over again before an exam; press it again to remove the star. Starred cards show a ★ next to their name.
+
+- **★ n starred** above the card, or **★ Study starred** at the end of a round, starts a round with only the starred cards; **All cards** goes back to the whole set.
+- Unlike the wrong-card list, a star stays until you remove it, whether you rate the card right or wrong.
+- Cards can be starred during an exam too; the starred round itself is only available outside an exam.
+- Hidden (buried or suspended) cards are left out of a starred round.
+
+Stars are saved in the browser per card set and card direction, like the wrong cards, and are kept when you edit a card while studying. Nothing in the card file changes.
 
 ### Graded rating
 
@@ -262,6 +274,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 | <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> | Pick an option (multiple choice) |
 | <kbd>U</kbd> / <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> | Undo the last rating, pick or hidden card (press again to go further back) |
 | <kbd>H</kbd> | Show a hint (press again for more) |
+| <kbd>S</kbd> | Star the card on screen, or remove its star |
 | <kbd>E</kbd> | Edit the card on screen (not during an exam) |
 | <kbd>X</kbd> | Hide the card on screen, then <kbd>B</kbd> = bury until tomorrow, <kbd>S</kbd> = suspend (not during an exam) |
 | <kbd>F</kbd> | Focus mode on/off (<kbd>Esc</kbd> leaves it) |
