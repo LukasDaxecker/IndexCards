@@ -1724,7 +1724,7 @@ kbd {
         <h3>Card direction</h3>
         <p>Under <strong>Card direction</strong> on the home page (below the study modes), choose what you see first. <strong>Answer → Question</strong> shows the answer and you recall the question, which is useful for terms and definitions. <strong>⇄ Both directions</strong> works like Anki’s “Basic and reversed”: every card comes once each way, so a set of 20 cards gives 40 to study. Reversed cards are labelled <strong>⇄ Answer</strong> on the front. The choice applies to every mode and is remembered in this browser. Each direction keeps its own list of wrong cards and quick-session progress; editing a reversed card still changes the original question and answer.</p>
         <h3>Card order</h3>
-        <p>Cards come in a new random order every time, in every mode. Turn <strong>Shuffle</strong> off to go through them in the order of the file instead; it stays off until you load a set again.</p>
+        <p>Cards come in a new random order every time, in every mode. Turn <strong>Shuffle</strong> off to go through them in the order of the file instead; it stays off until you load a set again. Switching it during a round only re-orders the cards still to come.</p>
         <h3>Again, Hard, Good, Easy</h3>
         <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again counts as wrong; Hard, Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
         <h3>Wrong cards come back</h3>
@@ -5845,7 +5845,6 @@ kbd {
   function render() {
     const idx = deck[pos];
     const card = cards[idx];
-    const total = deck.length;
 
     startCardClock();
     hintLevel = 0;
@@ -6378,18 +6377,15 @@ kbd {
     els.shuffleBtn.setAttribute('aria-pressed', String(shuffled));
     if (els.studyMain.hidden) return; // takes effect when the next round starts
 
-    // Re-order the cards of the round; retries still waiting are dropped.
-    const current = deck[pos];
-    if (shuffled) {
-      deck = shuffleArray(roundCards);
-      pos = 0;
-    } else {
-      deck = roundCards.slice().sort((a, b) => a - b);
-      pos = deck.indexOf(current); // stay on the same card
-    }
-    roundCards = deck.slice();
-    retrySlots = deck.map(() => null);
-    choiceSlots = deck.map(() => null);
+    // Re-order only the cards still to come; retries still waiting are dropped. The cards
+    // already had and the one on screen stay where they are (with their ratings and picks),
+    // so no card is skipped and none comes up twice.
+    const keep = pos + 1;
+    const had = new Set(deck.slice(0, keep));
+    const rest = roundCards.filter((i) => !had.has(i));
+    deck = deck.slice(0, keep).concat(shuffled ? shuffleArray(rest) : rest.sort((a, b) => a - b));
+    retrySlots = retrySlots.slice(0, keep).concat(rest.map(() => null));
+    choiceSlots = choiceSlots.slice(0, keep).concat(rest.map(() => null));
     undoStack = [];   // the old positions no longer exist
     render();
   }

@@ -18,7 +18,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)
 - **Hints** – reveal a significant keyword (never a filler word like "Die" or "The"), then the first line of the answer before flipping (<kbd>H</kbd>)
 - **Focus mode** – full screen with only the card (<kbd>F</kbd>)
-- Cards come in **random order** in every mode (turn **Shuffle** off for the original order)
+- Cards come in **random order** in every mode (turn **Shuffle** off for the original order; switching it mid-round only re-orders the cards still to come)
 - **Graded rating** – rate each card *Again*, *Hard*, *Good* or *Easy* like in Anki (<kbd>1</kbd>–<kbd>4</kbd>), and **review only the wrong cards** (remembered per card set in the browser; see [Graded rating](#graded-rating))
 - **Undo the last rating** – take back a mis-tap with *↶ Undo*, <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd>, even from the end-of-round page
 - **Hide cards** without deleting them (*⊘ Hide* or <kbd>X</kbd>): **bury** a card until tomorrow, or **suspend** it until you bring it back, e.g. a card you know perfectly or one that's off-topic. Hidden cards are left out of every mode (also reviews, quick sessions and exams); *⊘ n hidden* lists them with a *Bring back* button (see [Hiding cards](#hiding-cards))
