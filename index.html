@@ -26,6 +26,7 @@
   --right: #2e7d4f;
   --wrong: #b42318;
   --warn: #9a5800;
+  --easy: #1f5fa8;
   --on-color: #ffffff;
   --error: #b42318;
   --radius: 18px;
@@ -46,6 +47,7 @@
     --right: #5fbf86;
     --wrong: #f97066;
     --warn: #f0b35a;
+    --easy: #7ab3f0;
     --on-color: #111111;
     --error: #f97066;
     --shadow: 0 10px 30px rgba(0, 0, 0, .45);
@@ -146,6 +148,25 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 @media (prefers-color-scheme: dark) {
   .btn-right, .btn-wrong { color: #111; }
 }
+
+/* Graded rating (L-02): Again / Hard / Good / Easy */
+.btn-grade {
+  --g: var(--accent);
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+  padding-inline: 6px;
+  background: var(--g);
+  color: var(--on-color);
+  line-height: 1.2;
+}
+.btn-grade:hover:not(:disabled) { filter: brightness(1.08); }
+.btn-grade[data-grade="1"] { --g: var(--wrong); }
+.btn-grade[data-grade="2"] { --g: var(--warn); }
+.btn-grade[data-grade="3"] { --g: var(--right); }
+.btn-grade[data-grade="4"] { --g: var(--easy); }
+.grade-key { font-size: .7rem; font-weight: 600; opacity: .8; }
+@media (hover: none) { .grade-key { display: none; } }   /* touch screens have no number keys */
 
 .file-btn { position: relative; overflow: hidden; }
 .file-btn input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
@@ -274,6 +295,8 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 }
 .badge.is-wrong { color: var(--wrong); }
 .badge.is-right { color: var(--right); }
+.badge.is-hard { color: var(--warn); }
+.badge.is-easy { color: var(--easy); }
 .badge.is-retry { color: var(--accent); }
 
 /* Body of a face: picture (optional) + text */
@@ -511,7 +534,7 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 /* ---------- Right / Wrong ---------- */
 .rate-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   visibility: hidden;                 /* reserves space so nothing jumps */
   opacity: 0;
@@ -524,6 +547,11 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
   transform: none;
   transition: opacity .25s .15s, transform .25s .15s, visibility 0s;
 }
+
+.rate-row.is-exam { grid-template-columns: 1fr 1fr; }
+.rate-row:not(.is-exam) .btn-exam-rate,
+.rate-row.is-exam .btn-grade { display: none; }
+@media (max-width: 380px) { .rate-row { gap: 6px; } .btn-grade { font-size: .9rem; } }
 
 /* ---------- Multiple choice ---------- */
 .study-main.is-mc .card-face { min-height: clamp(170px, 28vh, 300px); }
@@ -591,6 +619,8 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 .undo-text { font-variant-numeric: tabular-nums; }
 .undo-text .ok { color: var(--right); font-weight: 700; }
 .undo-text .no { color: var(--wrong); font-weight: 700; }
+.undo-text .hard { color: var(--warn); font-weight: 700; }
+.undo-text .easy { color: var(--easy); font-weight: 700; }
 
 /* ---------- Navigation ---------- */
 .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -1560,7 +1590,7 @@ kbd {
             <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the text box starts studying</li>
             <li><kbd>Space</kbd> flips a card, <kbd>←</kbd> <kbd>→</kbd> move between cards</li>
             <li><kbd>H</kbd> (or <strong>💡 Hint</strong>) shows a hint on the front: first a keyword of the answer (never a filler word like “Die” or “The”), then its first line</li>
-            <li><kbd>1</kbd> = wrong, <kbd>2</kbd> = right</li>
+            <li><kbd>1</kbd> = Again, <kbd>2</kbd> = Hard, <kbd>3</kbd> = Good, <kbd>4</kbd> = Easy (in an exam: <kbd>1</kbd> = wrong, <kbd>2</kbd> = right)</li>
             <li><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> (or <strong>↶ Undo</strong>) takes back your last rating or multiple-choice pick and goes back to that card, e.g. after a mis-tap. Press it again to go further back.</li>
             <li><kbd>E</kbd> (or <strong>✎ Edit</strong>) fixes a typo in the card on screen without leaving the session. The change goes into the set and your editor draft, and your progress is kept. <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels. Not available during an exam. If the new question matches another card, a warning says which one.</li>
             <li><kbd>F</kbd> turns focus mode on or off (only the card, full screen), <kbd>Esc</kbd> leaves it</li>
@@ -1569,8 +1599,10 @@ kbd {
           <p>Under <strong>Card direction</strong> on the home page, choose what you see first. <strong>Answer → Question</strong> shows the answer and you recall the question, which is useful for terms and definitions. <strong>⇄ Both directions</strong> works like Anki’s “Basic and reversed”: every card comes once each way, so a set of 20 cards gives 40 to study. Reversed cards are labelled <strong>⇄ Answer</strong> on the front. The choice applies to every mode and is remembered in this browser. Each direction keeps its own list of wrong cards and quick-session progress; editing a reversed card still changes the original question and answer.</p>
           <h3>Card order</h3>
           <p>Cards come in a new random order every time, in every mode. Turn <strong>Shuffle</strong> off to go through them in the order of the file instead; it stays off until you load a set again.</p>
+          <h3>Again, Hard, Good, Easy</h3>
+          <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again counts as wrong; Hard, Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
           <h3>Wrong cards come back</h3>
-          <p>When you rate a card ✗ Wrong while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
+          <p>When you rate a card <strong>Again</strong> while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
           <h3>Multiple choice</h3>
           <p>Each question shows four possible answers: the right one and three answers taken from other cards, preferably from the same chapter (the part of the <code>name</code> before the first dot). Pick one with a click or <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd>; the card then flips to show the full answer. Your pick counts as ✓ Right or ✗ Wrong, so wrong cards come back and land on the review list just like when you rate yourself. Switch between flip cards and multiple choice at any time with the <strong>☑ Multiple choice</strong> button above the card. Sets with fewer than four different answers get fewer options.</p>
           <h3>Exam history</h3>
@@ -1794,7 +1826,7 @@ kbd {
         </div>
 
         <p id="flip-hint" class="hint">
-          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · 1 = wrong · 2 = right · U = undo · E = edit card · X = hide card · F = focus mode</span>
+          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · <span id="rate-keys">1 = again · 2 = hard · 3 = good · 4 = easy</span> · U = undo · E = edit card · X = hide card · F = focus mode</span>
         </p>
         <p id="mc-hint" class="hint" hidden>
           Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · U = undo · E = edit card · X = hide card · F = focus mode</span>
@@ -1811,9 +1843,14 @@ kbd {
           <div id="hint-row" class="hint-row">
             <button type="button" id="hint-btn" class="btn btn-ghost btn-small" title="Show a keyword of the answer (H)">💡 Hint</button>
           </div>
-          <div id="rate-row" class="rate-row" role="group" aria-label="Did you know the answer?">
-            <button type="button" id="wrong-btn" class="btn btn-wrong">✗ Wrong</button>
-            <button type="button" id="right-btn" class="btn btn-right">✓ Right</button>
+          <div id="rate-row" class="rate-row" role="group" aria-label="How well did you know the answer?">
+            <button type="button" class="btn btn-grade" data-grade="1" title="Didn’t know it: comes back in this round (1)">Again<span class="grade-key" aria-hidden="true">1</span></button>
+            <button type="button" class="btn btn-grade" data-grade="2" title="Knew it, but with real effort (2)">Hard<span class="grade-key" aria-hidden="true">2</span></button>
+            <button type="button" class="btn btn-grade" data-grade="3" title="Knew it after a little thought (3)">Good<span class="grade-key" aria-hidden="true">3</span></button>
+            <button type="button" class="btn btn-grade" data-grade="4" title="Knew it straight away (4)">Easy<span class="grade-key" aria-hidden="true">4</span></button>
+            <!-- Exams are graded on right / wrong only -->
+            <button type="button" id="wrong-btn" class="btn btn-wrong btn-exam-rate">✗ Wrong</button>
+            <button type="button" id="right-btn" class="btn btn-right btn-exam-rate">✓ Right</button>
           </div>
         </div>
 
@@ -2063,6 +2100,8 @@ kbd {
     hiddenStatus: $('hidden-status'),
     unhideAllBtn: $('unhide-all-btn'),
     wrongBtn: $('wrong-btn'),
+    gradeBtns: [...document.querySelectorAll('#rate-row .btn-grade')],
+    rateKeys: $('rate-keys'),
     rightBtn: $('right-btn'),
     flipHint: $('flip-hint'),
     hint: $('card-hint'),
@@ -2229,6 +2268,8 @@ kbd {
   let shuffled = true;       // random card order in every mode (Shuffle off = original order)
   let mode = 'all';          // 'all' | 'review' | 'exam'
   let results = new Map();   // card index → 'right' | 'wrong' (first rating this round; counts for the score)
+  let roundGrades = new Map(); // card index → 1–4 (Again/Hard/Good/Easy) of that first rating
+  let cardGrades = {};       // card index → { g, at, reps, lapses }: last graded rating, saved per card set (L-02)
   let wrong = new Set();     // card indices currently marked wrong (saved in the browser)
   let storageKey = null;
   let answerStyle = 'flip';  // 'flip' (flip + rate yourself) | 'mc' (multiple choice); exams always flip
@@ -2948,6 +2989,47 @@ kbd {
     } catch {
       /* storage unavailable (e.g. private mode): the list just lasts for this session */
     }
+  }
+
+  // ---------- Graded rating (L-02): Again / Hard / Good / Easy ----------
+  // Flip cards are rated on four levels like in Anki. Again counts as wrong (the card comes back
+  // in the round and goes on the review list); Hard, Good and Easy count as right. Multiple choice
+  // rates Good (right pick) or Again (wrong pick); exams keep ✓ / ✗ and are saved as Good / Again.
+  // The last grade of every card is saved per card set as { g, at, reps, lapses } so spaced
+  // repetition (L-01, later FSRS L-12) can decide when a card comes back.
+  const GRADES = { 1: 'Again', 2: 'Hard', 3: 'Good', 4: 'Easy' };
+  const GRADE_CLASS = { 1: 'is-wrong', 2: 'is-hard', 3: 'is-right', 4: 'is-easy' };
+  const GRADE_MARK = { 1: 'no', 2: 'hard', 3: 'ok', 4: 'easy' };
+  const gradesKey = () => storageKey.replace(':wrong:', ':grades:');
+  const gradeOf = (isRight) => (isRight ? 3 : 1);   // ✓ / ✗ and multiple choice
+
+  function loadGrades() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(gradesKey()) || '{}');
+      const out = {};
+      if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+        for (const [k, v] of Object.entries(saved)) {
+          const i = Number(k);
+          if (Number.isInteger(i) && i >= 0 && i < cards.length && v && GRADES[v.g]) out[i] = v;
+        }
+      }
+      return out;
+    } catch { return {}; }
+  }
+
+  function saveGrades() {
+    try { localStorage.setItem(gradesKey(), JSON.stringify(cardGrades)); } catch { /* not critical */ }
+  }
+
+  function noteGrade(idx, g) {
+    const prev = cardGrades[idx] || { reps: 0, lapses: 0 };
+    cardGrades[idx] = {
+      g,
+      at: Date.now(),
+      reps: (Number(prev.reps) || 0) + 1,
+      lapses: (Number(prev.lapses) || 0) + (g === 1 && prev.g && prev.g > 1 ? 1 : 0),   // forgotten after knowing it
+    };
+    saveGrades();
   }
 
   // ---------- Quick sessions: which cards were already had (per card set) ----------
@@ -4472,6 +4554,7 @@ kbd {
       sessionSize = quick ? QUICK_SIZE : 0;
       storageKey = progressKey();
       wrong = loadWrong();
+      cardGrades = loadGrades();
       covered = loadCovered();
       quick = loadQuick();
       loadHidden();
@@ -5150,6 +5233,7 @@ kbd {
     retryStats = new Map();
     pos = 0;
     results = new Map();
+    roundGrades = new Map();
     undoStack = [];
     els.summary.hidden = true;
     els.examSetup.hidden = true;
@@ -5174,6 +5258,7 @@ kbd {
     retryStats = new Map();
     pos = 0;
     results = new Map();
+    roundGrades = new Map();
     undoStack = [];
     els.shuffleBtn.disabled = false;
     timerReset();
@@ -5237,6 +5322,11 @@ kbd {
     if (unrated) notes.push(isExam ? `${unrated} not answered (counted as wrong)` : `${unrated} not rated (counted as not correct)`);
     if (!isExam && session && !session.review) notes.push(`quick session ${session.num} · ${session.seen} of ${session.of} cards had in this cycle`);
     if (!isExam && answerStyle === 'mc') notes.push('multiple choice');
+    if (!isExam && roundGrades.size) {
+      const n = [0, 0, 0, 0, 0];
+      roundCards.forEach((i) => { const g = roundGrades.get(i); if (g) n[g]++; });
+      notes.push([1, 2, 3, 4].map((g) => `${GRADES[g]} ${n[g]}`).join(' / '));
+    }
     if (!isExam && retryStats.size) {
       const fixed = [...retryStats.values()].filter((r) => r.fixed).length;
       notes.push(`${fixed} of ${retryStats.size} wrong card${retryStats.size === 1 ? '' : 's'} right on retry`);
@@ -5314,9 +5404,11 @@ kbd {
   function setBadge(idx) {
     const slot = retrySlots[pos];
     const result = slot ? slot.result : results.get(idx);
+    const g = slot ? slot.grade : roundGrades.get(idx);
     let text = '';
     let cls = '';
     if (slot && !result) { text = '↻ Retry'; cls = 'is-retry'; }
+    else if (g) { text = GRADES[g]; cls = GRADE_CLASS[g]; }
     else if (result === 'right') { text = '✓ Right'; cls = 'is-right'; }
     else if (result === 'wrong') { text = '✗ Wrong'; cls = 'is-wrong'; }
     else if (mode === 'all' && wrong.has(idx)) { text = 'Missed before'; cls = 'is-wrong'; }
@@ -5364,6 +5456,11 @@ kbd {
     // Card direction badge (nothing for the usual question → answer)
     els.dirLabel.hidden = direction === 'forward';
     els.dirLabel.textContent = direction === 'both' ? '⇄ Both directions' : '⇄ Answer → Question';
+
+    // Rating buttons: four levels, or ✓ / ✗ in an exam
+    els.rateRow.classList.toggle('is-exam', Boolean(exam));
+    els.rateRow.setAttribute('aria-label', exam ? 'Did you know the answer?' : 'How well did you know the answer?');
+    els.rateKeys.textContent = exam ? '1 = wrong · 2 = right' : '1 = again · 2 = hard · 3 = good · 4 = easy';
 
     // Buttons
     els.examBtn.hidden = Boolean(exam);
@@ -5444,9 +5541,13 @@ kbd {
     if (pos > 0) { pos--; render(); }
   }
 
-  function rate(isRight) {
+  // grade: 1–4 (Again/Hard/Good/Easy); true / false for ✓ / ✗ in an exam.
+  function rate(grade) {
     if (!flipped || els.studyMain.hidden || isMc()) return;
-    record(isRight);
+    const g = typeof grade === 'boolean' ? gradeOf(grade) : grade;
+    if (!GRADES[g]) return;
+    if (exam ? typeof grade !== 'boolean' : typeof grade === 'boolean') return;   // exams: ✓/✗ only; study: 1–4 only
+    record(g > 1, g, !exam);
     if (exam && pos === deck.length - 1 && deck.length - results.size > 0) {
       // Last question rated but some earlier ones are still open: stay so they can go back.
       render();
@@ -5458,23 +5559,32 @@ kbd {
   }
 
   // Saves the answer for the card on screen (score, review list, retries). Used by rating and multiple choice.
-  function record(isRight) {
+  // grade: what is saved for spaced repetition; graded: the rating was one of the four buttons
+  // (shown as Again/Hard/Good/Easy in the badge, Undo bar and review page instead of ✓ / ✗).
+  function record(isRight, grade = gradeOf(isRight), graded = false) {
     const ms = cardAnswerMs();
     pushUndo(isRight);
     const snap = undoStack[undoStack.length - 1];
     snap.ms = ms;   // so Undo takes the same answer time off again
+    snap.grade = graded ? grade : null;
     logReview(1, snap.day, { right: isRight, ms });
     const idx = deck[pos];
     const slot = retrySlots[pos];
     if (slot) {
       // A retry: the first rating still counts for the score and the review list.
       slot.result = isRight ? 'right' : 'wrong';
+      slot.grade = graded ? grade : null;
       const stats = retryStats.get(idx);
       stats.fixed = isRight;
     } else {
       results.set(idx, isRight ? 'right' : 'wrong');
+      if (graded) roundGrades.set(idx, grade); else roundGrades.delete(idx);
       if (isRight) wrong.delete(idx); else wrong.add(idx);
       saveWrong();
+      // Like the review list, the saved grade follows the first rating of the round.
+      snap.prevGrade = Object.prototype.hasOwnProperty.call(cardGrades, idx) ? { ...cardGrades[idx] } : null;
+      snap.gradeSaved = true;
+      noteGrade(idx, grade);
     }
     if (!exam) {
       dropPendingRetries(idx);
@@ -5774,6 +5884,7 @@ kbd {
       retrySlots: retrySlots.map((s) => (s ? { ...s } : null)),
       choiceSlots: choiceSlots.map((s) => (s ? { options: s.options.slice(), picked: s.picked } : null)),
       results: new Map(results),
+      roundGrades: new Map(roundGrades),
       retryStats: new Map([...retryStats].map(([k, v]) => [k, { ...v }])),
       wrong: new Set(wrong),
       name: cards[deck[pos]].name,
@@ -5805,7 +5916,12 @@ kbd {
     retrySlots = snap.retrySlots;
     choiceSlots = snap.choiceSlots;
     results = snap.results;
+    roundGrades = snap.roundGrades;
     retryStats = snap.retryStats;
+    if (isRating && snap.gradeSaved) {
+      if (snap.prevGrade) cardGrades[snap.idx] = snap.prevGrade; else delete cardGrades[snap.idx];
+      saveGrades();
+    }
     wrong = snap.wrong;
     saveWrong();
 
@@ -5834,9 +5950,10 @@ kbd {
     const mark = document.createElement('span');
     let label;
     if (last.kind === 'rate') {
-      mark.className = last.isRight ? 'ok' : 'no';
-      mark.textContent = last.isRight ? '✓ Right' : '✗ Wrong';
-      label = `Undo rating ${last.isRight ? 'right' : 'wrong'} for card ${last.name}`;
+      const graded = Boolean(last.grade);
+      mark.className = graded ? GRADE_MARK[last.grade] : last.isRight ? 'ok' : 'no';
+      mark.textContent = graded ? GRADES[last.grade] : last.isRight ? '✓ Right' : '✗ Wrong';
+      label = `Undo rating ${graded ? GRADES[last.grade] : last.isRight ? 'right' : 'wrong'} for card ${last.name}`;
       els.summaryUndoBtn.textContent = `↶ Undo last rating (${last.name})`;
     } else {
       mark.textContent = last.kind === 'suspend' ? '⏸️ Suspended' : '💤 Buried';
@@ -6161,7 +6278,7 @@ kbd {
     storageKey = progressKey();
     if (storageKey === oldKey) return;
     try {
-      [':wrong:', ':covered:', ':quick:', ':suspended:', ':buried:', ':exams:'].forEach((kind) => {
+      [':wrong:', ':covered:', ':quick:', ':suspended:', ':buried:', ':exams:', ':grades:'].forEach((kind) => {
         const value = localStorage.getItem(oldKey.replace(':wrong:', kind));
         if (value !== null) localStorage.setItem(storageKey.replace(':wrong:', kind), value);
       });
@@ -6242,6 +6359,7 @@ kbd {
   els.summaryUndoBtn.addEventListener('click', undo);
   els.wrongBtn.addEventListener('click', () => rate(false));
   els.rightBtn.addEventListener('click', () => rate(true));
+  els.gradeBtns.forEach((b) => b.addEventListener('click', () => rate(Number(b.dataset.grade))));
   els.reviewBtn.addEventListener('click', () => {
     if (exam) { endExamEarly(); return; }
     startRound(mode === 'review' ? 'all' : 'review');
@@ -6522,8 +6640,13 @@ kbd {
           // 1–4 or A–D picks an option
           const k = /^[1-4]$/.test(e.key) ? Number(e.key) - 1 : OPTION_KEYS.indexOf(e.key.toUpperCase());
           if (e.key.length === 1 && k >= 0) { e.preventDefault(); pick(k); }
-        } else if (e.key === '1') rate(false);
-        else if (e.key === '2') rate(true);
+        } else if (exam) {
+          if (e.key === '1') rate(false);
+          else if (e.key === '2') rate(true);
+        } else if (/^[1-4]$/.test(e.key)) {
+          e.preventDefault();
+          rate(Number(e.key));
+        }
     }
   });
 

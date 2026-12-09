@@ -19,7 +19,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Hints** – reveal a significant keyword (never a filler word like "Die" or "The"), then the first line of the answer before flipping (<kbd>H</kbd>)
 - **Focus mode** – full screen with only the card (<kbd>F</kbd>)
 - Cards come in **random order** in every mode (turn **Shuffle** off for the original order)
-- **Rate yourself** ✓ Right / ✗ Wrong and **review only the wrong cards** (remembered per card set in the browser)
+- **Graded rating** – rate each card *Again*, *Hard*, *Good* or *Easy* like in Anki (<kbd>1</kbd>–<kbd>4</kbd>), and **review only the wrong cards** (remembered per card set in the browser; see [Graded rating](#graded-rating))
 - **Undo the last rating** – take back a mis-tap with *↶ Undo*, <kbd>U</kbd> or <kbd>Ctrl</kbd>+<kbd>Z</kbd>, even from the end-of-round page
 - **Hide cards** without deleting them (*⊘ Hide* or <kbd>X</kbd>): **bury** a card until tomorrow, or **suspend** it until you bring it back, e.g. a card you know perfectly or one that's off-topic. Hidden cards are left out of every mode (also reviews, quick sessions and exams); *⊘ n hidden* lists them with a *Bring back* button (see [Hiding cards](#hiding-cards))
 - **Wrong cards come back** 3–5 cards later in the same round, so you fix them while they’re fresh (not in exam mode)
@@ -90,6 +90,21 @@ While studying, press <kbd>X</kbd> (or *⊘ Hide*) and choose:
 
 The card leaves the current round straight away; <kbd>U</kbd> undoes it. *⊘ n hidden* above the card lists the hidden cards, where you can bring them back one by one or all at once; they come up again from the next round. Like the wrong cards, hidden cards are saved in the browser per card set and card direction (studying both directions, each way can be hidden on its own). Nothing in the card file changes.
 
+### Graded rating
+
+After flipping a card, rate how well you knew it:
+
+| Button | Key | Means | Counts as |
+|---|---|---|---|
+| **Again** | <kbd>1</kbd> | Didn't know it | wrong – comes back 3–5 cards later and goes on the review list |
+| **Hard** | <kbd>2</kbd> | Knew it, with real effort | right |
+| **Good** | <kbd>3</kbd> | Knew it after a little thought | right |
+| **Easy** | <kbd>4</kbd> | Knew it straight away | right |
+
+The badge on the card, the *↶ Undo* bar and the review page show the level you chose; the review page also counts how many cards got each level. Multiple choice rates a right pick as *Good* and a wrong one as *Again*. **Exams** keep ✓ Right / ✗ Wrong (<kbd>1</kbd> / <kbd>2</kbd>), since the grade only depends on right or wrong.
+
+The last level of every card (with how often it was rated and forgotten) is saved in the browser per card set and card direction. Like the review list, it follows your first rating of a card in a round. Spaced repetition will use it to decide when a card comes back.
+
 ### Daily goal and streak
 
 Under **Daily goal** on the home page, pick how many cards you want to rate per day: 10, 20 (the default), 30, 50, 100 or *Off*. Every rating counts, in any mode and any card set (flip cards, multiple choice, quick sessions, reviews, exams); *↶ Undo* takes it back again.
@@ -105,7 +120,7 @@ Goal, streak and calendar are saved in this browser only and shared by all card 
 
 Below the study calendar, **Answer time & retention** shows how your studying develops:
 
-- **Retention** – the share of your answers that were right (✓ Right, or the right multiple-choice pick).
+- **Retention** – the share of your answers that were right (Hard, Good or Easy, ✓ Right in an exam, or the right multiple-choice pick).
 - **Time per card** – how long a card was on screen before you rated it. The clock stops while the tab is in the background or a dialog is open, and a card counts at most 5 minutes, so a card left open doesn't distort the average.
 - Both are shown for the **last 30 days**, compared with the 30 days before once each period has at least 10 answers, and as **one bar per week** for the last 12 weeks. Hover or tap a bar for its numbers.
 
@@ -179,7 +194,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 ## Privacy
 
 - Everything happens in your browser. Card files you open or paste are never uploaded.
-- Progress (wrong cards, hidden cards, quick-session history, study calendar, daily goal and streak, answer times and retention), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
+- Progress (wrong cards, card ratings, hidden cards, quick-session history, study calendar, daily goal and streak, answer times and retention), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them.
 - Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites, and a set opened from a web address is downloaded from where it is hosted (only that file is requested; nothing is sent there). A share link carries the cards in its `#` part, which browsers never send to a server; anyone you send the link to can read the cards. Nothing else is requested; there is no tracking or analytics.
 
 ## Keyboard shortcuts
@@ -188,8 +203,8 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 |---|---|
 | <kbd>Space</kbd> / <kbd>Enter</kbd> | Flip card |
 | <kbd>←</kbd> <kbd>→</kbd> | Previous / next card |
-| <kbd>1</kbd> | Mark wrong |
-| <kbd>2</kbd> | Mark right |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> | Rate the flipped card Again / Hard / Good / Easy |
+| <kbd>1</kbd> / <kbd>2</kbd> | Mark wrong / right (exam mode) |
 | <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> | Pick an option (multiple choice) |
 | <kbd>U</kbd> / <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> | Undo the last rating, pick or hidden card (press again to go further back) |
 | <kbd>H</kbd> | Show a hint (press again for more) |
