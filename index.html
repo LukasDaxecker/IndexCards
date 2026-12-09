@@ -177,7 +177,7 @@ input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-o
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .toolbar-end { display: flex; align-items: center; gap: 4px; }
 @media (max-width: 420px) {
-  .focus-btn-text, .edit-btn-text, .hide-btn-text, .search-btn-text { display: none; }
+  .focus-btn-text, .edit-btn-text, .hide-btn-text, .search-btn-text, .type-btn-text { display: none; }
   .toolbar-end { gap: 0; }
   .toolbar-end .btn, #back-btn { padding-inline: 8px; }
   #back-btn { white-space: nowrap; }
@@ -667,6 +667,47 @@ div.search-hit .search-hit-a { display: block; }   /* not in this round: the who
 .choice-feedback { margin: 0; min-height: 1.5em; text-align: center; font-weight: 700; }
 .choice-feedback.is-right { color: var(--right); }
 .choice-feedback.is-wrong { color: var(--wrong); }
+
+/* ---------- Type your answer (L-05) ---------- */
+.type-box { display: flex; gap: 8px; align-items: stretch; }
+.type-box[hidden], .type-compare[hidden] { display: none; }
+.type-box textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 52px;
+  max-height: 30vh;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.45;
+  resize: vertical;
+}
+.type-box textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-color: var(--accent); }
+.type-box .btn { flex: none; }
+.type-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 560px) { .type-compare { grid-template-columns: 1fr; } }
+.type-col { min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.type-col-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.type-col-text { max-height: 32vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .98rem; line-height: 1.45; }
+.type-col-text.is-empty { color: var(--muted); font-style: italic; }
+.type-col mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--right) 24%, transparent); color: inherit; }
+.type-col .tw-miss { text-decoration: underline wavy var(--wrong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.type-verdict { grid-column: 1 / -1; margin: 0; text-align: center; font-size: .92rem; font-weight: 700; color: var(--muted); }
+.type-verdict.is-right { color: var(--right); }
+.type-verdict.is-partly { color: var(--warn); }
+.type-verdict.is-wrong { color: var(--wrong); }
+.type-setting { font-weight: 600; color: var(--muted); font-size: .92rem; }
 
 /* ---------- Undo last rating ---------- */
 .undo-row {
@@ -1760,6 +1801,7 @@ kbd {
           </select>
         </label>
         <p id="direction-desc" class="visually-hidden"></p>
+        <label class="check type-setting" title="Before flipping, type what you remember; after flipping it is shown next to the right answer. Also works in exams (T switches it while studying)."><input type="checkbox" id="setup-type-check"> ⌨ Type my answer before flipping</label>
       </section>
       </div>
     </section>
@@ -1910,6 +1952,7 @@ kbd {
             <ul class="feature-list">
               <li><a href="#help-study"><span class="fi" aria-hidden="true">↺</span><span><strong>Flip &amp; move</strong> Tap the card or <kbd>Space</kbd>; <kbd>←</kbd> <kbd>→</kbd> or swipe</span></a></li>
               <li><a href="#help-rating"><span class="fi" aria-hidden="true">🎚</span><span><strong>Rate yourself</strong> Again, Hard, Good, Easy (<kbd>1</kbd>–<kbd>4</kbd>)</span></a></li>
+              <li><a href="#help-typing"><span class="fi" aria-hidden="true">⌨</span><span><strong>Type your answer</strong> Write it first, then compare it with the card (<kbd>T</kbd>)</span></a></li>
               <li><a href="#help-hint"><span class="fi" aria-hidden="true">💡</span><span><strong>Hint</strong> A keyword of the answer before you flip (<kbd>H</kbd>)</span></a></li>
               <li><a href="#help-undo"><span class="fi" aria-hidden="true">↶</span><span><strong>Undo</strong> Take back a mis-tap (<kbd>U</kbd>)</span></a></li>
               <li><a href="#help-starred"><span class="fi" aria-hidden="true">☆</span><span><strong>Star a card</strong> Mark tricky cards for later (<kbd>S</kbd>)</span></a></li>
@@ -2055,6 +2098,12 @@ kbd {
           <section class="help-topic" id="help-rating" aria-labelledby="help-rating-t">
             <h4 id="help-rating-t" tabindex="-1">Again, Hard, Good, Easy</h4>
             <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again counts as wrong; Hard, Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
+          </section>
+
+          <section class="help-topic" id="help-typing" aria-labelledby="help-typing-t">
+            <h4 id="help-typing-t" tabindex="-1">Type your answer</h4>
+            <p>Recognising an answer on the back of a card is easier than recalling it. With <strong>⌨ Type answer</strong> above the card (or <kbd>T</kbd>, or <em>Type my answer before flipping</em> on the home page) a box below the card takes your answer first. <kbd>Enter</kbd> or <strong>Check</strong> flips the card and shows what you typed next to the right answer: the key words you got are marked, the ones you missed are underlined, and a line says how many match. Small typos count as right, filler words like “the” or “die” are left out, and numbers must match exactly. You still <a href="#help-rating">rate yourself</a>, so an answer in your own words is fine.</p>
+            <p><kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line, <kbd>Esc</kbd> leaves the box so the other keys work again. It works in exams too, and for <a href="#help-cloze">cloze cards</a> you type just the hidden text. Multiple choice switches it off; <strong>⌨ Type answer</strong> switches back. The setting is remembered in this browser.</p>
           </section>
 
           <section class="help-topic" id="help-hint" aria-labelledby="help-hint-t">
@@ -2208,6 +2257,7 @@ kbd {
                 <tr><td><kbd>Space</kbd> or <kbd>Enter</kbd></td><td>flip the card</td></tr>
                 <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>previous / next card</td></tr>
                 <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Again / Hard / Good / Easy · in an exam: <kbd>1</kbd> = wrong, <kbd>2</kbd> = right · in multiple choice: pick an answer (also <kbd>A</kbd>–<kbd>D</kbd>)</td></tr>
+                <tr><td><kbd>T</kbd></td><td>type your answer before flipping on or off · in the box: <kbd>Enter</kbd> = check, <kbd>Shift</kbd>+<kbd>Enter</kbd> = new line, <kbd>Esc</kbd> = back to the card</td></tr>
                 <tr><td><kbd>H</kbd></td><td>show a hint (press again for more)</td></tr>
                 <tr><td><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd></td><td>undo the last rating, pick or hidden card</td></tr>
                 <tr><td><kbd>S</kbd></td><td>star the card, or take the star away</td></tr>
@@ -2408,6 +2458,7 @@ kbd {
         <button type="button" id="hidden-btn" class="btn btn-ghost btn-small" aria-haspopup="dialog" title="Cards left out of studying: bring them back" hidden></button>
         <button type="button" id="starred-btn" class="btn btn-ghost btn-small" title="Study only the cards you starred" hidden></button>
         <button type="button" id="mc-btn" class="btn btn-ghost btn-small" aria-pressed="false">☑ Multiple choice</button>
+        <button type="button" id="type-btn" class="btn btn-ghost btn-small" aria-pressed="false" aria-label="Type your answer" title="Type your answer before flipping, then compare it with the right one (T)"><span aria-hidden="true">⌨</span> Type<span class="type-btn-text"> answer</span></button>
         <button type="button" id="exam-btn" class="btn btn-ghost btn-small">🎓 Exam</button>
         <button type="button" id="review-btn" class="btn btn-ghost btn-small"></button>
       </div>
@@ -2455,8 +2506,21 @@ kbd {
           </div>
         </div>
 
+        <!-- Type your answer (L-05): typed before flipping, shown next to the right answer after -->
+        <form id="type-box" class="type-box" novalidate hidden>
+          <label for="type-input" class="visually-hidden">Your answer</label>
+          <textarea id="type-input" rows="2" placeholder="Type your answer …" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-describedby="type-keys"></textarea>
+          <button type="submit" id="type-check-btn" class="btn btn-primary btn-small" title="Flip the card and compare (Enter)">Check</button>
+          <span id="type-keys" class="visually-hidden">Enter flips the card and compares your answer with the right one. Shift+Enter starts a new line, Escape leaves the box.</span>
+        </form>
+        <div id="type-compare" class="type-compare" hidden>
+          <div class="type-col"><span class="type-col-label">Your answer</span><div id="type-yours" class="type-col-text"></div></div>
+          <div class="type-col"><span id="type-right-label" class="type-col-label">Answer</span><div id="type-right" class="type-col-text"></div></div>
+          <p id="type-verdict" class="type-verdict" role="status" aria-live="polite"></p>
+        </div>
+
         <p id="flip-hint" class="hint">
-          Tap the card to flip<span class="kbd-hint"> · Space to flip · H = hint · ← → to navigate · <span id="rate-keys">1 = again · 2 = hard · 3 = good · 4 = easy</span> · U = undo · S = star · E = edit card · X = hide card · / = search · F = focus mode</span>
+          Tap the card to flip<span class="kbd-hint"> · Space to flip · T = type your answer · H = hint · ← → to navigate · <span id="rate-keys">1 = again · 2 = hard · 3 = good · 4 = easy</span> · U = undo · S = star · E = edit card · X = hide card · / = search · F = focus mode</span>
         </p>
         <p id="mc-hint" class="hint" hidden>
           Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · U = undo · S = star · E = edit card · X = hide card · / = search · F = focus mode</span>
@@ -2798,6 +2862,16 @@ kbd {
     choices: $('choices'),
     choiceList: $('choice-list'),
     choiceFeedback: $('choice-feedback'),
+    // type your answer (L-05)
+    typeBtn: $('type-btn'),
+    setupTypeCheck: $('setup-type-check'),
+    typeBox: $('type-box'),
+    typeInput: $('type-input'),
+    typeCompare: $('type-compare'),
+    typeYours: $('type-yours'),
+    typeRight: $('type-right'),
+    typeRightLabel: $('type-right-label'),
+    typeVerdict: $('type-verdict'),
     // review page
     summary: $('summary'),
     summaryTitle: $('summary-title'),
@@ -2964,6 +3038,8 @@ kbd {
   let storageKey = null;
   let answerStyle = 'flip';  // 'flip' (flip + rate yourself) | 'mc' (multiple choice); exams always flip
   let choiceSlots = [];      // parallel to `deck`: null until shown, then { options: [card indices], picked: card index | null }
+  let typingOn = false;      // type the answer before flipping (L-05); remembered in the browser
+  let typedAnswers = new Map(); // what was typed this round: card index (first showing) or its retry slot → text
   let answerKeys = [];       // normalised answer per card, to keep duplicate answers out of the options
   let mcSize = 0;            // options per question (≤ 4, fewer if the set has fewer different answers)
   let sessionSize = 0;       // cards per session: QUICK_SIZE in a quick session, 0 = all cards
@@ -3457,7 +3533,7 @@ kbd {
       els.studyMain.hidden = false;
       render();
       timerResume();
-      els.card.focus();
+      focusCard();
     }
   }
 
@@ -4455,7 +4531,7 @@ kbd {
         if (p && p.catch) p.catch(() => { focusUsesFullscreen = false; });
       } catch { focusUsesFullscreen = false; }
     }
-    els.card.focus();
+    focusCard();
   }
 
   function exitFocus() {
@@ -6377,6 +6453,7 @@ kbd {
     roundCards = deck.slice();
     retrySlots = deck.map(() => null);
     choiceSlots = deck.map(() => null);
+    typedAnswers = new Map();
     retryStats = new Map();
     pos = 0;
     results = new Map();
@@ -6389,7 +6466,7 @@ kbd {
     els.shuffleBtn.disabled = mode === 'exam';
     timerReset();
     render();
-    els.card.focus();
+    focusCard();
   }
 
   // Every card of the set is hidden: an empty round, so the review page says so and the
@@ -6554,6 +6631,7 @@ kbd {
     syncLinkTabs();
     els.rateRow.classList.toggle('is-visible', value);
     updateHintBtn();
+    paintTypeBox();
   }
 
   function setBadge(idx) {
@@ -6632,6 +6710,7 @@ kbd {
     els.mcBtn.setAttribute('aria-pressed', String(answerStyle === 'mc'));
     els.mcBtn.disabled = mcSize < 2;
     els.mcBtn.title = mcSize < 2 ? 'Needs at least two cards with different answers' : 'Pick the answer from several options';
+    els.typeBtn.setAttribute('aria-pressed', String(typingOn && !isMc()));
     if (exam) {
       els.reviewBtn.textContent = 'Hand in exam';
       els.reviewBtn.disabled = false;
@@ -6725,7 +6804,7 @@ kbd {
     } else {
       next();
     }
-    if (!els.studyMain.hidden) els.card.focus(); // so Space flips the next card
+    if (!els.studyMain.hidden) focusCard(); // so Space flips the next card
   }
 
   // Saves the answer for the card on screen (score, review list, retries). Used by rating and multiple choice.
@@ -7039,10 +7118,154 @@ kbd {
     answerStyle = answerStyle === 'mc' ? 'flip' : 'mc';
     if (!els.studyMain.hidden) {
       render();
-      els.card.focus();
+      focusCard();
     } else {
       updateSubbar();
     }
+  }
+
+  // ---------- Type your answer (L-05) ----------
+  // With typing on, a box below the card takes the answer before flipping. Enter (or Check) flips
+  // the card and shows the typed text next to the right one: key words of the answer (no filler
+  // words, see isSignificant) that were typed are marked, missing ones underlined. Small typos
+  // count (1 letter in words of 5+ letters, 2 in words of 9+), numbers must match exactly. It
+  // only helps judging: you still rate yourself, so a right answer in other words is no problem.
+  // What was typed stays while going back and forth in the round; a retry starts empty.
+  const TYPING_KEY = 'indexcards:typing';
+
+  function loadTyping() {
+    try { return localStorage.getItem(TYPING_KEY) === '1'; } catch { return false; }
+  }
+
+  function setTyping(on, save = true) {
+    typingOn = Boolean(on);
+    els.setupTypeCheck.checked = typingOn;
+    if (save) { try { localStorage.setItem(TYPING_KEY, typingOn ? '1' : '0'); } catch { /* not critical */ } }
+  }
+
+  function typingActive() {
+    return typingOn && !isMc() && !els.studyMain.hidden && deck.length > 0 && Boolean(cards[deck[pos]]);
+  }
+
+  const typedKey = () => retrySlots[pos] || deck[pos];
+
+  // Keyboard focus for the card on screen: the answer box while it is waiting for an answer.
+  function focusCard() {
+    if (typingActive() && !flipped) els.typeInput.focus({ preventScroll: true });
+    else els.card.focus();
+  }
+
+  // Words are compared lower-case, without accents and surrounding punctuation.
+  const matchKey = (w) => wordKey(w).normalize('NFKD').replace(/\p{M}+/gu, '');
+  const typoAllowance = (k) => (/\p{N}/u.test(k) ? 0 : k.length >= 9 ? 2 : k.length >= 5 ? 1 : 0);
+
+  // Levenshtein distance of a and b is at most `max` (stops early once a row is over it).
+  function withinEdits(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return false;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      let rowMin = i;
+      for (let j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        rowMin = Math.min(rowMin, cur[j]);
+      }
+      if (rowMin > max) return false;
+      prev = cur;
+    }
+    return prev[b.length] <= max;
+  }
+
+  const sameWord = (a, b) => a === b || withinEdits(a, b, Math.min(typoAllowance(a), typoAllowance(b)));
+
+  // keys: the answer's key words; hit: those that were typed; typedHit: typed words that match one.
+  function compareAnswer(typed, expected) {
+    const unique = (words) => [...new Set(words.map(matchKey).filter(Boolean))];
+    const typedKeys = unique(typed.split(/\s+/));
+    const words = expected.split(/\s+/).filter(Boolean);
+    let keys = unique(words.filter(isSignificant));
+    if (!keys.length) keys = unique(words);   // a short answer of filler words only, e.g. "Ja"
+    const hit = new Set(keys.filter((k) => typedKeys.some((t) => sameWord(k, t))));
+    const typedHit = new Set(typedKeys.filter((t) => keys.some((k) => sameWord(k, t))));
+    return { keys: new Set(keys), hit, typedHit };
+  }
+
+  // Fills `el` with `text`, marking words in `hit` and underlining words in `miss` (not in hit).
+  function fillMarked(el, text, hit, miss = null, empty = '') {
+    el.textContent = '';
+    el.classList.toggle('is-empty', !text);
+    if (!text) { el.textContent = empty; return; }
+    for (const part of text.split(/(\s+)/)) {
+      const k = /\S/.test(part) ? matchKey(part) : '';
+      if (k && hit.has(k)) {
+        const m = document.createElement('mark');
+        m.textContent = part;
+        el.append(m);
+      } else if (k && miss && miss.has(k)) {
+        const u = document.createElement('span');
+        u.className = 'tw-miss';
+        u.textContent = part;
+        el.append(u);
+      } else {
+        el.append(part);
+      }
+    }
+  }
+
+  function paintComparison(card, typed) {
+    const expected = plainText(choiceText(card)).trim();   // a cloze copy: its hidden text
+    const cmp = compareAnswer(typed, expected);
+    els.typeRightLabel.textContent = card.cloze ? 'Hidden text' : card.rev ? 'Question' : 'Answer';
+    fillMarked(els.typeYours, typed.trim(), cmp.typedHit, null, 'Nothing typed');
+    fillMarked(els.typeRight, expected, cmp.hit, cmp.keys);
+
+    const v = els.typeVerdict;
+    v.classList.remove('is-right', 'is-partly', 'is-wrong');
+    const total = cmp.keys.size;
+    const n = cmp.hit.size;
+    if (!typed.trim()) { v.textContent = 'You flipped without typing an answer.'; return; }
+    if (!total) { v.textContent = 'Compare your answer with the card.'; return; }
+    if (n === total) {
+      v.textContent = total === 1 ? '✓ Matches' : `✓ All ${total} key words match`;
+      v.classList.add('is-right');
+    } else if (total === 1) {
+      v.textContent = '✗ Doesn’t match';
+      v.classList.add('is-wrong');
+    } else {
+      v.textContent = `${n / total >= 0.5 ? '' : '✗ '}${n} of ${total} key words match · missing ones are underlined`;
+      v.classList.add(n / total >= 0.5 ? 'is-partly' : 'is-wrong');
+    }
+  }
+
+  // Shows the answer box before flipping and the comparison after it (or neither, with typing off).
+  function paintTypeBox() {
+    const on = typingActive();
+    els.typeBox.hidden = !on || flipped;
+    els.typeCompare.hidden = !on || !flipped;
+    if (!on) return;
+    const card = cards[deck[pos]];
+    const text = typedAnswers.get(typedKey()) || '';
+    if (els.typeInput.value !== text) els.typeInput.value = text;
+    els.typeInput.placeholder = card.cloze ? 'Type the hidden text …' : card.rev ? 'Type the question …' : 'Type your answer …';
+    if (flipped) paintComparison(card, text);
+  }
+
+  // Enter / Check: flip and compare, then the rating keys work on the card.
+  function checkTyped() {
+    if (!typingActive() || flipped) return;
+    typedAnswers.set(typedKey(), els.typeInput.value);
+    setFlipped(true);
+    els.card.focus();
+  }
+
+  function toggleTyping() {
+    const fromMc = isMc();
+    if (fromMc) { answerStyle = 'flip'; setTyping(true); }   // typing replaces the options
+    else setTyping(!typingOn);
+    if (els.studyMain.hidden || !deck.length) { updateSubbar(); return; }
+    if (fromMc) render();
+    else { paintTypeBox(); updateSubbar(); }
+    focusCard();
   }
 
   // ---------- Undo last rating ----------
@@ -7117,7 +7340,7 @@ kbd {
     const mc = isMc();
     if (!mc && isRating) setFlipped(true, true);   // the answer was already seen: rate it again straight away
     els.undoStatus.textContent = isRating ? `Rating for card ${snap.name} undone.` : `Card ${snap.name} is back in the round.`;
-    if (mc) focusFirstChoice(); else els.card.focus();
+    if (mc) focusFirstChoice(); else focusCard();
   }
 
   function updateUndo() {
@@ -7249,7 +7472,7 @@ kbd {
     els.undoStatus.textContent = how === 'suspend'
       ? `Card ${name} suspended.`
       : `Card ${name} buried until tomorrow.`;
-    if (pos < deck.length) { render(); els.card.focus(); }
+    if (pos < deck.length) { render(); focusCard(); }
     else showSummary();
   }
 
@@ -7674,7 +7897,7 @@ kbd {
   els.editDialog.addEventListener('close', () => {
     editingIdx = null;
     timerResume();
-    if (canEdit()) els.card.focus();
+    if (canEdit()) focusCard();
   });
 
   // Hide events
@@ -7692,7 +7915,7 @@ kbd {
     timerResume();
     const how = els.hideDialog.returnValue;
     if (how === 'bury' || how === 'suspend') hideCard(how);
-    else if (canHide()) els.card.focus();
+    else if (canHide()) focusCard();
   });
   els.hiddenBtn.addEventListener('click', openHiddenDialog);
   els.hiddenList.addEventListener('click', (e) => {
@@ -7704,12 +7927,20 @@ kbd {
     timerResume();
     if (!els.hiddenBtn.hidden) els.hiddenBtn.focus();
     else if (!els.summary.hidden) els.summaryTitle.focus();
-    else if (canHide()) els.card.focus();
+    else if (canHide()) focusCard();
   });
 
   els.loadBtn.addEventListener('click', () => loadCards());
   els.setupMcBtn.addEventListener('click', () => loadCards('mc'));
   els.mcBtn.addEventListener('click', toggleAnswerStyle);
+  els.typeBtn.addEventListener('click', toggleTyping);
+  els.setupTypeCheck.addEventListener('change', () => setTyping(els.setupTypeCheck.checked));
+  els.typeBox.addEventListener('submit', (e) => { e.preventDefault(); checkTyped(); });
+  els.typeInput.addEventListener('input', () => { if (typingActive()) typedAnswers.set(typedKey(), els.typeInput.value); });
+  els.typeInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); checkTyped(); }
+    else if (e.key === 'Escape') { e.preventDefault(); els.card.focus(); }   // back to the card's shortcuts
+  });
   els.setupQuickBtn.addEventListener('click', () => loadCards('flip', true));
   els.choiceList.addEventListener('click', (e) => {
     const btn = e.target.closest('.choice');
@@ -7717,13 +7948,13 @@ kbd {
   });
   els.backBtn.addEventListener('click', backToSetup);
   els.focusBtn.addEventListener('click', toggleFocus);
-  els.focusExitBtn.addEventListener('click', () => { exitFocus(); els.card.focus(); });
+  els.focusExitBtn.addEventListener('click', () => { exitFocus(); focusCard(); });
   els.shuffleBtn.addEventListener('click', toggleShuffle);
   els.nextBtn.addEventListener('click', next);
   els.prevBtn.addEventListener('click', prev);
   els.hintBtn.addEventListener('click', () => {
     showHint();
-    if (els.hintBtn.disabled) els.card.focus(); // keep keyboard users on the card
+    if (els.hintBtn.disabled) focusCard(); // keep keyboard users on the card
   });
   els.undoBtn.addEventListener('click', undo);
   els.summaryUndoBtn.addEventListener('click', undo);
@@ -7878,6 +8109,7 @@ kbd {
   function reloadSavedState() {
     dailyGoal = loadGoal();
     setDirection(loadDirection(), false);
+    setTyping(loadTyping(), false);
     if (storageKey && cards.length) {
       wrong = loadWrong();
       cardGrades = loadGrades();
@@ -8255,7 +8487,7 @@ kbd {
   });
   els.searchDialog.addEventListener('close', () => {
     timerResume();
-    if (canSearch()) els.card.focus();
+    if (canSearch()) focusCard();
   });
 
   els.editorSearch.addEventListener('input', applyEditorSearch);
@@ -8303,7 +8535,8 @@ kbd {
     if ((e.key === 's' || e.key === 'S') && canStar()) { e.preventDefault(); toggleStar(); return; }
     if (e.key === '/' && canSearch()) { e.preventDefault(); openSearch(); return; }
     if ((e.key === 'h' || e.key === 'H') && canHint()) { e.preventDefault(); showHint(); return; }
-    if (e.key === 'Escape' && focusMode) { e.preventDefault(); exitFocus(); els.card.focus(); return; }
+    if (e.key === 't' || e.key === 'T') { e.preventDefault(); toggleTyping(); return; }
+    if (e.key === 'Escape' && focusMode) { e.preventDefault(); exitFocus(); focusCard(); return; }
 
     switch (e.key) {
       case 'ArrowRight': e.preventDefault(); next(); break;
@@ -8338,6 +8571,7 @@ kbd {
     renderDeckMastery();
   });
   setDirection(loadDirection(), false);
+  setTyping(loadTyping(), false);
 
   renderToday();
   renderLibrary();

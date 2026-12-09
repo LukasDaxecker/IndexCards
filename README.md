@@ -16,6 +16,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Spreadsheet import** – open a `.csv`, `.tsv` or Excel file (`.xlsx`, `.xls`, `.ods`), or paste cells copied from a spreadsheet
 - **3D flip cards** – tap, click or press <kbd>Space</kbd> to flip
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)
+- **Type your answer** – write what you remember before flipping, then see it side by side with the real answer, key words marked (<kbd>T</kbd>; see [Type your answer](#type-your-answer))
 - **Hints** – reveal a significant keyword (never a filler word like "Die" or "The"), then the first line of the answer before flipping (<kbd>H</kbd>)
 - **Focus mode** – full screen with only the card (<kbd>F</kbd>)
 - Cards come in **random order** in every mode (turn **Shuffle** off for the original order; switching it mid-round only re-orders the cards still to come)
@@ -98,6 +99,18 @@ While studying, press <kbd>X</kbd> (or *⊘ Hide*) and choose:
 - **⏸️ Suspend** (<kbd>S</kbd>) – the card is skipped until you bring it back.
 
 The card leaves the current round straight away; <kbd>U</kbd> undoes it. *⊘ n hidden* above the card lists the hidden cards, where you can bring them back one by one or all at once; they come up again from the next round. Like the wrong cards, hidden cards are saved in the browser per card set and card direction (studying both directions, each way can be hidden on its own). Nothing in the card file changes.
+
+### Type your answer
+
+Recognising an answer on the back of a card is easier than recalling it. Turn on **⌨ Type answer** above the card (or press <kbd>T</kbd>, or tick *Type my answer before flipping* on the home page) and a box below the card takes your answer before you flip.
+
+- <kbd>Enter</kbd> or **Check** flips the card and shows *Your answer* next to the right one. Key words of the answer you typed are marked, missing ones are underlined, and a line says how many match.
+- Filler words ("the", "die", …) are ignored, small typos count (1 letter in words of 5+ letters, 2 in words of 9+), numbers must match exactly.
+- It is only a help for judging: you still rate the card yourself, so an answer in your own words is fine.
+- <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line, <kbd>Esc</kbd> leaves the box so the other shortcuts work again.
+- Works in exams too; for cloze cards you type only the hidden text. Multiple choice turns it off, **⌨ Type answer** turns it back on.
+
+The setting is remembered in the browser (and included in a progress backup).
 
 ### Starred cards
 
@@ -285,6 +298,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 | <kbd>1</kbd> / <kbd>2</kbd> | Mark wrong / right (exam mode) |
 | <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> | Pick an option (multiple choice) |
 | <kbd>U</kbd> / <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> | Undo the last rating, pick or hidden card (press again to go further back) |
+| <kbd>T</kbd> | Type your answer before flipping on/off; in the box: <kbd>Enter</kbd> = check, <kbd>Shift</kbd>+<kbd>Enter</kbd> = new line, <kbd>Esc</kbd> = back to the card |
 | <kbd>H</kbd> | Show a hint (press again for more) |
 | <kbd>S</kbd> | Star the card on screen, or remove its star |
 | <kbd>E</kbd> | Edit the card on screen (not during an exam) |
