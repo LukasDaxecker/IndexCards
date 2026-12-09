@@ -32,7 +32,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Daily goal & streak** – choose how many cards to rate per day (10–100, or off), follow today's progress in the goal line at the top of the home page and as 🎯 *12/20* while studying, and keep a 🔥 day streak going (see [Daily goal and streak](#daily-goal-and-streak))
 - **Study calendar** – a heatmap of the last 20 weeks on the **📊 Stats** page shows how many cards you rated each day; a dot marks days that reached the goal
 - **Answer time & retention** – the share of answers you got right and the average time per card, for the last 30 days (compared with the 30 days before) and week by week for the last 12 weeks (see [Answer time and retention](#answer-time-and-retention))
-- **Card editor** – create and edit cards in the browser and download them as `.json`; warns when a question already exists in the set
+- **Card editor** – create and edit cards in the browser and download them as `.json`; each card is just question and answer, with the optional name and pictures (🖼 *Picture*) out of the way, and saving, Anki/print export and *Start empty set* under **⋯ Save / export**; warns when a question already exists in the set
 - **Edit while studying** – fix a typo in the card on screen without leaving the session (<kbd>E</kbd>); the change goes into the set and your progress is kept
 - **Markdown & formulas** – bold, lists, code and LaTeX formulas via KaTeX
 - **Pictures** on cards (path, URL or embedded image)

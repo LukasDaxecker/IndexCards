@@ -1178,7 +1178,10 @@ kbd {
 
 /* ---------- Editor ---------- */
 .editor-title { margin: 0; font-size: 1.15rem; }
-.editor-sub { margin: 0; font-size: .9rem; }
+.editor-help { color: var(--muted); font-size: .9rem; }
+.editor-help > summary { width: fit-content; min-height: 32px; display: flex; align-items: center; cursor: pointer; font-weight: 600; border-radius: 6px; }
+.editor-help > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.editor-help ul { margin: 4px 0 0; padding-left: 1.2em; display: grid; gap: 4px; }
 .editor-notice { text-align: left; color: var(--accent); font-weight: 600; }
 
 .editor-list {
@@ -1187,14 +1190,14 @@ kbd {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .edit-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 10px 12px 12px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
@@ -1202,17 +1205,39 @@ kbd {
 }
 .edit-card.is-incomplete { border-color: var(--wrong); box-shadow: 0 0 0 1px var(--wrong); }
 
-.edit-card-head { display: flex; align-items: center; gap: 8px; }
+.edit-card-head { display: flex; align-items: center; gap: 4px; }
 .edit-card-num {
+  min-width: 2.2em;
   color: var(--muted);
-  font-size: .78rem;
+  font-size: .82rem;
   font-weight: 700;
-  letter-spacing: .08em;
-  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.edit-name { flex: 1; min-width: 0; }
-.delete-btn { color: var(--wrong); }
+/* The name is optional, so it looks like plain text until hovered or focused */
+.edit-card .edit-card-head input.edit-name {
+  flex: 1;
+  min-width: 0;
+  max-width: 14rem;
+  min-height: 36px;
+  margin-right: auto;
+  padding: 4px 8px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink);
+  font-size: .9rem;
+  font-weight: 600;
+}
+.edit-card .edit-card-head input.edit-name:hover,
+.edit-card .edit-card-head input.edit-name:focus { border-color: var(--line); background: var(--bg); }
+.edit-name::placeholder { font-weight: 400; }
+.btn-icon { min-width: 36px; padding-inline: 8px; }
+.pic-toggle { gap: 4px; color: var(--muted); }
+.pic-toggle.has-pic::after { content: ''; width: 7px; height: 7px; margin-left: 5px; border-radius: 50%; background: var(--accent); }
+.pic-toggle[aria-expanded="true"] { color: var(--ink); background: var(--bg); border-color: var(--line); }
+.delete-btn { color: var(--wrong); opacity: .55; }
+.edit-card:hover .delete-btn, .edit-card:focus-within .delete-btn, .delete-btn:focus-visible { opacity: 1; }
+@media (hover: none) { .delete-btn { opacity: 1; } }
 
 .edit-label {
   display: flex;
@@ -1225,8 +1250,11 @@ kbd {
 .edit-card textarea,
 .edit-card input[type="text"] { background: var(--bg); color: var(--ink); font-size: 1rem; font-weight: 400; }
 .edit-card textarea { field-sizing: content; }   /* grows with the text in modern browsers */
-.edit-question { min-height: 3.2em; }
-.edit-answer { min-height: 4.6em; }
+.edit-card textarea { padding: 8px 12px; line-height: 1.45; resize: vertical; }
+.edit-question { min-height: 2.6em; }
+.edit-card textarea.edit-question { font-weight: 600; }
+.edit-question::placeholder { font-weight: 400; }
+.edit-answer { min-height: 3.6em; }
 
 /* Duplicate question warning (editor and edit dialog) */
 .dup-warning {
@@ -1255,14 +1283,15 @@ kbd {
 .editor-dups { color: var(--warn); }
 
 /* Image slots in the editor */
-.img-slots { display: grid; gap: 10px; }
+.img-slots { display: grid; gap: 8px; }
+.img-slots[hidden] { display: none; }
 @media (min-width: 640px) { .img-slots { grid-template-columns: 1fr 1fr; } }
 .img-slot {
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  padding: 10px;
+  padding: 8px 10px;
   border: 1px dashed var(--line);
   border-radius: 10px;
 }
@@ -1284,8 +1313,7 @@ kbd {
 .slot-error { margin: 0; color: var(--wrong); font-size: .8rem; }
 .slot-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
-.editor-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.add-card { flex: 1; border-style: dashed; }
+.add-card { width: 100%; border-style: dashed; }
 
 .editor-footer {
   position: sticky;
@@ -1293,11 +1321,11 @@ kbd {
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: auto;
-  padding: 12px 0;
+  padding: 10px 0;
   border-top: 1px solid var(--line);
   background: var(--bg);
 }
@@ -1311,7 +1339,30 @@ kbd {
   font-size: .8rem;
   font-weight: 600;
 }
-.filename input { font-weight: 400; color: var(--ink); font-size: 1rem; }
+.filename input { font-weight: 400; color: var(--ink); font-size: 1rem; background: var(--bg); }
+
+/* "⋯ Save / export" menu in the editor footer; the panel opens upwards */
+.editor-more { position: relative; }
+.editor-more > summary { list-style: none; }
+.editor-more > summary::-webkit-details-marker { display: none; }
+.editor-more[open] > summary { background: var(--bg); }
+.editor-more-panel {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 2;
+  width: min(300px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .14);
+}
+.editor-more-panel .btn { justify-content: flex-start; }
+.more-danger { color: var(--wrong); border-top: 1px solid var(--line); border-radius: 0 0 10px 10px; }
 
 /* ---------- Export & print ---------- */
 .app:has(> #export-view:not([hidden])) { max-width: 1120px; }
@@ -1692,30 +1743,37 @@ kbd {
         <h2 id="editor-title" class="editor-title">Card editor</h2>
         <span id="editor-count" class="progress"></span>
       </div>
-      <p class="subtitle editor-sub">Your changes are kept as a draft in this browser while you work.</p>
-      <p class="subtitle editor-sub">Formatting: <code>**bold**</code>, <code>*italic*</code>, lists with <code>- </code>, <code>`code`</code> and formulas like <code>$a^2+b^2=c^2$</code>.</p>
+      <details class="editor-help">
+        <summary>Formatting &amp; tips</summary>
+        <ul>
+          <li>Formatting: <code>**bold**</code>, <code>*italic*</code>, lists with <code>- </code>, <code>`code`</code> and formulas like <code>$a^2+b^2=c^2$</code>.</li>
+          <li>The name (e.g. <code>1.1</code>) and pictures are optional.</li>
+          <li class="kbd-hint"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in a card adds a new card.</li>
+          <li>Your changes are kept as a draft in this browser while you work.</li>
+        </ul>
+      </details>
       <p id="editor-notice" class="notice editor-notice" role="status" hidden></p>
 
       <ol id="editor-list" class="editor-list"></ol>
 
-      <div class="editor-row">
-        <button type="button" id="add-card-btn" class="btn btn-secondary add-card">+ Add card</button>
-        <button type="button" id="clear-cards-btn" class="btn btn-ghost">Start empty set</button>
-      </div>
-      <p class="hint kbd-hint">Tip: Ctrl/⌘ + Enter in a card adds a new card.</p>
+      <button type="button" id="add-card-btn" class="btn btn-secondary add-card">+ Add card</button>
 
       <p id="editor-error" class="error" role="alert" hidden></p>
 
       <div class="editor-footer">
-        <label class="filename">
-          File name
-          <input id="filename-input" type="text" value="index-cards.json" spellcheck="false" autocomplete="off">
-        </label>
-        <div class="actions">
-          <button type="button" id="download-btn" class="btn btn-secondary">⬇ Download .json</button>
-          <button type="button" id="editor-export-btn" class="btn btn-secondary">⇩ Anki / print</button>
-          <button type="button" id="editor-study-btn" class="btn btn-primary">Study these cards</button>
-        </div>
+        <details id="editor-more" class="editor-more">
+          <summary class="btn btn-secondary">⋯ Save / export</summary>
+          <div class="editor-more-panel">
+            <label class="filename">
+              File name
+              <input id="filename-input" type="text" value="index-cards.json" spellcheck="false" autocomplete="off">
+            </label>
+            <button type="button" id="download-btn" class="btn btn-secondary">⬇ Download .json</button>
+            <button type="button" id="editor-export-btn" class="btn btn-secondary">⇩ Anki / print</button>
+            <button type="button" id="clear-cards-btn" class="btn btn-ghost more-danger">Start empty set</button>
+          </div>
+        </details>
+        <button type="button" id="editor-study-btn" class="btn btn-primary">Study these cards</button>
       </div>
     </section>
 
@@ -1779,21 +1837,22 @@ kbd {
       <li class="edit-card">
         <div class="edit-card-head">
           <span class="edit-card-num"></span>
-          <input class="edit-name" data-field="name" type="text" placeholder="Name, e.g. 1.1 (optional)" aria-label="Card name" autocomplete="off">
-          <button type="button" class="btn btn-ghost btn-small delete-btn">Delete</button>
+          <input class="edit-name" data-field="name" type="text" placeholder="Name (optional)" aria-label="Card name, optional" autocomplete="off">
+          <button type="button" class="btn btn-ghost btn-small pic-toggle" aria-expanded="false"><span aria-hidden="true">🖼</span> Picture</button>
+          <button type="button" class="btn btn-ghost btn-small btn-icon delete-btn" title="Delete card"><span aria-hidden="true">🗑</span></button>
         </div>
         <label class="edit-label">
-          Question
-          <textarea class="edit-question" data-field="question" rows="2"></textarea>
+          <span class="visually-hidden">Question</span>
+          <textarea class="edit-question" data-field="question" rows="1" placeholder="Question"></textarea>
         </label>
         <p class="dup-warning" hidden></p>
         <label class="edit-label">
-          Answer
-          <textarea class="edit-answer" data-field="answer" rows="3"></textarea>
+          <span class="visually-hidden">Answer</span>
+          <textarea class="edit-answer" data-field="answer" rows="2" placeholder="Answer"></textarea>
         </label>
-        <div class="img-slots">
+        <div class="img-slots" hidden>
           <div class="img-slot" data-slot="image">
-            <span class="slot-label">Picture <span class="slot-opt">(optional · shown with question and answer)</span></span>
+            <span class="slot-label">Picture <span class="slot-opt">· front and back</span></span>
             <div class="slot-preview">
               <img class="slot-thumb" alt="" hidden>
               <input class="slot-path" type="text" data-field="image" placeholder="Path or URL, e.g. images/uml.png" aria-label="Picture path or URL" autocomplete="off" spellcheck="false">
@@ -1801,12 +1860,12 @@ kbd {
             </div>
             <p class="slot-error" hidden></p>
             <div class="slot-actions">
-              <label class="btn btn-ghost btn-small file-btn">📎 Embed image file<input type="file" class="slot-file" accept="image/*"></label>
+              <label class="btn btn-ghost btn-small file-btn">📎 Embed file<input type="file" class="slot-file" accept="image/*"></label>
               <button type="button" class="btn btn-ghost btn-small slot-remove" hidden>Remove</button>
             </div>
           </div>
           <div class="img-slot" data-slot="answerImage">
-            <span class="slot-label">Answer picture <span class="slot-opt">(optional · replaces it on the back)</span></span>
+            <span class="slot-label">Answer picture <span class="slot-opt">· replaces it on the back</span></span>
             <div class="slot-preview">
               <img class="slot-thumb" alt="" hidden>
               <input class="slot-path" type="text" data-field="answerImage" placeholder="Path or URL" aria-label="Answer picture path or URL" autocomplete="off" spellcheck="false">
@@ -1814,7 +1873,7 @@ kbd {
             </div>
             <p class="slot-error" hidden></p>
             <div class="slot-actions">
-              <label class="btn btn-ghost btn-small file-btn">📎 Embed image file<input type="file" class="slot-file" accept="image/*"></label>
+              <label class="btn btn-ghost btn-small file-btn">📎 Embed file<input type="file" class="slot-file" accept="image/*"></label>
               <button type="button" class="btn btn-ghost btn-small slot-remove" hidden>Remove</button>
             </div>
           </div>
@@ -2255,6 +2314,7 @@ kbd {
     addCardBtn: $('add-card-btn'),
     clearCardsBtn: $('clear-cards-btn'),
     filenameInput: $('filename-input'),
+    editorMore: $('editor-more'),
     downloadBtn: $('download-btn'),
     editorStudyBtn: $('editor-study-btn'),
     editorExportBtn: $('editor-export-btn'),
@@ -4778,6 +4838,11 @@ kbd {
   let editorCards = [];
   const blankCard = () => ({ name: '', question: '', answer: '', image: '', answerImage: '' });
   const hasContent = (c) => Boolean(c.name.trim() || c.question.trim() || c.answer.trim() || c.image.trim() || c.answerImage.trim());
+  const hasPicture = (c) => Boolean(c.image.trim() || c.answerImage.trim());
+  // Cards whose picture fields are shown. Picture fields stay folded away until asked for, so a
+  // card is just a question and an answer (Q-09). Kept per card object, so deleting or adding
+  // cards doesn't open or close the wrong one.
+  let picsOpen = new WeakSet();
 
   function showEditorMessage(el, msg) {
     el.textContent = msg;
@@ -4826,6 +4891,8 @@ kbd {
     if (!start) start = loadDraft();
 
     editorCards = start && start.length ? start.map(({ src, ...c }) => ({ ...blankCard(), ...c })) : [blankCard()];
+    picsOpen = new WeakSet(editorCards.filter(hasPicture));
+    els.editorMore.open = false;
     showView('editor');
     renderEditor();
 
@@ -4868,7 +4935,13 @@ kbd {
     editorCards.forEach((card, i) => {
       const li = els.rowTemplate.content.firstElementChild.cloneNode(true);
       li.dataset.index = String(i);
-      li.querySelector('.edit-card-num').textContent = `Card ${i + 1}`;
+      li.querySelector('.edit-card-num').textContent = `#${i + 1}`;
+      const slots = li.querySelector('.img-slots');
+      const toggle = li.querySelector('.pic-toggle');
+      slots.id = `pics-${i}`;
+      toggle.setAttribute('aria-controls', slots.id);
+      setPicsOpen(li, picsOpen.has(card));
+      markPicture(li, card);
       li.querySelector('.edit-name').value = card.name;
       const q = li.querySelector('.edit-question');
       q.value = card.question;
@@ -4885,6 +4958,19 @@ kbd {
     });
     updateDuplicates();
     updateEditorCount();
+  }
+
+  function setPicsOpen(li, open) {
+    li.querySelector('.img-slots').hidden = !open;
+    li.querySelector('.pic-toggle').setAttribute('aria-expanded', String(open));
+  }
+
+  // A dot on the "Picture" button shows that a folded-away card has a picture.
+  function markPicture(li, card) {
+    const toggle = li.querySelector('.pic-toggle');
+    const has = hasPicture(card);
+    toggle.classList.toggle('has-pic', has);
+    toggle.setAttribute('aria-label', `Pictures for card ${Number(li.dataset.index) + 1}${has ? ' (has a picture)' : ''}`);
   }
 
   // ---------- Duplicate questions ----------
@@ -6501,6 +6587,20 @@ kbd {
   els.editorStudyBtn.addEventListener('click', studyFromEditor);
   els.editorExportBtn.addEventListener('click', exportFromEditor);
 
+  // "⋯ Save / export" menu: closes after an action, on Esc and on a click outside it
+  const closeEditorMore = (refocus) => {
+    if (!els.editorMore.open) return;
+    els.editorMore.open = false;
+    if (refocus) els.editorMore.querySelector('summary').focus();
+  };
+  [els.downloadBtn, els.clearCardsBtn].forEach((b) => b.addEventListener('click', () => closeEditorMore(false)));
+  els.editorMore.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.stopPropagation(); closeEditorMore(true); }
+  });
+  document.addEventListener('click', (e) => {
+    if (!els.editorMore.contains(e.target)) closeEditorMore(false);
+  });
+
   // Export & print events
   els.exportBtn.addEventListener('click', openExport);
   els.exportBackBtn.addEventListener('click', backToSetup);
@@ -6527,7 +6627,10 @@ kbd {
     if (!field || !li) return;
     editorCards[Number(li.dataset.index)][field] = e.target.value;
     li.classList.remove('is-incomplete');
-    if (field === 'image' || field === 'answerImage') updateSlot(e.target.closest('.img-slot'), e.target.value, true);
+    if (field === 'image' || field === 'answerImage') {
+      updateSlot(e.target.closest('.img-slot'), e.target.value, true);
+      markPicture(li, editorCards[Number(li.dataset.index)]);
+    }
     if (field === 'question' || field === 'name') updateDuplicates();   // names appear in the warning links
     updateEditorCount();
     saveDraft();
@@ -6540,12 +6643,24 @@ kbd {
     const del = e.target.closest('.delete-btn');
     if (del) { deleteCard(Number(del.closest('.edit-card').dataset.index)); return; }
 
+    const pics = e.target.closest('.pic-toggle');
+    if (pics) {
+      const li = pics.closest('.edit-card');
+      const card = editorCards[Number(li.dataset.index)];
+      const open = !picsOpen.has(card);
+      if (open) picsOpen.add(card); else picsOpen.delete(card);
+      setPicsOpen(li, open);
+      if (open) li.querySelector('.slot-path:not([hidden])')?.focus();
+      return;
+    }
+
     const remove = e.target.closest('.slot-remove');
     if (remove) {
       const slot = remove.closest('.img-slot');
       const i = Number(remove.closest('.edit-card').dataset.index);
       editorCards[i][slot.dataset.slot] = '';
       updateSlot(slot, '');
+      markPicture(slot.closest('.edit-card'), editorCards[i]);
       saveDraft();
       slot.querySelector('.slot-path').focus();
     }
@@ -6571,6 +6686,7 @@ kbd {
       const dataUrl = await fileToDataURL(file);
       editorCards[i][slot.dataset.slot] = dataUrl;
       updateSlot(slot, dataUrl);
+      markPicture(slot.closest('.edit-card'), editorCards[i]);
       saveDraft();
     } catch {
       const err = slot.querySelector('.slot-error');
