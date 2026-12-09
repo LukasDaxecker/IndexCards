@@ -1834,7 +1834,7 @@ kbd {
     <!-- ========== Help view (Q-11, O-03): every feature at a glance, then the details by topic ========== -->
     <section id="help-view" class="view" aria-labelledby="help-title" hidden>
       <div class="toolbar">
-        <button type="button" id="help-back-btn" class="btn btn-ghost">← Back</button>
+        <button type="button" id="help-back-btn" class="btn btn-ghost" title="Back to the home page (Esc)">← Back</button>
         <h2 id="help-title" class="editor-title">Help &amp; features</h2>
         <span></span>
       </div>
@@ -2171,6 +2171,7 @@ kbd {
                 <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd></td><td>in the text box: start studying · in the card editor: add a card · in the edit dialog: save</td></tr>
                 <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd></td><td>in a question of the card editor: make the selected text a cloze gap (with <kbd>Alt</kbd>: same number as the last gap)</td></tr>
                 <tr><td><kbd>/</kbd></td><td>in the card editor: jump to the search box · on this help page: jump to <em>Find a feature</em> (<kbd>Esc</kbd> clears either)</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>on this help page: back to the home page (if <em>Find a feature</em> has text, the first <kbd>Esc</kbd> clears it)</td></tr>
                 <tr class="keys-sub"><th colspan="2">While studying</th></tr>
                 <tr><td><kbd>Space</kbd> or <kbd>Enter</kbd></td><td>flip the card</td></tr>
                 <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>previous / next card</td></tr>
@@ -7833,9 +7834,12 @@ kbd {
     clearHelpFilter();
     els.helpView.querySelectorAll('.is-target').forEach((t) => t.classList.remove('is-target'));
   });
-  // "/" on the help page jumps to the filter box
+  // On the help page: Esc goes back to the home page (after the filter box's own Esc has
+  // cleared its text, which marks the event as handled), "/" jumps to the filter box
   document.addEventListener('keydown', (e) => {
-    if (els.helpView.hidden || e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (els.helpView.hidden || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeSide(); return; }
+    if (e.key !== '/') return;
     const tag = e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     e.preventDefault();
