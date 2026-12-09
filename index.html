@@ -1353,6 +1353,11 @@ kbd {
   font-weight: 600;
 }
 .dup-warning[hidden] { display: none; }
+
+/* Cloze card note under the question (card editor) */
+.cloze-info { margin: -4px 0 0; color: var(--accent); font-size: .85rem; font-weight: 600; }
+.cloze-info[hidden] { display: none; }
+.gap-btn { gap: 4px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .dup-link {
   padding: 0;
   border: 0;
@@ -1791,18 +1796,24 @@ kbd {
           </tbody>
         </table>
         <p>Formulas use LaTeX. In a JSON file, backslashes must be doubled: <code>"$\\frac{a}{b}$"</code>. Write <code>\$</code> for a plain dollar sign. Formatting and formulas load from the internet; without a connection the cards show plain text.</p>
+        <h3>Cloze cards (fill in the gap)</h3>
+        <p>Mark the words to hide in the question as <code>{{c1::…}}</code>, like in Anki. Each gap number becomes its own card: it hides the gaps with that number and shows the others filled in. <code>{{c1::text::hint}}</code> shows the hint in the gap instead of <code>[…]</code>. The answer is optional on a cloze card; if there is one, it is shown under the filled-in text.</p>
+        <pre><code>{ "name": "2.3",
+  "question": "A {{c1::block definition diagram}} shows the structure, an {{c2::internal block diagram::IBD}} the connections." }</code></pre>
+        <p>This card makes two cards. In the card editor, select the words and click <strong>[…] Gap</strong>. Cloze cards have no reversed side: with “Answer → Question” or both directions they still come once per gap.</p>
         <h3>Pictures (optional)</h3>
         <p>Add <code>"image"</code> to show a picture with the question and the answer, and <code>"answerImage"</code> for a different picture on the back. Use a path like <code>images/uml.png</code>, a web address, or an embedded <code>data:image/…</code> picture.</p>
         <h3>Import from Anki</h3>
-        <p>In Anki choose <strong>File → Export…</strong>, format <strong>Notes in Plain Text (.txt)</strong>, and open that file here. The first field becomes the question, the second the answer. Cloze notes become “fill in the gap” cards. The cards are converted to JSON, so you can edit and save them with the card editor.</p>
+        <p>In Anki choose <strong>File → Export…</strong>, format <strong>Notes in Plain Text (.txt)</strong>, and open that file here. The first field becomes the question, the second the answer. Cloze notes stay cloze cards with their gaps (see above). The cards are converted to JSON, so you can edit and save them with the card editor.</p>
         <p>Pictures in Anki notes refer to files in Anki’s media folder. To see them, copy those files next to this <code>index.html</code>.</p>
         <h3>Export to Anki</h3>
-        <p><strong>⇩ Export to Anki or print</strong> (shown once there are cards in the text box) downloads a <code>.txt</code> file. In Anki choose <strong>File → Import…</strong> and select it: the deck, note type (Basic) and fields are set automatically. Formatting is kept and formulas are converted to Anki’s MathJax format.</p>
+        <p><strong>⇩ Export to Anki or print</strong> (shown once there are cards in the text box) downloads a <code>.txt</code> file. In Anki choose <strong>File → Import…</strong> and select it: the deck, note type (Basic, or Cloze for cloze cards) and fields are set automatically. Formatting is kept and formulas are converted to Anki’s MathJax format.</p>
         <h3>Print two-sided cards</h3>
         <p>The print page puts the questions on odd pages and the answers on even pages, mirrored so each answer lands on the back of its question. Print on A4 at 100 % scale, two-sided, with the same flip edge you chose on the page, then cut along the dashed lines.</p>
         <h3>Keyboard</h3>
         <ul>
           <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in the text box starts studying</li>
+          <li><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> in a question of the card editor makes the selected text a cloze gap (with <kbd>Alt</kbd>: same number as the last gap)</li>
           <li><kbd>Space</kbd> flips a card, <kbd>←</kbd> <kbd>→</kbd> move between cards</li>
           <li><kbd>H</kbd> (or <strong>💡 Hint</strong>) shows a hint on the front: first a keyword of the answer (never a filler word like “Die” or “The”), then its first line</li>
           <li><kbd>1</kbd> = Again, <kbd>2</kbd> = Hard, <kbd>3</kbd> = Good, <kbd>4</kbd> = Easy (in an exam: <kbd>1</kbd> = wrong, <kbd>2</kbd> = right)</li>
@@ -1856,6 +1867,7 @@ kbd {
           <li>Formatting: <code>**bold**</code>, <code>*italic*</code>, lists with <code>- </code>, <code>`code`</code> and formulas like <code>$a^2+b^2=c^2$</code>.</li>
           <li>The name (e.g. <code>1.1</code>) and pictures are optional.</li>
           <li class="kbd-hint"><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in a card adds a new card.</li>
+          <li>Cloze (fill in the gap): select words in the question and click <strong>[…] Gap</strong><span class="kbd-hint"> or press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> (add <kbd>Alt</kbd> to hide it on the same card as the last gap)</span>. This writes <code>{{c1::…}}</code>; each gap number becomes its own card, and the answer is optional.</li>
           <li>Your changes are kept as a draft in this browser while you work.</li>
           <li><strong>🔍 Search cards</strong> shows only the cards with your keywords in the name, question or answer<span class="kbd-hint"> (<kbd>/</kbd> jumps to it, <kbd>Esc</kbd> clears it)</span>.</li>
         </ul>
@@ -1950,6 +1962,7 @@ kbd {
         <div class="edit-card-head">
           <span class="edit-card-num"></span>
           <input class="edit-name" data-field="name" type="text" placeholder="Name (optional)" aria-label="Card name, optional" autocomplete="off">
+          <button type="button" class="btn btn-ghost btn-small gap-btn" title="Make the selected text of the question a gap to fill in (Ctrl+Shift+C)"><span aria-hidden="true">[…]</span> Gap</button>
           <button type="button" class="btn btn-ghost btn-small pic-toggle" aria-expanded="false"><span aria-hidden="true">🖼</span> Picture</button>
           <button type="button" class="btn btn-ghost btn-small btn-icon delete-btn" title="Delete card"><span aria-hidden="true">🗑</span></button>
         </div>
@@ -1958,6 +1971,7 @@ kbd {
           <textarea class="edit-question" data-field="question" rows="1" placeholder="Question"></textarea>
         </label>
         <p class="dup-warning" hidden></p>
+        <p class="cloze-info" hidden></p>
         <label class="edit-label">
           <span class="visually-hidden">Answer</span>
           <textarea class="edit-answer" data-field="answer" rows="2" placeholder="Answer"></textarea>
@@ -2212,7 +2226,7 @@ kbd {
         </label>
         <p id="edit-dup" class="dup-warning" hidden></p>
         <label class="edit-label">
-          Answer
+          <span id="edit-answer-label">Answer</span>
           <textarea id="edit-answer" rows="5"></textarea>
         </label>
         <p class="edit-dialog-note">Saved into this set and your editor draft; your progress is kept. Pictures can be changed in the card editor.<span class="kbd-hint"> Ctrl+Enter = save · Esc = cancel</span></p>
@@ -2496,6 +2510,7 @@ kbd {
     editQuestion: $('edit-question'),
     editDup: $('edit-dup'),
     editAnswer: $('edit-answer'),
+    editAnswerLabel: $('edit-answer-label'),
     editError: $('edit-error'),
     editCancelBtn: $('edit-cancel-btn'),
   };
@@ -2532,6 +2547,7 @@ kbd {
         question: 'How is the availability $A$ of a system calculated?',
         answer: '$$A = \\frac{MTBF}{MTBF + MTTR}$$\n*MTBF* = mittlere Zeit zwischen Ausfällen, *MTTR* = mittlere Reparaturzeit.',
       },
+      { name: '3.1', question: 'A {{c1::use case}} describes what a system does for an {{c2::actor::who?}}.' },
       {
         name: '4.1',
         question: 'Which relationship between `Car` and `Engine` does this class diagram show?',
@@ -3654,8 +3670,81 @@ kbd {
       .trim();
   }
 
-  // Anki cloze "{{c1::text::hint}}": the front shows a gap, the back the filled-in text.
-  const CLOZE_RE = /\{\{c\d+::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g;
+  // ---------- Cloze cards (fill in the gap) ----------
+  // A card whose question has Anki-style gaps, "{{c1::text}}" or "{{c1::text::hint}}", is a cloze
+  // card. It is studied once per gap number: that copy hides the gaps with its number ("[…]", or
+  // "[hint]") and shows the other gaps filled in. The back shows the whole text with the hidden
+  // part in bold, then the card's answer, which is optional here (like Anki's "Back Extra").
+  // Gaps with the same number are hidden together on one card.
+  const CLOZE_RE = /\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g;
+  const hasCloze = (text) => /\{\{c\d+::[\s\S]*?\}\}/.test(text || '');
+
+  // The gap numbers of a text, sorted, each once: "{{c2::a}} {{c1::b}} {{c2::c}}" → [1, 2].
+  function clozeNumbers(text) {
+    const nums = new Set();
+    for (const m of String(text || '').matchAll(CLOZE_RE)) nums.add(Number(m[1]));
+    return [...nums].sort((a, b) => a - b);
+  }
+
+  // The text with every gap filled in (for search and plain lists).
+  const clozeFull = (text) => String(text || '').replace(CLOZE_RE, (_, n, t) => t);
+
+  // Bold for the filled-in gap on the back. Left as it is when it is already formatted or spans
+  // several lines (bold can't cross a line break); spaces around it stay outside the stars.
+  const boldGap = (t) => {
+    const core = t.trim();
+    if (!core || /\n/.test(core) || /^[*_]|[*_]$/.test(core)) return t;
+    return t.replace(core, `**${core}**`);
+  };
+
+  // The two sides of the copy for gap number n, and the hidden text on its own ("gap": used for
+  // hints and as the option text in multiple choice).
+  function clozeSides(text, n) {
+    const hidden = [];
+    const question = text.replace(CLOZE_RE, (_, k, t, hint) => {
+      if (Number(k) !== n) return t;
+      // Plain brackets: "\[…\]" would be read as a formula. Followed by "**", they can't form a link.
+      return `**[${(hint || '').trim() || '…'}]**`;
+    });
+    const answer = text.replace(CLOZE_RE, (_, k, t) => {
+      if (Number(k) !== n) return t;
+      hidden.push(t.trim());
+      return boldGap(t);
+    });
+    return { question, answer, gap: hidden.filter(Boolean).join(' … ') };
+  }
+
+  // Ctrl/⌘+Shift+C (as in Anki) or the "[…] Gap" button: the selected text becomes a gap with the
+  // next free number; with Alt as well it gets the number of the last gap, so both are hidden on
+  // the same card. Without a selection an empty gap is inserted with the cursor inside it.
+  function insertGap(ta, sameNumber = false) {
+    const v = ta.value;
+    let s = ta.selectionStart;
+    let e = ta.selectionEnd;
+    while (s < e && /\s/.test(v[s])) s++;          // "{{c1::word}} " rather than "{{c1::word }}"
+    while (e > s && /\s/.test(v[e - 1])) e--;
+    const nums = clozeNumbers(v);
+    const last = nums.length ? nums[nums.length - 1] : 0;
+    const n = sameNumber && last ? last : last + 1;
+    const open = `{{c${n}::`;
+    const sel = v.slice(s, e);
+    ta.focus();
+    ta.setSelectionRange(s, e);
+    // insertText keeps the browser's own undo (Ctrl+Z) working; setRangeText is the fallback.
+    let done = false;
+    try { done = document.execCommand('insertText', false, `${open}${sel}}}`); } catch { /* fallback below */ }
+    if (!done || ta.value === v) {
+      ta.setRangeText(`${open}${sel}}}`, s, e, 'end');
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    const inner = s + open.length;
+    ta.setSelectionRange(sel ? inner + sel.length + 2 : inner, sel ? inner + sel.length + 2 : inner);
+  }
+
+  const isGapKey = (e) => (e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyC';
+
+  // A card is complete with a question and an answer; a cloze card needs only its text.
+  const isComplete = (c) => Boolean(c.question.trim() && (c.answer.trim() || hasCloze(c.question)));
 
   // Returns { set: { Questions: [...] }, deck, mediaRefs, skipped }
   function ankiToSet(raw) {
@@ -3704,25 +3793,15 @@ kbd {
     splitRows(body, sep).forEach((row, i) => {
       if (row.every((f) => !f.trim())) return;
       if (!deck && deckCol >= 0) deck = (row[deckCol] || '').trim();
-      const notetype = notetypeCol >= 0 ? (row[notetypeCol] || '') : header.notetype || '';
       const fields = row.filter((_, n) => !meta.has(n));
 
       const qImages = [];
       const aImages = [];
-      let question = convert(fields[0] || '', qImages);
-      let answer = convert(fields[1] || '', aImages);
+      // A cloze note keeps its gaps: its text is the question, "Back Extra" the (optional) answer.
+      const question = convert(fields[0] || '', qImages);
+      const answer = convert(fields[1] || '', aImages);
 
-      if (/cloze/i.test(notetype) || CLOZE_RE.test(question)) {
-        CLOZE_RE.lastIndex = 0;
-        const full = question;
-        question = full.replace(CLOZE_RE, (_, t, hint) => (hint ? `[${hint.trim()}]` : '[…]'));
-        CLOZE_RE.lastIndex = 0;
-        answer = full.replace(CLOZE_RE, (_, t) => `**${t.trim()}**`) + (answer ? `\n\n${answer}` : '');
-        aImages.unshift(...qImages);
-      }
-      CLOZE_RE.lastIndex = 0;
-
-      if (!question || !answer) { skipped.push(i + 1); return; }
+      if (!question || (!answer && !hasCloze(question))) { skipped.push(i + 1); return; }
       const entry = { name: nameFromTags(tagsCol >= 0 ? row[tagsCol] : '') || String(questions.length + 1), question, answer };
       const image = firstImage(qImages);
       const answerImage = aImages.length ? firstImage(aImages) : '';
@@ -3805,8 +3884,9 @@ kbd {
       if (row.every((c) => !c.trim())) return;
       const question = cell(row, 'question');
       const answer = cell(row, 'answer');
-      if (!question || !answer) { skipped.push(i + 1); return; }
+      if (!question || (!answer && !hasCloze(question))) { skipped.push(i + 1); return; }
       const entry = { name: cell(row, 'name') || String(questions.length + 1), question, answer };
+      if (!answer) delete entry.answer;
       const image = cell(row, 'image');
       const answerImage = cell(row, 'answerImage');
       if (image) entry.image = image;
@@ -3886,7 +3966,8 @@ kbd {
     list.forEach((item, i) => {
       const question = toText(item?.question);
       const answer = toText(item?.answer);
-      if (!question || !answer) { skipped.push(i + 1); return; }
+      // A cloze card ("{{c1::…}}" in the question) needs no answer.
+      if (!question || (!answer && !hasCloze(question))) { skipped.push(i + 1); return; }
       parsed.push({
         src: i,   // position in the original list, so an edit while studying can be written back
 
@@ -3900,13 +3981,14 @@ kbd {
       });
     });
 
-    if (!parsed.length) throw new Error('No usable cards found. Each entry needs a "question" and an "answer".');
+    if (!parsed.length) throw new Error('No usable cards found. Each entry needs a "question" and an "answer" (a cloze card with {{c1::…}} gaps only a "question").');
     return { parsed, skipped };
   }
 
   // Card object → JSON entry (only includes picture fields that are used)
   function toEntry(c, fallbackName) {
     const entry = { name: c.name.trim() || fallbackName, question: c.question.trim(), answer: c.answer.trim() };
+    if (!entry.answer) delete entry.answer;            // a cloze card without extra text
     const image = (c.image || '').trim();
     const answerImage = (c.answerImage || '').trim();
     if (image) entry.image = image;
@@ -5053,14 +5135,28 @@ kbd {
 
   // A card as studied: the set's card itself, or with question and answer swapped. A reversed
   // card shows the answer picture on the front and the question picture (or none) on the back.
-  const studyCopy = (c, base, rev) => rev
-    ? { ...c, question: c.answer, answer: c.question, image: c.answerImage || c.image, answerImage: c.image || '', base, rev: true }
-    : { ...c, base, rev: false };
+  // `gap` > 0: the copy of a cloze card for that gap number (see Cloze cards).
+  const studyCopy = (c, base, rev, gap = 0) => {
+    if (gap) {
+      const s = clozeSides(c.question, gap);
+      const answer = c.answer ? `${s.answer}\n\n${c.answer}` : s.answer;
+      return { ...c, question: s.question, answer, gap: s.gap, cloze: gap, base, rev: false };
+    }
+    return rev
+      ? { ...c, question: c.answer, answer: c.question, image: c.answerImage || c.image, answerImage: c.image || '', base, rev: true }
+      : { ...c, base, rev: false };
+  };
 
+  const clozeCopies = (c, b) => clozeNumbers(c.question).map((n) => studyCopy(c, b, false, n));
+
+  // Cloze cards have no reversed side: in every direction they come once per gap number.
   function studyCardsFor(set) {
-    const forward = set.map((c, b) => studyCopy(c, b, false));
-    const reverse = set.map((c, b) => studyCopy(c, b, true));
-    return direction === 'reverse' ? reverse : direction === 'both' ? forward.concat(reverse) : forward;
+    const forward = set.flatMap((c, b) => (hasCloze(c.question) ? clozeCopies(c, b) : [studyCopy(c, b, false)]));
+    if (direction !== 'reverse' && direction !== 'both') return forward;
+    const reverse = set.flatMap((c, b) => (hasCloze(c.question)
+      ? (direction === 'reverse' ? clozeCopies(c, b) : [])
+      : [studyCopy(c, b, true)]));
+    return direction === 'reverse' ? reverse : forward.concat(reverse);
   }
 
   // Multiple-choice options per question: options only come from cards of the same direction,
@@ -5310,6 +5406,17 @@ kbd {
     thumb.src = v;
   }
 
+  // Under the question of a cloze card: how many cards its gaps make; the answer becomes optional.
+  function updateClozeInfo(li, card) {
+    const nums = clozeNumbers(card.question);
+    const info = li.querySelector('.cloze-info');
+    info.hidden = !nums.length;
+    info.textContent = nums.length
+      ? `[…] Cloze card: ${nums.length === 1 ? '1 gap number makes 1 card' : `${nums.length} gap numbers make ${nums.length} cards`} (${nums.map((n) => `c${n}`).join(', ')}). The answer is optional.`
+      : '';
+    li.querySelector('.edit-answer').placeholder = nums.length ? 'Extra (optional, shown under the text)' : 'Answer';
+  }
+
   function renderEditor() {
     els.editorList.innerHTML = '';
     editorCards.forEach((card, i) => {
@@ -5328,6 +5435,8 @@ kbd {
       li.querySelector('.dup-warning').id = `dup-${i}`;
       q.setAttribute('aria-describedby', `dup-${i}`);
       li.querySelector('.edit-answer').value = card.answer;
+      li.querySelector('.gap-btn').setAttribute('aria-label', `Make the selected text of question ${i + 1} a gap`);
+      updateClozeInfo(li, card);
       li.querySelector('.delete-btn').setAttribute('aria-label', `Delete card ${i + 1}`);
       li.querySelectorAll('.img-slot').forEach((slot) => updateSlot(slot, card[slot.dataset.slot]));
       li.querySelectorAll('.slot-file').forEach((inp) => {
@@ -5408,8 +5517,11 @@ kbd {
   }
 
   function updateEditorCount() {
-    const n = editorCards.filter((c) => c.question.trim() || c.answer.trim()).length;
-    els.editorCount.replaceChildren(`${n} card${n === 1 ? '' : 's'}`);
+    const used = editorCards.filter((c) => c.question.trim() || c.answer.trim());
+    const n = used.length;
+    // Cloze cards make one card per gap number.
+    const toStudy = used.reduce((k, c) => k + Math.max(1, clozeNumbers(c.question).length), 0);
+    els.editorCount.replaceChildren(`${n} card${n === 1 ? '' : 's'}${toStudy !== n ? ` · ${toStudy} to study` : ''}`);
     if (editorDupCount) {
       const span = document.createElement('span');
       span.className = 'editor-dups';
@@ -5475,7 +5587,7 @@ kbd {
     const incomplete = [];
     editorCards.forEach((c, i) => {
       if (!hasContent(c)) return;                          // ignore fully empty cards
-      if (!c.question.trim() || !c.answer.trim()) { incomplete.push(i); return; }
+      if (!isComplete(c)) { incomplete.push(i); return; }
       out.push(toEntry(c, String(out.length + 1)));
     });
 
@@ -5537,8 +5649,8 @@ kbd {
 
   function leaveEditor() {
     // Copy finished cards back into the text box (silently; incomplete work stays in the draft).
-    const complete = editorCards.every((c) => (c.question.trim() && c.answer.trim()) || !hasContent(c));
-    const cardsToCopy = editorCards.filter((c) => c.question.trim() && c.answer.trim());
+    const complete = editorCards.every((c) => isComplete(c) || !hasContent(c));
+    const cardsToCopy = editorCards.filter(isComplete);
     if (complete && cardsToCopy.length) {
       els.input.value = JSON.stringify({
         Questions: cardsToCopy.map((c, i) => toEntry(c, String(i + 1))),
@@ -5611,7 +5723,17 @@ kbd {
       return `<img src="${escapeHtml(s)}"><br>`;
     };
 
-    const lines = [
+    // Cloze cards become notes of Anki's "Cloze" type (fields Text and Back Extra); then each row
+    // names its note type in a first column. Without cloze cards the file stays all Basic.
+    const withCloze = exportCards.some((c) => hasCloze(c.question));
+    const lines = withCloze ? [
+      '#separator:tab',
+      '#html:true',
+      '#notetype column:1',
+      `#deck:${deck}`,
+      '#columns:Note type\tFront / Text\tBack / Back Extra\tTags',
+      '#tags column:4',
+    ] : [
       '#separator:tab',
       '#html:true',
       '#notetype:Basic',
@@ -5620,10 +5742,15 @@ kbd {
       '#tags column:3',
     ];
     exportCards.forEach((c) => {
+      const cloze = hasCloze(c.question);
       const front = img(c.image) + ankiField(c.question);
-      const back = img(c.answerImage || c.image) + ankiField(c.answer);
+      // A cloze note shows the Text on both sides, so its picture is only added once.
+      const back = (cloze ? img(c.answerImage && c.answerImage !== c.image ? c.answerImage : '') : img(c.answerImage || c.image))
+        + (c.answer ? ankiField(c.answer) : '');
       const tag = c.name.trim().replace(/\s+/g, '_');
-      lines.push([front, back, tag].map(quote).join('\t'));
+      const row = [front, back, tag];
+      if (withCloze) row.unshift(cloze ? 'Cloze' : 'Basic');
+      lines.push(row.map(quote).join('\t'));
     });
 
     const filename = safeFilename(deck.replace(/::/g, ' - '), 'txt');
@@ -5730,10 +5857,12 @@ kbd {
     els.sheetsInner.style.zoom = '1';
     els.sheetsInner.innerHTML = '';
     const per = size.cols * size.rows;
-    const pages = Math.ceil(exportCards.length / per);
+    // Cloze cards are printed once per gap number, like they are studied.
+    const printCards = exportCards.flatMap((c, b) => (hasCloze(c.question) ? clozeCopies(c, b) : [c]));
+    const pages = Math.ceil(printCards.length / per);
 
     for (let p = 0; p < pages; p++) {
-      const chunk = exportCards.slice(p * per, (p + 1) * per);
+      const chunk = printCards.slice(p * per, (p + 1) * per);
       const front = makeSheet(`Page ${p * 2 + 1} · questions`, size);
       const back = makeSheet(`Page ${p * 2 + 2} · answers`, size);
       for (let k = 0; k < per; k++) {
@@ -6089,9 +6218,10 @@ kbd {
     paintCardText();
     els.nameFront.textContent = card.name;
     els.nameBack.textContent = card.name;
-    els.sideFront.textContent = card.rev ? '⇄ Answer' : 'Question';
-    els.sideFront.classList.toggle('side-rev', card.rev);
-    els.sideFront.title = card.rev ? 'Reversed card: recall the question' : '';
+    els.sideFront.textContent = card.rev ? '⇄ Answer' : card.cloze ? '[…] Fill the gap' : 'Question';
+    els.sideFront.classList.toggle('side-rev', card.rev || Boolean(card.cloze));
+    els.sideFront.title = card.rev ? 'Reversed card: recall the question'
+      : card.cloze ? `Cloze card: recall the hidden text (gap c${card.cloze})` : '';
     els.sideBack.textContent = card.rev ? 'Question' : 'Answer';
     const [frontWord, backWord] = card.rev ? ['answer', 'question'] : ['question', 'answer'];
     setFigure(figs.front, card.image, `Picture for ${frontWord} ${card.name}`);
@@ -6246,7 +6376,7 @@ kbd {
   }
 
   function hintsFor(card) {
-    const answer = card.answer.trim();
+    const answer = choiceText(card).trim();   // a cloze copy: hints for the hidden text
     const raw = answer.split('\n').map((l) => l.trim()).filter(Boolean);
     const lines = raw.filter((l) => !HINT_SKIP.test(l));
     if (!lines.length) return [];
@@ -6340,7 +6470,9 @@ kbd {
   const OPTION_KEYS = 'ABCD';
 
   const isMc = () => answerStyle === 'mc' && mode !== 'exam' && mcSize >= 2;
-  const answerKey = (card) => card.answer.toLowerCase().replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
+  // A cloze copy is answered with its hidden text, not the whole sentence.
+  const choiceText = (card) => (card.cloze ? card.gap : card.answer);
+  const answerKey = (card) => choiceText(card).toLowerCase().replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
   const chapterOf = (name) => (String(name || '').trim().match(/^([^.\s]+)[.\s]/) || [])[1] || '';
 
   function buildChoices(idx) {
@@ -6348,10 +6480,11 @@ kbd {
     const chapter = chapterOf(cards[idx].name);
     // Only cards of the same direction: a reversed card's options are other questions.
     const pool = shuffleArray(cards.map((_, i) => i).filter((i) => i !== idx && cards[i].rev === cards[idx].rev));
-    if (chapter) {
-      const same = (i) => (chapterOf(cards[i].name) === chapter ? 1 : 0);
-      pool.sort((a, b) => same(b) - same(a));   // stable: stays shuffled within each group
-    }
+    // Cloze gaps get other gaps as options first (whole answers would give them away), then
+    // cards of the same chapter. The sort is stable: each group stays shuffled.
+    const kind = Boolean(cards[idx].cloze);
+    const score = (i) => (Boolean(cards[i].cloze) === kind ? 2 : 0) + (chapter && chapterOf(cards[i].name) === chapter ? 1 : 0);
+    pool.sort((a, b) => score(b) - score(a));
     const seen = new Set([answerKeys[idx]]);
     const picked = [];
     for (const i of pool) {
@@ -6393,7 +6526,7 @@ kbd {
       const text = document.createElement('div');
       text.className = 'card-text';
       text.dataset.ci = String(ci);
-      setText(text, cards[ci].answer);
+      setText(text, choiceText(cards[ci]));
       btn.append(key, text);
       li.append(btn);
       els.choiceList.append(li);
@@ -6403,7 +6536,7 @@ kbd {
 
   // Re-draws the option texts (when Markdown or KaTeX finishes loading) without rebuilding the buttons.
   function paintChoiceTexts() {
-    els.choiceList.querySelectorAll('.card-text[data-ci]').forEach((el) => setText(el, cards[Number(el.dataset.ci)].answer));
+    els.choiceList.querySelectorAll('.card-text[data-ci]').forEach((el) => setText(el, choiceText(cards[Number(el.dataset.ci)])));
   }
 
   function paintChoiceState() {
@@ -6813,7 +6946,7 @@ kbd {
     if (!canSearch() || els.searchDialog.open) return;
     searchIndex = setCards.map((c, b) => {
       const name = c.name || '';
-      const q = plainText(c.question);
+      const q = plainText(clozeFull(c.question));
       const a = plainText(c.answer);
       return { b, name, q, a, folded: foldText(`${name}\n${q}\n${a}`).folded };
     });
@@ -6944,6 +7077,8 @@ kbd {
     els.editName.value = card.name;
     els.editQuestion.value = card.question;
     els.editAnswer.value = card.answer;
+    // A cloze card's answer is extra text under the filled-in gaps, and may stay empty.
+    els.editAnswerLabel.textContent = hasCloze(card.question) ? 'Extra (optional, shown under the text)' : 'Answer';
     showEditorMessage(els.editError, '');
     updateEditDup();
     timerPause();
@@ -6969,9 +7104,16 @@ kbd {
     if (!card) { closeCardEdit(); return; }
     const base = cards[editingIdx].base;
     const v = editFormValues();
-    if (!v.question || !v.answer) {
+    if (!v.question || (!v.answer && !hasCloze(v.question))) {
       showEditorMessage(els.editError, 'A card needs both a question and an answer.');
       (v.question ? els.editAnswer : els.editQuestion).focus();
+      return;
+    }
+    // Each gap number of a cloze card is a card of its own, and progress is saved per card, so
+    // the gaps can only be renumbered, added or removed in the card editor.
+    if (clozeNumbers(v.question).join() !== clozeNumbers(card.question).join()) {
+      showEditorMessage(els.editError, 'Adding, removing or renumbering {{c1::…}} gaps changes how many cards this one makes, so it can’t be done during a round. Change the text inside the gaps here, or use ✎ Create or edit cards for the gaps themselves.');
+      els.editQuestion.focus();
       return;
     }
     if (!editIsDirty()) { closeCardEdit(); return; }
@@ -6989,7 +7131,7 @@ kbd {
     // Multiple choice: the answer may now read like another card's (or no longer does).
     cards.forEach((c, i) => {
       if (c.base !== base) return;
-      cards[i] = studyCopy(card, base, c.rev);
+      cards[i] = studyCopy(card, base, c.rev, c.cloze || 0);
       answerKeys[i] = answerKey(cards[i]);
     });
     moveProgress(oldKey);
@@ -7019,7 +7161,7 @@ kbd {
     const item = Array.isArray(list) ? list[card.src] : null;
     if (item && typeof item === 'object' && toText(item.question) === old.question && toText(item.answer) === old.answer) {
       item.question = card.question;
-      item.answer = card.answer;
+      if (card.answer || 'answer' in item) item.answer = card.answer;   // a cloze card may have none
       if (card.name !== old.name) {
         if (card.name === String(card.src + 1) && !els.editName.value.trim()) delete item.name;
         else item.name = card.name;
@@ -7218,6 +7360,7 @@ kbd {
       markPicture(li, editorCards[Number(li.dataset.index)]);
     }
     if (field === 'question' || field === 'name') updateDuplicates();   // names appear in the warning links
+    if (field === 'question') updateClozeInfo(li, editorCards[Number(li.dataset.index)]);
     updateEditorCount();
     saveDraft();
   });
@@ -7228,6 +7371,9 @@ kbd {
 
     const del = e.target.closest('.delete-btn');
     if (del) { deleteCard(Number(del.closest('.edit-card').dataset.index)); return; }
+
+    const gap = e.target.closest('.gap-btn');
+    if (gap) { insertGap(gap.closest('.edit-card').querySelector('.edit-question'), e.altKey); return; }
 
     const pics = e.target.closest('.pic-toggle');
     if (pics) {
@@ -7283,7 +7429,10 @@ kbd {
 
   els.editorList.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); addCard(); }
+    if (isGapKey(e) && e.target.classList.contains('edit-question')) { e.preventDefault(); insertGap(e.target, e.altKey); }
   });
+  // The gap button must not take the focus (and with it the selection) from the question.
+  els.editorList.addEventListener('mousedown', (e) => { if (e.target.closest('.gap-btn')) e.preventDefault(); });
 
   els.sampleBtn.addEventListener('click', () => {
     els.input.value = SAMPLE_TEXT;

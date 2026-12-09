@@ -32,6 +32,11 @@
       "answer": "Mixing different topics or problem types in one session instead of practising one topic at a time. It feels harder, but you learn to tell the topics apart."
     },
     {
+      "name": "2.4",
+      "question": "Reviewing just before you would forget is called {{c1::spaced repetition}}; answering from memory before flipping is {{c2::active recall::two words}}.",
+      "answer": "A cloze card: each gap number is a card of its own."
+    },
+    {
       "name": "3.1",
       "question": "Which file format does Index Cards read?",
       "answer": "A JSON file with a `Questions` list:\n```\n{ \"Questions\": [\n  { \"name\": \"1.1\",\n    \"question\": \"…\",\n    \"answer\": \"…\" }\n] }\n```\nCSV, Excel and Anki text exports work too."

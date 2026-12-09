@@ -25,6 +25,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Wrong cards come back** 3–5 cards later in the same round, so you fix them while they’re fresh (not in exam mode)
 - **Leech cards** – a card missed 5 times in a row is tagged 🪱 *Leech* and comes up more often until you know it again (see [Leech cards](#leech-cards))
 - **Multiple choice** – pick the right answer out of four; the wrong options are answers from other cards (same chapter first). Switch between flip cards and multiple choice any time
+- **Cloze cards** – fill-in-the-gap cards written like in Anki, `{{c1::hidden text}}` or `{{c1::text::hint}}`, right in the JSON or with *[…] Gap* in the card editor; each gap number becomes its own card (see [Cloze cards](#cloze-cards))
 - **Reverse cards** – study question → answer, answer → question, or **both directions** (like Anki's *Basic and reversed*); works in every mode and is remembered in the browser
 - **Quick session** – 15 cards for a short break, mixing wrong, new and already known cards; the next session continues with cards you haven't had yet
 - **Round summary** with percentage, time and the list of missed cards with their answers
@@ -184,11 +185,32 @@ Leaving an exam without handing it in is not graded and is not saved. **Clear hi
 
 | Field | Required | Description |
 |---|---|---|
-| `question` | yes | Front of the card |
-| `answer` | yes | Back of the card |
+| `question` | yes | Front of the card; with `{{c1::…}}` gaps a [cloze card](#cloze-cards) |
+| `answer` | yes (optional on cloze cards) | Back of the card |
 | `name` | no | Label shown on the card, e.g. a chapter number |
 | `image` | no | Picture shown with question and answer (path, URL or `data:image/…`) |
 | `answerImage` | no | Different picture for the back |
+
+### Cloze cards
+
+A card whose question contains gaps written like in Anki is a cloze (fill-in-the-gap) card:
+
+```json
+{
+  "name": "2.3",
+  "question": "A {{c1::block definition diagram}} shows the structure, an {{c2::internal block diagram::IBD}} the connections."
+}
+```
+
+- Each **gap number** becomes its own card. The card for `c1` hides the `c1` gaps (`[…]`) and shows the other gaps filled in; the back shows the whole text with the hidden part in bold. The example above makes two cards.
+- `{{c1::text::hint}}` shows the hint in the gap instead: `[IBD]`.
+- Several gaps with the **same number** are hidden together on one card.
+- The `answer` is optional. If there is one, it is shown under the filled-in text (like Anki's *Back Extra*).
+- **Card editor:** select words in the question and click **[…] Gap** or press <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd>; add <kbd>Alt</kbd> to give it the number of the last gap. Below the question the editor shows how many cards the gaps make.
+- Hints and multiple choice work on the hidden text: the options are other cards' gaps.
+- Cloze cards have no reversed side; with *Answer → Question* or both directions they still come once per gap.
+- **Edit while studying** (<kbd>E</kbd>) can change the text of the gaps, but adding, removing or renumbering gaps is done in the card editor, because it changes how many cards there are.
+- Anki import keeps cloze notes as cloze cards, Anki export writes them as *Cloze* notes, and printing gives one card per gap. In a spreadsheet, a cloze card can leave the `answer` cell empty.
 
 ### Formatting
 
@@ -205,7 +227,7 @@ Write one card per row with a header row naming the columns, in any order:
 |---|---|---|---|---|
 | 1.1 | What is a system? | Ein System ist … | | |
 
-`question` and `answer` are required. German headers (`Frage`, `Antwort`, `Kapitel`, `Bild`, `Antwortbild`) and `front`/`back` work too. Without a header row the columns are read in order: `name, question, answer` (or `question, answer` with only two columns).
+`question` and `answer` are required (`answer` may be empty on a [cloze card](#cloze-cards)). German headers (`Frage`, `Antwort`, `Kapitel`, `Bild`, `Antwortbild`) and `front`/`back` work too. Without a header row the columns are read in order: `name, question, answer` (or `question, answer` with only two columns).
 
 - **CSV/TSV:** comma, semicolon (German Excel) and tab separators are detected; UTF-8 and Excel's Windows-1252 "CSV" both work. Line breaks inside quoted cells are kept.
 - **Excel / LibreOffice** (`.xlsx`, `.xlsm`, `.xls`, `.ods`): the first sheet with cards is used. Reading these loads [SheetJS](https://sheetjs.com) from a CDN, so it needs an internet connection; CSV works offline.
@@ -215,9 +237,9 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 
 ## Anki
 
-**Import:** in Anki choose *File → Export…* → *Notes in Plain Text (.txt)* and open the file in Index Cards (button or drag & drop). The first field becomes the question, the second the answer; Anki HTML is converted to Markdown, MathJax formulas (`\(…\)`, `\[…\]`) keep working and cloze notes become gap cards. Pictures refer to files in Anki's media folder; copy them next to `index.html` to see them. The imported set appears as JSON, so it can be edited and saved with the card editor.
+**Import:** in Anki choose *File → Export…* → *Notes in Plain Text (.txt)* and open the file in Index Cards (button or drag & drop). The first field becomes the question, the second the answer; Anki HTML is converted to Markdown, MathJax formulas (`\(…\)`, `\[…\]`) keep working and cloze notes stay [cloze cards](#cloze-cards) with their gaps (*Back Extra* becomes the answer). Pictures refer to files in Anki's media folder; copy them next to `index.html` to see them. The imported set appears as JSON, so it can be edited and saved with the card editor.
 
-**Export:** *⇩ Export to Anki or print* → *Download for Anki (.txt)*, then in Anki *File → Import…*. Deck, note type (Basic) and fields are set by the file's header; formatting is kept as HTML, formulas become MathJax and card names become tags (and turn back into names when re-imported).
+**Export:** *⇩ Export to Anki or print* → *Download for Anki (.txt)*, then in Anki *File → Import…*. Deck, note type (Basic, or Cloze for [cloze cards](#cloze-cards)) and fields are set by the file's header; formatting is kept as HTML, formulas become MathJax and card names become tags (and turn back into names when re-imported).
 
 ## Printing
 
@@ -245,6 +267,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 | <kbd>F</kbd> | Focus mode on/off (<kbd>Esc</kbd> leaves it) |
 | <kbd>/</kbd> | Search the cards of the set (not during an exam); in the card editor: jump to the search box |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> | Start studying (in the JSON box) / add card (in the editor) |
+| <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> | In the card editor's question: make the selected text a cloze gap (with <kbd>Alt</kbd>: same number as the last gap) |
 
 ## Project structure
 
