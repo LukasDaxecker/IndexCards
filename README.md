@@ -17,6 +17,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **3D flip cards** – tap, click or press <kbd>Space</kbd> to flip
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)
 - **Type your answer** – write what you remember before flipping, then see it side by side with the real answer, key words marked (<kbd>T</kbd>; see [Type your answer](#type-your-answer))
+- **Read aloud** (optional) – hear questions and answers in the browser's own voices, with the language picked per text (<kbd>R</kbd>; see [Read aloud](#read-aloud))
 - **Hints** – reveal a significant keyword (never a filler word like "Die" or "The"), then the first line of the answer before flipping (<kbd>H</kbd>)
 - **Focus mode** – full screen with only the card (<kbd>F</kbd>)
 - Cards come in **random order** in every mode (turn **Shuffle** off for the original order; switching it mid-round only re-orders the cards still to come)
@@ -111,6 +112,15 @@ Recognising an answer on the back of a card is easier than recalling it. Turn on
 - Works in exams too; for cloze cards you type only the hidden text. Multiple choice turns it off, **⌨ Type answer** turns it back on.
 
 The setting is remembered in the browser (and included in a progress backup).
+
+### Read aloud
+
+Pick **🔊 Read aloud** on the home page (off by default):
+
+- *With the 🔊 button* – a speaker button in the corner of the card reads the side on screen; <kbd>R</kbd> does the same. Pressing it again stops.
+- *Automatically* – also reads every new question, and the answer when the card is flipped.
+
+It uses the browser's built-in speech (Web Speech API), so there is nothing to install; which voices exist depends on the device and browser. The language is guessed for each text from common words and letters (ä, ö, ü, ß → German, …), so English questions and German answers each get a fitting voice; texts too short to tell (like "SysML") take the language most of the set uses on that side. Voices on the device are preferred, and one for your own region (e.g. de-AT before de-DE). Cloze gaps are read as "blank" / "Lücke", formulas as they are written. The setting is remembered in the browser (and included in a progress backup).
 
 ### Starred cards
 
@@ -287,6 +297,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 - Everything happens in your browser. Card files you open or paste are never uploaded.
 - Progress (wrong cards, card ratings, hidden cards, quick-session history, study calendar, daily goal and streak, answer times and retention), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them; *⇩ Download backup* on the Stats page saves them as a file on your device first (see [Backing up progress](#backing-up-progress)).
 - Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites, and a set opened from a web address is downloaded from where it is hosted (only that file is requested; nothing is sent there). A share link carries the cards in its `#` part, which browsers never send to a server; anyone you send the link to can read the cards. Nothing else is requested; there is no tracking or analytics.
+- *Read aloud* prefers voices on your device. Some browsers (e.g. Chrome, Edge) also offer online voices, which send the text being read to the browser maker; if only such a voice exists for a language, that is the one used.
 
 ## Keyboard shortcuts
 
@@ -298,6 +309,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 | <kbd>1</kbd> / <kbd>2</kbd> | Mark wrong / right (exam mode) |
 | <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> | Pick an option (multiple choice) |
 | <kbd>U</kbd> / <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> | Undo the last rating, pick or hidden card (press again to go further back) |
+| <kbd>R</kbd> | Read the side on screen aloud / stop (when *Read aloud* is on) |
 | <kbd>T</kbd> | Type your answer before flipping on/off; in the box: <kbd>Enter</kbd> = check, <kbd>Shift</kbd>+<kbd>Enter</kbd> = new line, <kbd>Esc</kbd> = back to the card |
 | <kbd>H</kbd> | Show a hint (press again for more) |
 | <kbd>S</kbd> | Star the card on screen, or remove its star |

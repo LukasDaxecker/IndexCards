@@ -293,6 +293,29 @@ body.focus-mode .card-back .card-text { font-size: clamp(1.05rem, 2.4vw, 1.4rem)
 }
 .meta-right { display: inline-flex; align-items: center; gap: 8px; }
 
+/* Read aloud (C-07): small speaker button in the card's top row */
+.speak-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  margin: -6px 0;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 99px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.speak-btn:hover { border-color: currentColor; }
+.speak-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.speak-btn[aria-pressed="true"] { color: var(--accent); border-color: currentColor; }
+body.speech-off .speak-btn,
+body.speech-off .speak-key { display: none; }
+
 .badge {
   padding: 2px 8px;
   border-radius: 99px;
@@ -1802,6 +1825,13 @@ kbd {
         </label>
         <p id="direction-desc" class="visually-hidden"></p>
         <label class="check type-setting" title="Before flipping, type what you remember; after flipping it is shown next to the right answer. Also works in exams (T switches it while studying)."><input type="checkbox" id="setup-type-check"> ⌨ Type my answer before flipping</label>
+        <label class="direction-field speech-field" title="Reads cards with your browser’s built-in voices, in the language of the text (R reads the side on screen).">🔊 Read aloud
+          <select id="speech-select">
+            <option value="off">Off</option>
+            <option value="button">With the 🔊 button</option>
+            <option value="auto">Automatically</option>
+          </select>
+        </label>
       </section>
       </div>
     </section>
@@ -2106,6 +2136,12 @@ kbd {
             <p><kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line, <kbd>Esc</kbd> leaves the box so the other keys work again. It works in exams too, and for <a href="#help-cloze">cloze cards</a> you type just the hidden text. Multiple choice switches it off; <strong>⌨ Type answer</strong> switches back. The setting is remembered in this browser.</p>
           </section>
 
+          <section class="help-topic" id="help-speech" aria-labelledby="help-speech-t">
+            <h4 id="help-speech-t" tabindex="-1">Read aloud</h4>
+            <p>Choose <strong>🔊 Read aloud</strong> on the home page to hear the cards. <em>With the 🔊 button</em> puts a speaker button in the corner of the card; <em>Automatically</em> also reads every new question and the answer when you flip. <kbd>R</kbd> reads the side on screen, and pressing it (or the button) again stops. The language is picked for each text, so English questions and German answers each get a fitting voice; short texts follow the rest of the set. Formulas are read the way they are written.</p>
+            <p>It uses the voices built into your browser and system, so nothing has to be installed; which voices there are depends on the device. Voices on the device are preferred. Some browsers (e.g. Chrome or Edge) also offer online voices that send the text to their maker to be spoken. The setting is remembered in this browser.</p>
+          </section>
+
           <section class="help-topic" id="help-hint" aria-labelledby="help-hint-t">
             <h4 id="help-hint-t" tabindex="-1">Hint</h4>
             <p>Stuck on a question? <strong>💡 Hint</strong> (<kbd>H</kbd>) below the card shows a hint on the front: first a keyword of the answer (never a filler word like “Die” or “The”), then, with <strong>💡 More of the hint</strong>, its first line. Not available in multiple choice or an exam.</p>
@@ -2259,6 +2295,7 @@ kbd {
                 <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Again / Hard / Good / Easy · in an exam: <kbd>1</kbd> = wrong, <kbd>2</kbd> = right · in multiple choice: pick an answer (also <kbd>A</kbd>–<kbd>D</kbd>)</td></tr>
                 <tr><td><kbd>T</kbd></td><td>type your answer before flipping on or off · in the box: <kbd>Enter</kbd> = check, <kbd>Shift</kbd>+<kbd>Enter</kbd> = new line, <kbd>Esc</kbd> = back to the card</td></tr>
                 <tr><td><kbd>H</kbd></td><td>show a hint (press again for more)</td></tr>
+                <tr><td><kbd>R</kbd></td><td>read the side on screen aloud, again to stop (when <a href="#help-speech">Read aloud</a> is on)</td></tr>
                 <tr><td><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd></td><td>undo the last rating, pick or hidden card</td></tr>
                 <tr><td><kbd>S</kbd></td><td>star the card, or take the star away</td></tr>
                 <tr><td><kbd>E</kbd></td><td>edit the card</td></tr>
@@ -2473,7 +2510,7 @@ kbd {
               <div class="card-face card-front" id="card-front">
                 <div class="card-meta">
                   <span id="side-front">Question</span>
-                  <span class="meta-right"><span class="star-mark" id="star-front" role="img" aria-label="Starred" title="Starred" hidden>★</span><span class="badge" id="badge-front" hidden></span><span id="name-front"></span></span>
+                  <span class="meta-right"><button type="button" class="speak-btn" id="speak-front" aria-pressed="false" aria-label="Read the question aloud" title="Read aloud (R)"><span aria-hidden="true">🔊</span></button><span class="star-mark" id="star-front" role="img" aria-label="Starred" title="Starred" hidden>★</span><span class="badge" id="badge-front" hidden></span><span id="name-front"></span></span>
                 </div>
                 <div class="card-body" id="body-front">
                   <figure class="card-figure" id="fig-front" hidden>
@@ -2491,7 +2528,7 @@ kbd {
               <div class="card-face card-back" id="card-back" aria-hidden="true">
                 <div class="card-meta">
                   <span id="side-back">Answer</span>
-                  <span class="meta-right"><span class="star-mark" id="star-back" role="img" aria-label="Starred" title="Starred" hidden>★</span><span class="badge" id="badge-back" hidden></span><span id="name-back"></span></span>
+                  <span class="meta-right"><button type="button" class="speak-btn" id="speak-back" aria-pressed="false" aria-label="Read the answer aloud" title="Read aloud (R)" tabindex="-1"><span aria-hidden="true">🔊</span></button><span class="star-mark" id="star-back" role="img" aria-label="Starred" title="Starred" hidden>★</span><span class="badge" id="badge-back" hidden></span><span id="name-back"></span></span>
                 </div>
                 <div class="card-body" id="body-back">
                   <figure class="card-figure" id="fig-back" hidden>
@@ -2520,10 +2557,10 @@ kbd {
         </div>
 
         <p id="flip-hint" class="hint">
-          Tap the card to flip<span class="kbd-hint"> · Space to flip · T = type your answer · H = hint · ← → to navigate · <span id="rate-keys">1 = again · 2 = hard · 3 = good · 4 = easy</span> · U = undo · S = star · E = edit card · X = hide card · / = search · F = focus mode</span>
+          Tap the card to flip<span class="kbd-hint"> · Space to flip · T = type your answer · H = hint<span class="speak-key"> · R = read aloud</span> · ← → to navigate · <span id="rate-keys">1 = again · 2 = hard · 3 = good · 4 = easy</span> · U = undo · S = star · E = edit card · X = hide card · / = search · F = focus mode</span>
         </p>
         <p id="mc-hint" class="hint" hidden>
-          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose · ← → to navigate · U = undo · S = star · E = edit card · X = hide card · / = search · F = focus mode</span>
+          Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose<span class="speak-key"> · R = read aloud</span> · ← → to navigate · U = undo · S = star · E = edit card · X = hide card · / = search · F = focus mode</span>
         </p>
 
         <!-- Multiple choice: the right answer + answers from other cards -->
@@ -2865,6 +2902,9 @@ kbd {
     // type your answer (L-05)
     typeBtn: $('type-btn'),
     setupTypeCheck: $('setup-type-check'),
+    speechSelect: $('speech-select'),
+    speakFront: $('speak-front'),
+    speakBack: $('speak-back'),
     typeBox: $('type-box'),
     typeInput: $('type-input'),
     typeCompare: $('type-compare'),
@@ -3039,6 +3079,10 @@ kbd {
   let answerStyle = 'flip';  // 'flip' (flip + rate yourself) | 'mc' (multiple choice); exams always flip
   let choiceSlots = [];      // parallel to `deck`: null until shown, then { options: [card indices], picked: card index | null }
   let typingOn = false;      // type the answer before flipping (L-05); remembered in the browser
+  const speechOk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+  let speechMode = 'off';    // read aloud (C-07): 'off' | 'button' | 'auto'; remembered in the browser
+  let speakingSide = null;   // 'front' | 'back' while a side is being read, else null
+  let speechRun = 0;         // bumps on every start/stop, so a stopped reading's end event is ignored
   let typedAnswers = new Map(); // what was typed this round: card index (first showing) or its retry slot → text
   let answerKeys = [];       // normalised answer per card, to keep duplicate answers out of the options
   let mcSize = 0;            // options per question (≤ 4, fewer if the set has fewer different answers)
@@ -3508,6 +3552,7 @@ kbd {
 
     exitFocus();
     els.studyMain.hidden = true;
+    stopSpeech();
     els.summary.hidden = true;
     els.subbar.hidden = true;
     els.examSetup.hidden = false;
@@ -4908,7 +4953,7 @@ kbd {
 
   // ---------- Views ----------
   function showView(name) {
-    if (name !== 'study') exitFocus();
+    if (name !== 'study') { exitFocus(); stopSpeech(); }
     els.setupView.hidden = name !== 'setup';
     els.studyView.hidden = name !== 'study';
     els.editorView.hidden = name !== 'editor';
@@ -6504,6 +6549,7 @@ kbd {
 
     exitFocus();
     els.studyMain.hidden = true;
+    stopSpeech();
     els.examSetup.hidden = true;
     els.subbar.hidden = false;
     els.summary.hidden = false;
@@ -6628,10 +6674,16 @@ kbd {
     // Only the visible side's picture button and links can be reached with Tab.
     figs.front.btn.tabIndex = value ? -1 : 0;
     figs.back.btn.tabIndex = value ? 0 : -1;
+    els.speakFront.tabIndex = value ? -1 : 0;
+    els.speakBack.tabIndex = value ? 0 : -1;
     syncLinkTabs();
     els.rateRow.classList.toggle('is-visible', value);
     updateHintBtn();
     paintTypeBox();
+    if (!instant) {
+      if (value && speechMode === 'auto') speakSide('back');
+      else stopSpeech();
+    }
   }
 
   function setBadge(idx) {
@@ -6764,6 +6816,8 @@ kbd {
     updateNav();
     updateSubbar();
     updateUndo();
+    stopSpeech();
+    if (speechMode === 'auto') speakSide('front');
   }
 
   function updateNav() {
@@ -7266,6 +7320,175 @@ kbd {
     if (fromMc) render();
     else { paintTypeBox(); updateSubbar(); }
     focusCard();
+  }
+
+  // ---------- Read aloud (C-07) ----------
+  // Optional: reads the card with the browser's own speech (Web Speech API, no library).
+  // "button" shows a 🔊 button on the card (and R); "auto" also reads each new question and the
+  // answer when the card is flipped. The language is guessed per text from common words and
+  // letters (ä ö ü ß → German, …), so English questions and German answers each get a fitting
+  // voice. Texts too short to tell (e.g. "SysML") take the language most of the set uses on that
+  // side. Voices on the device are preferred over online ones, and a voice for the browser's own
+  // region (de-AT before de-DE) over others. State (speechMode, …) is declared with the round state.
+  const SPEECH_KEY = 'indexcards:speech';
+  const SPEECH_MODES = ['off', 'button', 'auto'];
+
+  const SPEECH_LANGS = {
+    de: { words: 'der die das und ist nicht ein eine einen einem eines mit für von zu den dem des im auf sich auch werden wird sind oder wie bei aus nach durch über unter wenn dass kann können man es als noch nur sein welche welcher was wer warum', chars: /[äöüß]/i, gap: 'Lücke' },
+    en: { words: 'the and is are of to in that it for with as on be by this which what why how an or from can not does do was were has have its their they there when who', chars: null, gap: 'blank' },
+    fr: { words: 'le la les des est et une un du que qui dans pour pas sur sont avec ce cette au aux quel quelle', chars: /[çœàèùêâîô]/i, gap: 'blanc' },
+    es: { words: 'el la los las es y un una del que en por para con no se su sus qué cómo cuál son está', chars: /[ñ¿¡]/i, gap: 'espacio' },
+    it: { words: 'il lo la gli le è e un una del della che di per con non sono come quale nel nella', chars: null, gap: 'spazio' },
+  };
+  for (const l of Object.values(SPEECH_LANGS)) l.set = new Set(l.words.split(' '));
+
+  // Scores per language for a text: 1 per common word, 3 for a telling letter.
+  function langScores(text) {
+    const words = text.toLowerCase().match(/\p{L}+/gu) || [];
+    const scores = {};
+    for (const [code, l] of Object.entries(SPEECH_LANGS)) {
+      let n = 0;
+      for (const w of words) if (l.set.has(w)) n++;
+      if (l.chars && l.chars.test(text)) n += 3;
+      scores[code] = n;
+    }
+    return scores;
+  }
+
+  // The language with the most points, or '' if none has any or two are tied.
+  const bestLang = (scores) => {
+    const sorted = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+    return sorted[0][1] > 0 && sorted[0][1] > sorted[1][1] ? sorted[0][0] : '';
+  };
+
+  // The language most of the set uses for questions ('q') and answers ('a'), worked out once per set.
+  let setLangCache = { cards: null, q: '', a: '' };
+  function setLangs() {
+    if (setLangCache.cards === cards) return setLangCache;
+    const totals = { q: {}, a: {} };
+    for (const c of cards) {
+      if (!c || c.rev) continue;   // reversed copies hold the same texts
+      for (const [field, text] of [['q', c.question], ['a', c.answer]]) {
+        const sc = langScores(String(text || ''));
+        for (const k in sc) totals[field][k] = (totals[field][k] || 0) + sc[k];
+      }
+    }
+    setLangCache = { cards, q: bestLang(totals.q), a: bestLang(totals.a) };
+    return setLangCache;
+  }
+
+  const browserLang = () => (navigator.language || 'en').toLowerCase().split('-')[0];
+
+  // field: 'q' or 'a', which part of the set's cards the text comes from.
+  function textLang(text, field) {
+    const sc = langScores(text);
+    const sorted = Object.values(sc).sort((a, b) => b - a);
+    if (sorted[0] >= 2 && sorted[0] - sorted[1] >= 2) return bestLang(sc);   // sure enough on its own
+    return setLangs()[field] || bestLang(sc) || browserLang();
+  }
+
+  const voiceLang = (v) => v.lang.replace('_', '-').toLowerCase();
+
+  function pickVoice(lang) {
+    const voices = speechSynthesis.getVoices().filter((v) => voiceLang(v).split('-')[0] === lang);
+    if (!voices.length) return null;
+    const region = (navigator.languages || [navigator.language || ''])
+      .map((l) => l.toLowerCase()).find((l) => l.startsWith(`${lang}-`));
+    const score = (v) => (v.localService ? 4 : 0) + (region && voiceLang(v) === region ? 2 : 0) + (v.default ? 1 : 0);
+    return voices.slice().sort((a, b) => score(b) - score(a))[0];
+  }
+
+  // What is read for a side: the text as shown (formatting removed, formulas as written), with
+  // cloze gaps said as a word ("Lücke", "blank", …) and their hint after it.
+  function speechText(text, lang) {
+    let t = plainText(String(text || ''));
+    t = t.replace(/[*_`#>|]+/g, ' ').replace(/\$+/g, ' ');
+    const gapWord = (SPEECH_LANGS[lang] || SPEECH_LANGS.en).gap;
+    t = t.replace(/\[(…|\.\.\.)\]/g, ` ${gapWord} `).replace(/\[([^\]\n]+)\]/g, ` ${gapWord} ($1) `);
+    return t.replace(/\s+/g, ' ').trim();
+  }
+
+  // Long texts in pieces of whole sentences: Chrome stops a single long utterance after ~15 s.
+  function speechChunks(t) {
+    const parts = t.match(/[^.!?;:]+[.!?;:]*\s*|[.!?;:]+\s*/g) || [t];
+    const out = [];
+    let cur = '';
+    for (const part of parts) {
+      if (cur && (cur + part).length > 200) { out.push(cur.trim()); cur = ''; }
+      cur += part;
+    }
+    if (cur.trim()) out.push(cur.trim());
+    return out;
+  }
+
+  function paintSpeakBtns() {
+    const card = cards[deck[pos]];
+    for (const [btn, side] of [[els.speakFront, 'front'], [els.speakBack, 'back']]) {
+      const word = (side === 'front') === !(card && card.rev) ? 'question' : 'answer';
+      const on = speakingSide === side;
+      btn.setAttribute('aria-pressed', String(on));
+      btn.setAttribute('aria-label', on ? 'Stop reading aloud' : `Read the ${word} aloud`);
+      btn.title = on ? 'Stop reading (R)' : 'Read aloud (R)';
+    }
+  }
+
+  function stopSpeech() {
+    if (!speechOk) return;
+    speechRun++;
+    if (speakingSide !== null || speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    speakingSide = null;
+    paintSpeakBtns();
+  }
+
+  function speakSide(side) {
+    if (!speechOk || speechMode === 'off' || els.studyMain.hidden || !deck.length) return;
+    const card = cards[deck[pos]];
+    if (!card) return;
+    stopSpeech();
+    const front = side === 'front';
+    const raw = front ? card.question : card.answer;
+    const field = front === !card.rev ? 'q' : 'a';
+    const lang = textLang(plainText(String(raw || '')), field);
+    const text = speechText(raw, lang);
+    if (!text) return;
+    const run = ++speechRun;
+    const voice = pickVoice(lang);
+    const chunks = speechChunks(text);
+    chunks.forEach((chunk, i) => {
+      const u = new SpeechSynthesisUtterance(chunk);
+      u.lang = voice ? voice.lang : lang;
+      if (voice) u.voice = voice;
+      if (i === chunks.length - 1) {
+        const done = () => { if (run === speechRun) { speakingSide = null; paintSpeakBtns(); } };
+        u.onend = done;
+        u.onerror = done;
+      }
+      speechSynthesis.speak(u);
+    });
+    speakingSide = side;
+    paintSpeakBtns();
+  }
+
+  // 🔊 button or R: reads the side on screen, or stops if that side is being read.
+  function toggleSpeech() {
+    if (speechMode === 'off') return;
+    const side = flipped ? 'back' : 'front';
+    if (speakingSide === side) stopSpeech();
+    else speakSide(side);
+  }
+
+  function loadSpeechMode() {
+    try { return localStorage.getItem(SPEECH_KEY) || 'off'; } catch { return 'off'; }
+  }
+
+  function setSpeechMode(mode, save = true) {
+    speechMode = speechOk && SPEECH_MODES.includes(mode) ? mode : 'off';
+    els.speechSelect.value = speechMode;
+    els.speechSelect.disabled = !speechOk;
+    if (!speechOk) els.speechSelect.closest('label').title = 'This browser can’t read text aloud.';
+    document.body.classList.toggle('speech-off', speechMode === 'off');
+    if (speechMode === 'off') stopSpeech();
+    if (save && speechOk) { try { localStorage.setItem(SPEECH_KEY, speechMode); } catch { /* not critical */ } }
   }
 
   // ---------- Undo last rating ----------
@@ -8439,6 +8662,7 @@ kbd {
   els.card.addEventListener('click', (e) => {
     if (swiped) { swiped = false; return; }
     if (e.target.closest('a')) return;
+    if (e.target.closest('.speak-btn')) { toggleSpeech(); return; }
     const figBtn = e.target.closest('.figure-btn');
     if (figBtn) { openLightbox(figBtn.querySelector('img')); return; }
     if (mcLocked()) { focusFirstChoice(); return; }
@@ -8536,6 +8760,7 @@ kbd {
     if (e.key === '/' && canSearch()) { e.preventDefault(); openSearch(); return; }
     if ((e.key === 'h' || e.key === 'H') && canHint()) { e.preventDefault(); showHint(); return; }
     if (e.key === 't' || e.key === 'T') { e.preventDefault(); toggleTyping(); return; }
+    if ((e.key === 'r' || e.key === 'R') && speechMode !== 'off') { e.preventDefault(); toggleSpeech(); return; }
     if (e.key === 'Escape' && focusMode) { e.preventDefault(); exitFocus(); focusCard(); return; }
 
     switch (e.key) {
@@ -8572,6 +8797,8 @@ kbd {
   });
   setDirection(loadDirection(), false);
   setTyping(loadTyping(), false);
+  els.speechSelect.addEventListener('change', () => setSpeechMode(els.speechSelect.value));
+  setSpeechMode(loadSpeechMode(), false);
 
   renderToday();
   renderLibrary();
