@@ -732,6 +732,16 @@ div.search-hit .search-hit-a { display: block; }   /* not in this round: the who
 .type-verdict.is-wrong { color: var(--wrong); }
 .type-setting { font-weight: 600; color: var(--muted); font-size: .92rem; }
 
+/* Speak your answer (C-08): microphone button in the answer box */
+.mic-btn { flex: none; min-width: 44px; padding-inline: 10px; font-size: 1.05rem; }
+.mic-btn[hidden], .dictate-status[hidden] { display: none; }
+.mic-btn[aria-pressed="true"] { color: var(--on-color); background: var(--wrong); border-color: var(--wrong); animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--wrong) 25%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .mic-btn[aria-pressed="true"] { animation: none; } }
+.dictate-status { margin: -4px 0 0; text-align: center; color: var(--muted); font-size: .85rem; }
+.dictate-status.is-error { color: var(--wrong); }
+body.dictation-off .mic-key { display: none; }
+
 /* ---------- Undo last rating ---------- */
 .undo-row {
   display: flex;
@@ -1832,6 +1842,13 @@ kbd {
             <option value="auto">Automatically</option>
           </select>
         </label>
+        <label class="direction-field dictation-field" title="Say your answer instead of typing it: the microphone fills the answer box (M, or Alt+M in the box). Uses your browser’s speech recognition.">🎤 Speak my answer
+          <select id="dictation-select">
+            <option value="off">Off</option>
+            <option value="button">With the 🎤 button</option>
+            <option value="auto">Automatically</option>
+          </select>
+        </label>
       </section>
       </div>
     </section>
@@ -1983,6 +2000,7 @@ kbd {
               <li><a href="#help-study"><span class="fi" aria-hidden="true">↺</span><span><strong>Flip &amp; move</strong> Tap the card or <kbd>Space</kbd>; <kbd>←</kbd> <kbd>→</kbd> or swipe</span></a></li>
               <li><a href="#help-rating"><span class="fi" aria-hidden="true">🎚</span><span><strong>Rate yourself</strong> Again, Hard, Good, Easy (<kbd>1</kbd>–<kbd>4</kbd>)</span></a></li>
               <li><a href="#help-typing"><span class="fi" aria-hidden="true">⌨</span><span><strong>Type your answer</strong> Write it first, then compare it with the card (<kbd>T</kbd>)</span></a></li>
+              <li><a href="#help-dictation"><span class="fi" aria-hidden="true">🎤</span><span><strong>Speak your answer</strong> Say it instead of typing (<kbd>M</kbd>, optional)</span></a></li>
               <li><a href="#help-hint"><span class="fi" aria-hidden="true">💡</span><span><strong>Hint</strong> A keyword of the answer before you flip (<kbd>H</kbd>)</span></a></li>
               <li><a href="#help-undo"><span class="fi" aria-hidden="true">↶</span><span><strong>Undo</strong> Take back a mis-tap (<kbd>U</kbd>)</span></a></li>
               <li><a href="#help-starred"><span class="fi" aria-hidden="true">☆</span><span><strong>Star a card</strong> Mark tricky cards for later (<kbd>S</kbd>)</span></a></li>
@@ -2139,6 +2157,10 @@ kbd {
           <section class="help-topic" id="help-speech" aria-labelledby="help-speech-t">
             <h4 id="help-speech-t" tabindex="-1">Read aloud</h4>
             <p>Choose <strong>🔊 Read aloud</strong> on the home page to hear the cards. <em>With the 🔊 button</em> puts a speaker button in the corner of the card; <em>Automatically</em> also reads every new question and the answer when you flip. <kbd>R</kbd> reads the side on screen, and pressing it (or the button) again stops. The language is picked for each text, so English questions and German answers each get a fitting voice; short texts follow the rest of the set. Formulas are read the way they are written.</p>
+          </section>
+          <section class="help-topic" id="help-dictation" aria-labelledby="help-dictation-t">
+            <h4 id="help-dictation-t" tabindex="-1">Speak your answer</h4>
+            <p>Choose <strong>🎤 Speak my answer</strong> on the home page to say your answer instead of typing it. It uses the <a href="#help-typing">answer box</a>, which turns on with it. <em>With the 🎤 button</em> puts a microphone next to <strong>Check</strong>; press it (or <kbd>M</kbd>, or <kbd>Alt</kbd>+<kbd>M</kbd> while in the box), speak, and your words appear in the box. <em>Automatically</em> starts listening on every new question, after it has been read aloud if that is on. Press the microphone again, <kbd>Enter</kbd> or <strong>Check</strong> to stop; you can correct the text by typing before checking. The language is the one the answer is written in. The browser asks once for the microphone. In Chrome and Edge the audio is turned into text by Google’s or Microsoft’s servers, in Safari by Apple (or on the device); the app itself keeps no recordings. Firefox has no speech recognition, so the option is greyed out there.</p>
             <p>It uses the voices built into your browser and system, so nothing has to be installed; which voices there are depends on the device. Voices on the device are preferred. Some browsers (e.g. Chrome or Edge) also offer online voices that send the text to their maker to be spoken. The setting is remembered in this browser.</p>
           </section>
 
@@ -2295,6 +2317,7 @@ kbd {
                 <tr><td><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></td><td>Again / Hard / Good / Easy · in an exam: <kbd>1</kbd> = wrong, <kbd>2</kbd> = right · in multiple choice: pick an answer (also <kbd>A</kbd>–<kbd>D</kbd>)</td></tr>
                 <tr><td><kbd>T</kbd></td><td>type your answer before flipping on or off · in the box: <kbd>Enter</kbd> = check, <kbd>Shift</kbd>+<kbd>Enter</kbd> = new line, <kbd>Esc</kbd> = back to the card</td></tr>
                 <tr><td><kbd>H</kbd></td><td>show a hint (press again for more)</td></tr>
+                <tr><td><kbd>M</kbd></td><td>speak your answer: start / stop the microphone (<kbd>Alt</kbd>+<kbd>M</kbd> in the answer box; when <a href="#help-dictation">Speak your answer</a> is on)</td></tr>
                 <tr><td><kbd>R</kbd></td><td>read the side on screen aloud, again to stop (when <a href="#help-speech">Read aloud</a> is on)</td></tr>
                 <tr><td><kbd>U</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd></td><td>undo the last rating, pick or hidden card</td></tr>
                 <tr><td><kbd>S</kbd></td><td>star the card, or take the star away</td></tr>
@@ -2547,9 +2570,11 @@ kbd {
         <form id="type-box" class="type-box" novalidate hidden>
           <label for="type-input" class="visually-hidden">Your answer</label>
           <textarea id="type-input" rows="2" placeholder="Type your answer …" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-describedby="type-keys"></textarea>
+          <button type="button" id="mic-btn" class="btn btn-ghost btn-small mic-btn" aria-pressed="false" aria-label="Speak your answer" title="Speak your answer (Alt+M)" hidden><span aria-hidden="true">🎤</span></button>
           <button type="submit" id="type-check-btn" class="btn btn-primary btn-small" title="Flip the card and compare (Enter)">Check</button>
-          <span id="type-keys" class="visually-hidden">Enter flips the card and compares your answer with the right one. Shift+Enter starts a new line, Escape leaves the box.</span>
+          <span id="type-keys" class="visually-hidden">Enter flips the card and compares your answer with the right one. Shift+Enter starts a new line, Escape leaves the box.<span class="mic-key"> Alt+M starts or stops the microphone.</span></span>
         </form>
+        <p id="dictate-status" class="dictate-status" role="status" aria-live="polite" hidden></p>
         <div id="type-compare" class="type-compare" hidden>
           <div class="type-col"><span class="type-col-label">Your answer</span><div id="type-yours" class="type-col-text"></div></div>
           <div class="type-col"><span id="type-right-label" class="type-col-label">Answer</span><div id="type-right" class="type-col-text"></div></div>
@@ -2557,7 +2582,7 @@ kbd {
         </div>
 
         <p id="flip-hint" class="hint">
-          Tap the card to flip<span class="kbd-hint"> · Space to flip · T = type your answer · H = hint<span class="speak-key"> · R = read aloud</span> · ← → to navigate · <span id="rate-keys">1 = again · 2 = hard · 3 = good · 4 = easy</span> · U = undo · S = star · E = edit card · X = hide card · / = search · F = focus mode</span>
+          Tap the card to flip<span class="kbd-hint"> · Space to flip · T = type your answer<span class="mic-key"> · M = speak your answer</span> · H = hint<span class="speak-key"> · R = read aloud</span> · ← → to navigate · <span id="rate-keys">1 = again · 2 = hard · 3 = good · 4 = easy</span> · U = undo · S = star · E = edit card · X = hide card · / = search · F = focus mode</span>
         </p>
         <p id="mc-hint" class="hint" hidden>
           Pick the right answer<span class="kbd-hint"> · 1–4 or A–D to choose<span class="speak-key"> · R = read aloud</span> · ← → to navigate · U = undo · S = star · E = edit card · X = hide card · / = search · F = focus mode</span>
@@ -2903,6 +2928,9 @@ kbd {
     typeBtn: $('type-btn'),
     setupTypeCheck: $('setup-type-check'),
     speechSelect: $('speech-select'),
+    dictationSelect: $('dictation-select'),
+    micBtn: $('mic-btn'),
+    dictateStatus: $('dictate-status'),
     speakFront: $('speak-front'),
     speakBack: $('speak-back'),
     typeBox: $('type-box'),
@@ -3082,6 +3110,9 @@ kbd {
   const speechOk = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   let speechMode = 'off';    // read aloud (C-07): 'off' | 'button' | 'auto'; remembered in the browser
   let speakingSide = null;   // 'front' | 'back' while a side is being read, else null
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let dictationMode = 'off'; // speak your answer (C-08): 'off' | 'button' | 'auto'; remembered in the browser
+  let recognizer = null;     // the running SpeechRecognition while listening, else null
   let speechRun = 0;         // bumps on every start/stop, so a stopped reading's end event is ignored
   let typedAnswers = new Map(); // what was typed this round: card index (first showing) or its retry slot → text
   let answerKeys = [];       // normalised answer per card, to keep duplicate answers out of the options
@@ -3553,6 +3584,7 @@ kbd {
     exitFocus();
     els.studyMain.hidden = true;
     stopSpeech();
+    stopDictation();
     els.summary.hidden = true;
     els.subbar.hidden = true;
     els.examSetup.hidden = false;
@@ -4953,7 +4985,7 @@ kbd {
 
   // ---------- Views ----------
   function showView(name) {
-    if (name !== 'study') { exitFocus(); stopSpeech(); }
+    if (name !== 'study') { exitFocus(); stopSpeech(); stopDictation(); }
     els.setupView.hidden = name !== 'setup';
     els.studyView.hidden = name !== 'study';
     els.editorView.hidden = name !== 'editor';
@@ -6550,6 +6582,7 @@ kbd {
     exitFocus();
     els.studyMain.hidden = true;
     stopSpeech();
+    stopDictation();
     els.examSetup.hidden = true;
     els.subbar.hidden = false;
     els.summary.hidden = false;
@@ -6679,6 +6712,7 @@ kbd {
     syncLinkTabs();
     els.rateRow.classList.toggle('is-visible', value);
     updateHintBtn();
+    if (value) stopDictation();
     paintTypeBox();
     if (!instant) {
       if (value && speechMode === 'auto') speakSide('back');
@@ -6817,7 +6851,9 @@ kbd {
     updateSubbar();
     updateUndo();
     stopSpeech();
-    if (speechMode === 'auto') speakSide('front');
+    stopDictation();
+    if (speechMode === 'auto' && speakSide('front')) return;   // listening starts when reading ends
+    autoDictate();
   }
 
   function updateNav() {
@@ -7296,6 +7332,7 @@ kbd {
     const on = typingActive();
     els.typeBox.hidden = !on || flipped;
     els.typeCompare.hidden = !on || !flipped;
+    els.micBtn.hidden = !on || !Recognition || dictationMode === 'off';
     if (!on) return;
     const card = cards[deck[pos]];
     const text = typedAnswers.get(typedKey()) || '';
@@ -7307,6 +7344,7 @@ kbd {
   // Enter / Check: flip and compare, then the rating keys work on the card.
   function checkTyped() {
     if (!typingActive() || flipped) return;
+    stopDictation();
     typedAnswers.set(typedKey(), els.typeInput.value);
     setFlipped(true);
     els.card.focus();
@@ -7316,6 +7354,7 @@ kbd {
     const fromMc = isMc();
     if (fromMc) { answerStyle = 'flip'; setTyping(true); }   // typing replaces the options
     else setTyping(!typingOn);
+    if (!typingOn) stopDictation();
     if (els.studyMain.hidden || !deck.length) { updateSubbar(); return; }
     if (fromMc) render();
     else { paintTypeBox(); updateSubbar(); }
@@ -7441,16 +7480,17 @@ kbd {
   }
 
   function speakSide(side) {
-    if (!speechOk || speechMode === 'off' || els.studyMain.hidden || !deck.length) return;
+    if (!speechOk || speechMode === 'off' || els.studyMain.hidden || !deck.length) return false;
     const card = cards[deck[pos]];
-    if (!card) return;
+    if (!card) return false;
     stopSpeech();
+    stopDictation();   // the microphone would hear the voice
     const front = side === 'front';
     const raw = front ? card.question : card.answer;
     const field = front === !card.rev ? 'q' : 'a';
     const lang = textLang(plainText(String(raw || '')), field);
     const text = speechText(raw, lang);
-    if (!text) return;
+    if (!text) return false;
     const run = ++speechRun;
     const voice = pickVoice(lang);
     const chunks = speechChunks(text);
@@ -7459,7 +7499,12 @@ kbd {
       u.lang = voice ? voice.lang : lang;
       if (voice) u.voice = voice;
       if (i === chunks.length - 1) {
-        const done = () => { if (run === speechRun) { speakingSide = null; paintSpeakBtns(); } };
+        const done = () => {
+          if (run !== speechRun) return;
+          speakingSide = null;
+          paintSpeakBtns();
+          if (front && !flipped) autoDictate();
+        };
         u.onend = done;
         u.onerror = done;
       }
@@ -7467,6 +7512,7 @@ kbd {
     });
     speakingSide = side;
     paintSpeakBtns();
+    return true;
   }
 
   // 🔊 button or R: reads the side on screen, or stops if that side is being read.
@@ -7489,6 +7535,124 @@ kbd {
     document.body.classList.toggle('speech-off', speechMode === 'off');
     if (speechMode === 'off') stopSpeech();
     if (save && speechOk) { try { localStorage.setItem(SPEECH_KEY, speechMode); } catch { /* not critical */ } }
+  }
+
+  // ---------- Speak your answer (C-08) ----------
+  // Optional: fills the answer box (L-05) from the microphone with the browser's own speech
+  // recognition (Web Speech API, no library; Chrome, Edge and Safari have it, Firefox doesn't).
+  // "button" shows a 🎤 button next to Check (and M / Alt+M); "auto" also starts listening on
+  // each new question, after reading it aloud if that is on. Spoken words are added after what
+  // is already in the box, live while speaking, so they can be corrected before checking.
+  // The language is the one the expected answer is written in (see textLang), with the
+  // browser's own region if it has one for it. Reading aloud stops the microphone and the
+  // other way round, so it never hears its own voice. The browser keeps the audio; we don't.
+  const DICTATION_KEY = 'indexcards:dictation';
+  const DICTATION_REGIONS = { de: 'de-DE', en: 'en-US', fr: 'fr-FR', es: 'es-ES', it: 'it-IT' };
+
+  function dictationLang(card) {
+    const lang = textLang(plainText(choiceText(card)), card.rev ? 'q' : 'a');
+    const region = (navigator.languages || [navigator.language || ''])
+      .find((l) => l.toLowerCase().startsWith(`${lang}-`));
+    return region || DICTATION_REGIONS[lang] || lang;
+  }
+
+  function setDictateStatus(msg, error = false) {
+    els.dictateStatus.textContent = msg;
+    els.dictateStatus.hidden = !msg;
+    els.dictateStatus.classList.toggle('is-error', Boolean(msg) && error);
+  }
+
+  function paintMicBtn() {
+    const on = recognizer !== null;
+    els.micBtn.setAttribute('aria-pressed', String(on));
+    els.micBtn.setAttribute('aria-label', on ? 'Stop listening' : 'Speak your answer');
+    els.micBtn.title = on ? 'Stop listening (Alt+M)' : 'Speak your answer (Alt+M)';
+  }
+
+  const DICTATION_ERRORS = {
+    'not-allowed': 'The microphone is blocked. Allow it for this page in the browser’s site settings.',
+    'service-not-allowed': 'Speech recognition isn’t allowed in this browser.',
+    'audio-capture': 'No microphone was found.',
+    'network': 'Speech recognition needs an internet connection in this browser.',
+    'language-not-supported': 'Speech recognition doesn’t support the language of this answer.',
+    'no-speech': 'Didn’t hear anything. Press 🎤 to try again.',
+  };
+
+  // Stops listening; what was heard so far stays in the box. clearStatus=false keeps an error shown.
+  function stopDictation(clearStatus = true) {
+    if (clearStatus) setDictateStatus('');
+    if (!recognizer) return;
+    const r = recognizer;
+    recognizer = null;
+    r.onresult = r.onerror = r.onend = null;
+    try { r.abort(); } catch { /* already stopped */ }
+    if (els.typeInput.placeholder.startsWith('Listening')) els.typeInput.placeholder = els.typeInput.dataset.placeholder || '';
+    paintMicBtn();
+  }
+
+  function startDictation() {
+    if (!Recognition || dictationMode === 'off' || !typingActive() || flipped) return;
+    stopSpeech();
+    stopDictation();
+    const card = cards[deck[pos]];
+    const r = new Recognition();
+    r.lang = dictationLang(card);
+    r.continuous = true;
+    r.interimResults = true;
+    const box = els.typeInput;
+    const base = box.value.replace(/\s+$/, '');
+    const key = typedKey();
+    r.onresult = (e) => {
+      if (recognizer !== r) return;
+      let heard = '';
+      for (let i = 0; i < e.results.length; i++) heard += e.results[i][0].transcript;
+      heard = heard.replace(/\s+/g, ' ').trim();
+      box.value = base && heard ? `${base} ${heard}` : base || heard;
+      typedAnswers.set(key, box.value);
+      box.scrollTop = box.scrollHeight;
+    };
+    r.onerror = (e) => {
+      if (recognizer !== r) return;
+      stopDictation(false);
+      if (e.error !== 'aborted') setDictateStatus(DICTATION_ERRORS[e.error] || 'Speech recognition stopped.', e.error !== 'no-speech');
+    };
+    r.onend = () => { if (recognizer === r) stopDictation(); };   // browsers stop after a pause
+    try { r.start(); } catch { setDictateStatus('Speech recognition couldn’t start.', true); return; }
+    recognizer = r;
+    box.dataset.placeholder = box.placeholder;
+    box.placeholder = 'Listening … speak your answer';
+    setDictateStatus(`🎤 Listening (${r.lang}) · press 🎤 or Enter to stop`);
+    paintMicBtn();
+    box.focus({ preventScroll: true });
+  }
+
+  // 🎤 button, M or Alt+M: start or stop. Turns the answer box on if it was off.
+  function toggleDictation() {
+    if (!Recognition || dictationMode === 'off') return;
+    if (recognizer) { stopDictation(); return; }
+    if (!typingOn || isMc()) toggleTyping();
+    startDictation();
+  }
+
+  // A new question with "Automatically": listen (only once the box is showing and nothing is read).
+  function autoDictate() {
+    if (dictationMode === 'auto' && speakingSide === null) startDictation();
+  }
+
+  function loadDictationMode() {
+    try { return localStorage.getItem(DICTATION_KEY) || 'off'; } catch { return 'off'; }
+  }
+
+  function setDictationMode(mode, save = true) {
+    dictationMode = Recognition && SPEECH_MODES.includes(mode) ? mode : 'off';
+    els.dictationSelect.value = dictationMode;
+    els.dictationSelect.disabled = !Recognition;
+    if (!Recognition) els.dictationSelect.closest('label').title = 'This browser has no speech recognition (try Chrome, Edge or Safari).';
+    document.body.classList.toggle('dictation-off', dictationMode === 'off');
+    if (dictationMode === 'off') stopDictation();
+    if (save && dictationMode !== 'off' && !typingOn) setTyping(true);   // speaking fills the answer box
+    if (save && Recognition) { try { localStorage.setItem(DICTATION_KEY, dictationMode); } catch { /* not critical */ } }
+    if (!els.studyMain.hidden && deck.length) paintTypeBox();
   }
 
   // ---------- Undo last rating ----------
@@ -8159,8 +8323,13 @@ kbd {
   els.typeBtn.addEventListener('click', toggleTyping);
   els.setupTypeCheck.addEventListener('change', () => setTyping(els.setupTypeCheck.checked));
   els.typeBox.addEventListener('submit', (e) => { e.preventDefault(); checkTyped(); });
-  els.typeInput.addEventListener('input', () => { if (typingActive()) typedAnswers.set(typedKey(), els.typeInput.value); });
+  els.typeInput.addEventListener('input', () => {
+    if (recognizer) stopDictation();   // typing takes over (filling the box from speech fires no input event)
+    if (typingActive()) typedAnswers.set(typedKey(), els.typeInput.value);
+  });
+  els.micBtn.addEventListener('click', toggleDictation);
   els.typeInput.addEventListener('keydown', (e) => {
+    if (e.altKey && e.code === 'KeyM' && !e.ctrlKey && !e.metaKey && dictationMode !== 'off') { e.preventDefault(); toggleDictation(); return; }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); checkTyped(); }
     else if (e.key === 'Escape') { e.preventDefault(); els.card.focus(); }   // back to the card's shortcuts
   });
@@ -8761,6 +8930,7 @@ kbd {
     if ((e.key === 'h' || e.key === 'H') && canHint()) { e.preventDefault(); showHint(); return; }
     if (e.key === 't' || e.key === 'T') { e.preventDefault(); toggleTyping(); return; }
     if ((e.key === 'r' || e.key === 'R') && speechMode !== 'off') { e.preventDefault(); toggleSpeech(); return; }
+    if ((e.key === 'm' || e.key === 'M') && dictationMode !== 'off' && !flipped) { e.preventDefault(); toggleDictation(); return; }
     if (e.key === 'Escape' && focusMode) { e.preventDefault(); exitFocus(); focusCard(); return; }
 
     switch (e.key) {
@@ -8799,6 +8969,8 @@ kbd {
   setTyping(loadTyping(), false);
   els.speechSelect.addEventListener('change', () => setSpeechMode(els.speechSelect.value));
   setSpeechMode(loadSpeechMode(), false);
+  els.dictationSelect.addEventListener('change', () => setDictationMode(els.dictationSelect.value));
+  setDictationMode(loadDictationMode(), false);
 
   renderToday();
   renderLibrary();

@@ -17,6 +17,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **3D flip cards** – tap, click or press <kbd>Space</kbd> to flip
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)
 - **Type your answer** – write what you remember before flipping, then see it side by side with the real answer, key words marked (<kbd>T</kbd>; see [Type your answer](#type-your-answer))
+- **Speak your answer** (optional) – say the answer instead of typing it; the microphone fills the answer box (<kbd>M</kbd>; see [Speak your answer](#speak-your-answer))
 - **Read aloud** (optional) – hear questions and answers in the browser's own voices, with the language picked per text (<kbd>R</kbd>; see [Read aloud](#read-aloud))
 - **Hints** – reveal a significant keyword (never a filler word like "Die" or "The"), then the first line of the answer before flipping (<kbd>H</kbd>)
 - **Focus mode** – full screen with only the card (<kbd>F</kbd>)
@@ -121,6 +122,17 @@ Pick **🔊 Read aloud** on the home page (off by default):
 - *Automatically* – also reads every new question, and the answer when the card is flipped.
 
 It uses the browser's built-in speech (Web Speech API), so there is nothing to install; which voices exist depends on the device and browser. The language is guessed for each text from common words and letters (ä, ö, ü, ß → German, …), so English questions and German answers each get a fitting voice; texts too short to tell (like "SysML") take the language most of the set uses on that side. Voices on the device are preferred, and one for your own region (e.g. de-AT before de-DE). Cloze gaps are read as "blank" / "Lücke", formulas as they are written. The setting is remembered in the browser (and included in a progress backup).
+
+### Speak your answer
+
+Pick **🎤 Speak my answer** on the home page (off by default) to say your answer instead of typing it. It fills the [answer box](#type-your-answer), which turns on with it:
+
+- *With the 🎤 button* – a microphone next to **Check** starts listening; so do <kbd>M</kbd> on the card and <kbd>Alt</kbd>+<kbd>M</kbd> in the box. Your words appear in the box as you speak, after anything already typed.
+- *Automatically* – also starts listening on every new question (after it has been read aloud, if *Read aloud* is on).
+
+Press the microphone again, <kbd>Enter</kbd> or **Check** to stop; typing in the box stops it too, so you can correct a word before checking. Browsers also stop listening by themselves after a pause. The comparison with the right answer then works exactly as for a typed answer.
+
+It uses the browser's built-in speech recognition (Web Speech API), so there is nothing to install. Chrome, Edge and Safari (also on iPhone/iPad) have it; Firefox doesn't, so the option is greyed out there. The language is the one the card's answer is written in (guessed like for *Read aloud*), with your own region if the browser has one (e.g. de-AT). The browser asks for the microphone the first time. The setting is remembered in the browser (and included in a progress backup).
 
 ### Starred cards
 
@@ -298,6 +310,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 - Progress (wrong cards, card ratings, hidden cards, quick-session history, study calendar, daily goal and streak, answer times and retention), recent sets, the editor draft and settings are kept in the browser's local storage on your device. Clearing the site data in the browser deletes them; *⇩ Download backup* on the Stats page saves them as a file on your device first (see [Backing up progress](#backing-up-progress)).
 - Cards are formatted with [marked](https://marked.js.org), [DOMPurify](https://github.com/cure53/DOMPurify) and [KaTeX](https://katex.org), loaded from the app's own `vendor/` folder (from the jsDelivr CDN only if that folder is missing). [SheetJS](https://sheetjs.com) loads from its own CDN when you open an Excel file. Pictures given as web addresses load from their sites, and a set opened from a web address is downloaded from where it is hosted (only that file is requested; nothing is sent there). A share link carries the cards in its `#` part, which browsers never send to a server; anyone you send the link to can read the cards. Nothing else is requested; there is no tracking or analytics.
 - *Read aloud* prefers voices on your device. Some browsers (e.g. Chrome, Edge) also offer online voices, which send the text being read to the browser maker; if only such a voice exists for a language, that is the one used.
+- *Speak my answer* sends what you say to the browser's speech service while the microphone is on: Google's for Chrome, Microsoft's for Edge, Apple's (or on the device) for Safari. The app itself never records or stores audio, only the text that ends up in the answer box. Leave the option off if you don't want that.
 
 ## Keyboard shortcuts
 
@@ -309,6 +322,7 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 | <kbd>1</kbd> / <kbd>2</kbd> | Mark wrong / right (exam mode) |
 | <kbd>1</kbd>–<kbd>4</kbd> / <kbd>A</kbd>–<kbd>D</kbd> | Pick an option (multiple choice) |
 | <kbd>U</kbd> / <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Z</kbd> | Undo the last rating, pick or hidden card (press again to go further back) |
+| <kbd>M</kbd> | Speak your answer: start / stop the microphone (<kbd>Alt</kbd>+<kbd>M</kbd> in the answer box; when *Speak my answer* is on) |
 | <kbd>R</kbd> | Read the side on screen aloud / stop (when *Read aloud* is on) |
 | <kbd>T</kbd> | Type your answer before flipping on/off; in the box: <kbd>Enter</kbd> = check, <kbd>Shift</kbd>+<kbd>Enter</kbd> = new line, <kbd>Esc</kbd> = back to the card |
 | <kbd>H</kbd> | Show a hint (press again for more) |
