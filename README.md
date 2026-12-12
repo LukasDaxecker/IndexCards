@@ -152,7 +152,7 @@ After flipping a card, rate how well you knew it:
 | Button | Key | Means | Counts as |
 |---|---|---|---|
 | **Again** | <kbd>1</kbd> | Didn't know it | wrong – comes back 3–5 cards later and goes on the review list |
-| **Hard** | <kbd>2</kbd> | Knew it, with real effort | wrong – comes back 3–5 cards later and goes on the review list |
+| **Hard** | <kbd>2</kbd> | Knew it, with real effort | wrong – goes on the review list, but doesn't come back in the round |
 | **Good** | <kbd>3</kbd> | Knew it after a little thought | right |
 | **Easy** | <kbd>4</kbd> | Knew it straight away | right |
 

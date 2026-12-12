@@ -2145,7 +2145,7 @@ kbd {
 
           <section class="help-topic" id="help-rating" aria-labelledby="help-rating-t">
             <h4 id="help-rating-t" tabindex="-1">Again, Hard, Good, Easy</h4>
-            <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again and Hard count as wrong (the card comes back 3–5 cards later and goes on the review list); Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
+            <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again and Hard count as wrong and put the card on the review list; only Again also brings it back 3–5 cards later. Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
           </section>
 
           <section class="help-topic" id="help-typing" aria-labelledby="help-typing-t">
@@ -2208,7 +2208,7 @@ kbd {
 
           <section class="help-topic" id="help-retry" aria-labelledby="help-retry-t">
             <h4 id="help-retry-t" tabindex="-1">Wrong cards come back</h4>
-            <p>When you rate a card <strong>Again</strong> or <strong>Hard</strong> while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
+            <p>When you rate a card <strong>Again</strong> while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. <strong>Hard</strong> counts as wrong too, but doesn’t come back. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
           </section>
 
           <section class="help-topic" id="help-leech" aria-labelledby="help-leech-t">
@@ -3854,8 +3854,8 @@ kbd {
   }
 
   // ---------- Graded rating (L-02): Again / Hard / Good / Easy ----------
-  // Flip cards are rated on four levels like in Anki. Again and Hard count as wrong (the card comes
-  // back in the round and goes on the review list); Good and Easy count as right. Multiple choice
+  // Flip cards are rated on four levels like in Anki. Again and Hard count as wrong (the card goes
+  // on the review list; only Again brings it back in the round); Good and Easy count as right. Multiple choice
   // rates Good (right pick) or Again (wrong pick); exams keep ✓ / ✗ and are saved as Good / Again.
   // The last grade of every card is saved per card set as { g, at, reps, lapses } so spaced
   // repetition (L-01, later FSRS L-12) can decide when a card comes back.
@@ -6931,7 +6931,7 @@ kbd {
     snap.leech = noteLeech(idx, isRight, !slot);
     if (!exam) {
       dropPendingRetries(idx, Boolean(slot));
-      if (!isRight) queueRetry(idx);
+      if (!isRight && grade === 1) queueRetry(idx);   // only Again (or ✗ / a wrong pick) comes back, not Hard
       else if (!slot && !deck.some((d, p) => d === idx && retrySlots[p] && !retrySlots[p].leech)) retryStats.delete(idx); // corrected before any retry
       if (!slot && isLeech(idx)) queueLeechRepeat(idx);
     }
