@@ -152,7 +152,7 @@ After flipping a card, rate how well you knew it:
 | Button | Key | Means | Counts as |
 |---|---|---|---|
 | **Again** | <kbd>1</kbd> | Didn't know it | wrong – comes back 3–5 cards later and goes on the review list |
-| **Hard** | <kbd>2</kbd> | Knew it, with real effort | right |
+| **Hard** | <kbd>2</kbd> | Knew it, with real effort | wrong – comes back 3–5 cards later and goes on the review list |
 | **Good** | <kbd>3</kbd> | Knew it after a little thought | right |
 | **Easy** | <kbd>4</kbd> | Knew it straight away | right |
 
@@ -202,7 +202,7 @@ Goal, streak and calendar are saved in this browser only and shared by all card 
 
 Below the study calendar, **Answer time & retention** shows how your studying develops:
 
-- **Retention** – the share of your answers that were right (Hard, Good or Easy, ✓ Right in an exam, or the right multiple-choice pick).
+- **Retention** – the share of your answers that were right (Good or Easy, ✓ Right in an exam, or the right multiple-choice pick).
 - **Time per card** – how long a card was on screen before you rated it. The clock stops while the tab is in the background or a dialog is open, and a card counts at most 5 minutes, so a card left open doesn't distort the average.
 - Both are shown for the **last 30 days**, compared with the 30 days before once each period has at least 10 answers, and as **one bar per week** for the last 12 weeks. Hover or tap a bar for its numbers.
 

@@ -2145,7 +2145,7 @@ kbd {
 
           <section class="help-topic" id="help-rating" aria-labelledby="help-rating-t">
             <h4 id="help-rating-t" tabindex="-1">Again, Hard, Good, Easy</h4>
-            <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again counts as wrong; Hard, Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
+            <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again and Hard count as wrong (the card comes back 3–5 cards later and goes on the review list); Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
           </section>
 
           <section class="help-topic" id="help-typing" aria-labelledby="help-typing-t">
@@ -2208,7 +2208,7 @@ kbd {
 
           <section class="help-topic" id="help-retry" aria-labelledby="help-retry-t">
             <h4 id="help-retry-t" tabindex="-1">Wrong cards come back</h4>
-            <p>When you rate a card <strong>Again</strong> while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
+            <p>When you rate a card <strong>Again</strong> or <strong>Hard</strong> while studying, it comes back 3–5 cards later in the same round (marked <strong>↻ Retry</strong>), so you can fix it while it’s still fresh. Only your first answer counts for the score; cards you got wrong stay on the review list even if you get them right on the retry. Exam mode has no retries.</p>
           </section>
 
           <section class="help-topic" id="help-leech" aria-labelledby="help-leech-t">
@@ -2601,7 +2601,7 @@ kbd {
           </div>
           <div id="rate-row" class="rate-row" role="group" aria-label="How well did you know the answer?">
             <button type="button" class="btn btn-grade" data-grade="1" title="Didn’t know it: comes back in this round (1)">Again<span class="grade-key" aria-hidden="true">1</span></button>
-            <button type="button" class="btn btn-grade" data-grade="2" title="Knew it, but with real effort (2)">Hard<span class="grade-key" aria-hidden="true">2</span></button>
+            <button type="button" class="btn btn-grade" data-grade="2" title="Knew it, but with real effort – counts as wrong (2)">Hard<span class="grade-key" aria-hidden="true">2</span></button>
             <button type="button" class="btn btn-grade" data-grade="3" title="Knew it after a little thought (3)">Good<span class="grade-key" aria-hidden="true">3</span></button>
             <button type="button" class="btn btn-grade" data-grade="4" title="Knew it straight away (4)">Easy<span class="grade-key" aria-hidden="true">4</span></button>
             <!-- Exams are graded on right / wrong only -->
@@ -3854,8 +3854,8 @@ kbd {
   }
 
   // ---------- Graded rating (L-02): Again / Hard / Good / Easy ----------
-  // Flip cards are rated on four levels like in Anki. Again counts as wrong (the card comes back
-  // in the round and goes on the review list); Hard, Good and Easy count as right. Multiple choice
+  // Flip cards are rated on four levels like in Anki. Again and Hard count as wrong (the card comes
+  // back in the round and goes on the review list); Good and Easy count as right. Multiple choice
   // rates Good (right pick) or Again (wrong pick); exams keep ✓ / ✗ and are saved as Good / Again.
   // The last grade of every card is saved per card set as { g, at, reps, lapses } so spaced
   // repetition (L-01, later FSRS L-12) can decide when a card comes back.
@@ -3864,6 +3864,7 @@ kbd {
   const GRADE_MARK = { 1: 'no', 2: 'hard', 3: 'ok', 4: 'easy' };
   const gradesKey = () => storageKey.replace(':wrong:', ':grades:');
   const gradeOf = (isRight) => (isRight ? 3 : 1);   // ✓ / ✗ and multiple choice
+  const isWrongGrade = (g) => g <= 2;                // Again and Hard count as wrong
 
   function loadGrades() {
     try {
@@ -3890,8 +3891,8 @@ kbd {
       g,
       at: Date.now(),
       reps: (Number(prev.reps) || 0) + 1,
-      lapses: (Number(prev.lapses) || 0) + (g === 1 && prev.g && prev.g > 1 ? 1 : 0),   // forgotten after knowing it
-      again: againCount(prev) + (g === 1 ? 1 : 0),   // rated wrong (Again / ✗) in all rounds so far (P-02)
+      lapses: (Number(prev.lapses) || 0) + (isWrongGrade(g) && prev.g && !isWrongGrade(prev.g) ? 1 : 0),   // forgotten after knowing it
+      again: againCount(prev) + (isWrongGrade(g) ? 1 : 0),   // rated wrong (Again / Hard / ✗) in all rounds so far (P-02)
     };
     saveGrades();
   }
@@ -3901,7 +3902,7 @@ kbd {
   function againCount(v) {
     if (!v) return 0;
     if (Number.isInteger(v.again) && v.again >= 0) return v.again;
-    return (Number(v.lapses) || 0) || (v.g === 1 ? 1 : 0);
+    return (Number(v.lapses) || 0) || (isWrongGrade(v.g) ? 1 : 0);
   }
 
   // ---------- Weakest cards (P-02) ----------
@@ -6886,7 +6887,7 @@ kbd {
     const g = typeof grade === 'boolean' ? gradeOf(grade) : grade;
     if (!GRADES[g]) return;
     if (exam ? typeof grade !== 'boolean' : typeof grade === 'boolean') return;   // exams: ✓/✗ only; study: 1–4 only
-    record(g > 1, g, !exam);
+    record(!isWrongGrade(g), g, !exam);
     if (exam && pos === deck.length - 1 && deck.length - results.size > 0) {
       // Last question rated but some earlier ones are still open: stay so they can go back.
       render();
