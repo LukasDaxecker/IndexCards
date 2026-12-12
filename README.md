@@ -16,7 +16,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Spreadsheet import** – open a `.csv`, `.tsv` or Excel file (`.xlsx`, `.xls`, `.ods`), or paste cells copied from a spreadsheet
 - **3D flip cards** – tap, click or press <kbd>Space</kbd> to flip
 - **Previous / Next** navigation (buttons, arrow keys or swipe on mobile)
-- **Type your answer** – write what you remember before flipping, then see it side by side with the real answer, key words marked (<kbd>T</kbd>; see [Type your answer](#type-your-answer))
+- **Type your answer** – write what you remember before flipping, then see it side by side with the real answer (<kbd>T</kbd>; see [Type your answer](#type-your-answer))
 - **Speak your answer** (optional) – say the answer instead of typing it; the microphone fills the answer box (<kbd>M</kbd>; see [Speak your answer](#speak-your-answer))
 - **Read aloud** (optional) – hear questions and answers in the browser's own voices, with the language picked per text (<kbd>R</kbd>; see [Read aloud](#read-aloud))
 - **Hints** – reveal a significant keyword (never a filler word like "Die" or "The"), then the first line of the answer before flipping (<kbd>H</kbd>)
@@ -106,9 +106,8 @@ The card leaves the current round straight away; <kbd>U</kbd> undoes it. *⊘ n 
 
 Recognising an answer on the back of a card is easier than recalling it. Turn on **⌨ Type answer** above the card (or press <kbd>T</kbd>, or tick *Type my answer before flipping* on the home page) and a box below the card takes your answer before you flip.
 
-- <kbd>Enter</kbd> or **Check** flips the card and shows *Your answer* next to the right one. Key words of the answer you typed are marked, missing ones are underlined, and a line says how many match.
-- Filler words ("the", "die", …) are ignored, small typos count (1 letter in words of 5+ letters, 2 in words of 9+), numbers must match exactly.
-- It is only a help for judging: you still rate the card yourself, so an answer in your own words is fine.
+- <kbd>Enter</kbd> or **Check** flips the card and shows *Your answer* next to the right one, as they are – nothing is checked or marked.
+- You compare them and rate the card yourself, so an answer in your own words is fine.
 - <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line, <kbd>Esc</kbd> leaves the box so the other shortcuts work again.
 - Works in exams too; for cloze cards you type only the hidden text. Multiple choice turns it off, **⌨ Type answer** turns it back on.
 
@@ -130,7 +129,7 @@ Pick **🎤 Speak my answer** on the home page (off by default) to say your answ
 - *With the 🎤 button* – a microphone next to **Check** starts listening; so do <kbd>M</kbd> on the card and <kbd>Alt</kbd>+<kbd>M</kbd> in the box. Your words appear in the box as you speak, after anything already typed.
 - *Automatically* – also starts listening on every new question (after it has been read aloud, if *Read aloud* is on).
 
-Press the microphone again, <kbd>Enter</kbd> or **Check** to stop; typing in the box stops it too, so you can correct a word before checking. Browsers also stop listening by themselves after a pause. The comparison with the right answer then works exactly as for a typed answer.
+Press the microphone again, <kbd>Enter</kbd> or **Check** to stop; typing in the box stops it too, so you can correct a word before checking. Browsers also stop listening by themselves after a pause. Your answer is then shown next to the right one, exactly as for a typed answer.
 
 It uses the browser's built-in speech recognition (Web Speech API), so there is nothing to install. Chrome, Edge and Safari (also on iPhone/iPad) have it; Firefox doesn't, so the option is greyed out there. The language is the one the card's answer is written in (guessed like for *Read aloud*), with your own region if the browser has one (e.g. de-AT). The browser asks for the microphone the first time. The setting is remembered in the browser (and included in a progress backup).
 

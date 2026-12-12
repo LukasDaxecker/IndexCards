@@ -724,12 +724,6 @@ div.search-hit .search-hit-a { display: block; }   /* not in this round: the who
 }
 .type-col-text { max-height: 32vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .98rem; line-height: 1.45; }
 .type-col-text.is-empty { color: var(--muted); font-style: italic; }
-.type-col mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--right) 24%, transparent); color: inherit; }
-.type-col .tw-miss { text-decoration: underline wavy var(--wrong); text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.type-verdict { grid-column: 1 / -1; margin: 0; text-align: center; font-size: .92rem; font-weight: 700; color: var(--muted); }
-.type-verdict.is-right { color: var(--right); }
-.type-verdict.is-partly { color: var(--warn); }
-.type-verdict.is-wrong { color: var(--wrong); }
 .type-setting { font-weight: 600; color: var(--muted); font-size: .92rem; }
 
 /* Speak your answer (C-08): microphone button in the answer box */
@@ -1999,7 +1993,7 @@ kbd {
             <ul class="feature-list">
               <li><a href="#help-study"><span class="fi" aria-hidden="true">↺</span><span><strong>Flip &amp; move</strong> Tap the card or <kbd>Space</kbd>; <kbd>←</kbd> <kbd>→</kbd> or swipe</span></a></li>
               <li><a href="#help-rating"><span class="fi" aria-hidden="true">🎚</span><span><strong>Rate yourself</strong> Again, Hard, Good, Easy (<kbd>1</kbd>–<kbd>4</kbd>)</span></a></li>
-              <li><a href="#help-typing"><span class="fi" aria-hidden="true">⌨</span><span><strong>Type your answer</strong> Write it first, then compare it with the card (<kbd>T</kbd>)</span></a></li>
+              <li><a href="#help-typing"><span class="fi" aria-hidden="true">⌨</span><span><strong>Type your answer</strong> Write it first, then see it next to the card (<kbd>T</kbd>)</span></a></li>
               <li><a href="#help-dictation"><span class="fi" aria-hidden="true">🎤</span><span><strong>Speak your answer</strong> Say it instead of typing (<kbd>M</kbd>, optional)</span></a></li>
               <li><a href="#help-hint"><span class="fi" aria-hidden="true">💡</span><span><strong>Hint</strong> A keyword of the answer before you flip (<kbd>H</kbd>)</span></a></li>
               <li><a href="#help-undo"><span class="fi" aria-hidden="true">↶</span><span><strong>Undo</strong> Take back a mis-tap (<kbd>U</kbd>)</span></a></li>
@@ -2150,7 +2144,7 @@ kbd {
 
           <section class="help-topic" id="help-typing" aria-labelledby="help-typing-t">
             <h4 id="help-typing-t" tabindex="-1">Type your answer</h4>
-            <p>Recognising an answer on the back of a card is easier than recalling it. With <strong>⌨ Type answer</strong> above the card (or <kbd>T</kbd>, or <em>Type my answer before flipping</em> on the home page) a box below the card takes your answer first. <kbd>Enter</kbd> or <strong>Check</strong> flips the card and shows what you typed next to the right answer: the key words you got are marked, the ones you missed are underlined, and a line says how many match. Small typos count as right, filler words like “the” or “die” are left out, and numbers must match exactly. You still <a href="#help-rating">rate yourself</a>, so an answer in your own words is fine.</p>
+            <p>Recognising an answer on the back of a card is easier than recalling it. With <strong>⌨ Type answer</strong> above the card (or <kbd>T</kbd>, or <em>Type my answer before flipping</em> on the home page) a box below the card takes your answer first. <kbd>Enter</kbd> or <strong>Check</strong> flips the card and shows what you typed next to the right answer, so you can compare them yourself; nothing is checked or marked. You then <a href="#help-rating">rate yourself</a>, so an answer in your own words is fine.</p>
             <p><kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line, <kbd>Esc</kbd> leaves the box so the other keys work again. It works in exams too, and for <a href="#help-cloze">cloze cards</a> you type just the hidden text. Multiple choice switches it off; <strong>⌨ Type answer</strong> switches back. The setting is remembered in this browser.</p>
           </section>
 
@@ -2518,7 +2512,7 @@ kbd {
         <button type="button" id="hidden-btn" class="btn btn-ghost btn-small" aria-haspopup="dialog" title="Cards left out of studying: bring them back" hidden></button>
         <button type="button" id="starred-btn" class="btn btn-ghost btn-small" title="Study only the cards you starred" hidden></button>
         <button type="button" id="mc-btn" class="btn btn-ghost btn-small" aria-pressed="false">☑ Multiple choice</button>
-        <button type="button" id="type-btn" class="btn btn-ghost btn-small" aria-pressed="false" aria-label="Type your answer" title="Type your answer before flipping, then compare it with the right one (T)"><span aria-hidden="true">⌨</span> Type<span class="type-btn-text"> answer</span></button>
+        <button type="button" id="type-btn" class="btn btn-ghost btn-small" aria-pressed="false" aria-label="Type your answer" title="Type your answer before flipping, then see it next to the right one (T)"><span aria-hidden="true">⌨</span> Type<span class="type-btn-text"> answer</span></button>
         <button type="button" id="exam-btn" class="btn btn-ghost btn-small">🎓 Exam</button>
         <button type="button" id="review-btn" class="btn btn-ghost btn-small"></button>
       </div>
@@ -2571,14 +2565,13 @@ kbd {
           <label for="type-input" class="visually-hidden">Your answer</label>
           <textarea id="type-input" rows="2" placeholder="Type your answer …" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-describedby="type-keys"></textarea>
           <button type="button" id="mic-btn" class="btn btn-ghost btn-small mic-btn" aria-pressed="false" aria-label="Speak your answer" title="Speak your answer (Alt+M)" hidden><span aria-hidden="true">🎤</span></button>
-          <button type="submit" id="type-check-btn" class="btn btn-primary btn-small" title="Flip the card and compare (Enter)">Check</button>
-          <span id="type-keys" class="visually-hidden">Enter flips the card and compares your answer with the right one. Shift+Enter starts a new line, Escape leaves the box.<span class="mic-key"> Alt+M starts or stops the microphone.</span></span>
+          <button type="submit" id="type-check-btn" class="btn btn-primary btn-small" title="Flip the card and show your answer next to it (Enter)">Check</button>
+          <span id="type-keys" class="visually-hidden">Enter flips the card and shows your answer next to the right one. Shift+Enter starts a new line, Escape leaves the box.<span class="mic-key"> Alt+M starts or stops the microphone.</span></span>
         </form>
         <p id="dictate-status" class="dictate-status" role="status" aria-live="polite" hidden></p>
         <div id="type-compare" class="type-compare" hidden>
           <div class="type-col"><span class="type-col-label">Your answer</span><div id="type-yours" class="type-col-text"></div></div>
           <div class="type-col"><span id="type-right-label" class="type-col-label">Answer</span><div id="type-right" class="type-col-text"></div></div>
-          <p id="type-verdict" class="type-verdict" role="status" aria-live="polite"></p>
         </div>
 
         <p id="flip-hint" class="hint">
@@ -2939,7 +2932,6 @@ kbd {
     typeYours: $('type-yours'),
     typeRight: $('type-right'),
     typeRightLabel: $('type-right-label'),
-    typeVerdict: $('type-verdict'),
     // review page
     summary: $('summary'),
     summaryTitle: $('summary-title'),
@@ -7217,10 +7209,8 @@ kbd {
 
   // ---------- Type your answer (L-05) ----------
   // With typing on, a box below the card takes the answer before flipping. Enter (or Check) flips
-  // the card and shows the typed text next to the right one: key words of the answer (no filler
-  // words, see isSignificant) that were typed are marked, missing ones underlined. Small typos
-  // count (1 letter in words of 5+ letters, 2 in words of 9+), numbers must match exactly. It
-  // only helps judging: you still rate yourself, so a right answer in other words is no problem.
+  // the card and shows the typed text next to the right one, as they are: nothing is checked or
+  // marked, you judge and rate yourself, so a right answer in other words is no problem.
   // What was typed stays while going back and forth in the round; a retry starts empty.
   const TYPING_KEY = 'indexcards:typing';
 
@@ -7246,89 +7236,19 @@ kbd {
     else els.card.focus();
   }
 
-  // Words are compared lower-case, without accents and surrounding punctuation.
-  const matchKey = (w) => wordKey(w).normalize('NFKD').replace(/\p{M}+/gu, '');
-  const typoAllowance = (k) => (/\p{N}/u.test(k) ? 0 : k.length >= 9 ? 2 : k.length >= 5 ? 1 : 0);
-
-  // Levenshtein distance of a and b is at most `max` (stops early once a row is over it).
-  function withinEdits(a, b, max) {
-    if (Math.abs(a.length - b.length) > max) return false;
-    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-    for (let i = 1; i <= a.length; i++) {
-      const cur = [i];
-      let rowMin = i;
-      for (let j = 1; j <= b.length; j++) {
-        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-        rowMin = Math.min(rowMin, cur[j]);
-      }
-      if (rowMin > max) return false;
-      prev = cur;
-    }
-    return prev[b.length] <= max;
-  }
-
-  const sameWord = (a, b) => a === b || withinEdits(a, b, Math.min(typoAllowance(a), typoAllowance(b)));
-
-  // keys: the answer's key words; hit: those that were typed; typedHit: typed words that match one.
-  function compareAnswer(typed, expected) {
-    const unique = (words) => [...new Set(words.map(matchKey).filter(Boolean))];
-    const typedKeys = unique(typed.split(/\s+/));
-    const words = expected.split(/\s+/).filter(Boolean);
-    let keys = unique(words.filter(isSignificant));
-    if (!keys.length) keys = unique(words);   // a short answer of filler words only, e.g. "Ja"
-    const hit = new Set(keys.filter((k) => typedKeys.some((t) => sameWord(k, t))));
-    const typedHit = new Set(typedKeys.filter((t) => keys.some((k) => sameWord(k, t))));
-    return { keys: new Set(keys), hit, typedHit };
-  }
-
-  // Fills `el` with `text`, marking words in `hit` and underlining words in `miss` (not in hit).
-  function fillMarked(el, text, hit, miss = null, empty = '') {
-    el.textContent = '';
+  function fillText(el, text, empty = '') {
     el.classList.toggle('is-empty', !text);
-    if (!text) { el.textContent = empty; return; }
-    for (const part of text.split(/(\s+)/)) {
-      const k = /\S/.test(part) ? matchKey(part) : '';
-      if (k && hit.has(k)) {
-        const m = document.createElement('mark');
-        m.textContent = part;
-        el.append(m);
-      } else if (k && miss && miss.has(k)) {
-        const u = document.createElement('span');
-        u.className = 'tw-miss';
-        u.textContent = part;
-        el.append(u);
-      } else {
-        el.append(part);
-      }
-    }
+    el.textContent = text || empty;
   }
 
   function paintComparison(card, typed) {
     const expected = plainText(choiceText(card)).trim();   // a cloze copy: its hidden text
-    const cmp = compareAnswer(typed, expected);
     els.typeRightLabel.textContent = card.cloze ? 'Hidden text' : card.rev ? 'Question' : 'Answer';
-    fillMarked(els.typeYours, typed.trim(), cmp.typedHit, null, 'Nothing typed');
-    fillMarked(els.typeRight, expected, cmp.hit, cmp.keys);
-
-    const v = els.typeVerdict;
-    v.classList.remove('is-right', 'is-partly', 'is-wrong');
-    const total = cmp.keys.size;
-    const n = cmp.hit.size;
-    if (!typed.trim()) { v.textContent = 'You flipped without typing an answer.'; return; }
-    if (!total) { v.textContent = 'Compare your answer with the card.'; return; }
-    if (n === total) {
-      v.textContent = total === 1 ? '✓ Matches' : `✓ All ${total} key words match`;
-      v.classList.add('is-right');
-    } else if (total === 1) {
-      v.textContent = '✗ Doesn’t match';
-      v.classList.add('is-wrong');
-    } else {
-      v.textContent = `${n / total >= 0.5 ? '' : '✗ '}${n} of ${total} key words match · missing ones are underlined`;
-      v.classList.add(n / total >= 0.5 ? 'is-partly' : 'is-wrong');
-    }
+    fillText(els.typeYours, typed.trim(), 'Nothing typed');
+    fillText(els.typeRight, expected);
   }
 
-  // Shows the answer box before flipping and the comparison after it (or neither, with typing off).
+  // Shows the answer box before flipping and both answers side by side after it (or neither, with typing off).
   function paintTypeBox() {
     const on = typingActive();
     els.typeBox.hidden = !on || flipped;
@@ -7342,7 +7262,7 @@ kbd {
     if (flipped) paintComparison(card, text);
   }
 
-  // Enter / Check: flip and compare, then the rating keys work on the card.
+  // Enter / Check: flip and show both answers, then the rating keys work on the card.
   function checkTyped() {
     if (!typingActive() || flipped) return;
     stopDictation();
