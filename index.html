@@ -2321,7 +2321,7 @@ kbd {
                 <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd></td><td>in the text box: start studying · in the card editor: add a card · in the edit dialog: save</td></tr>
                 <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd></td><td>in a question of the card editor: make the selected text a cloze gap (with <kbd>Alt</kbd>: same number as the last gap)</td></tr>
                 <tr><td><kbd>/</kbd></td><td>in the card editor: jump to the search box · on this help page: jump to <em>Find a feature</em> (<kbd>Esc</kbd> clears either)</td></tr>
-                <tr><td><kbd>Esc</kbd></td><td>on this help page or 📊 Stats: back to the home page (if <em>Find a feature</em> has text, the first <kbd>Esc</kbd> clears it)</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>on this help page, 📊 Stats or the export page: back to the home page (if <em>Find a feature</em> has text, the first <kbd>Esc</kbd> clears it)</td></tr>
                 <tr class="keys-sub"><th colspan="2">While studying</th></tr>
                 <tr><td><kbd>Space</kbd> or <kbd>Enter</kbd></td><td>flip the card</td></tr>
                 <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>previous / next card</td></tr>
@@ -8960,12 +8960,16 @@ kbd {
     clearHelpFilter();
     els.helpView.querySelectorAll('.is-target').forEach((t) => t.classList.remove('is-target'));
   });
-  // On the help and stats pages: Esc goes back to the home page (on the help page only after
-  // the filter box's own Esc has cleared its text, which marks the event as handled).
+  // On the help, stats and export pages: Esc goes back to the home page (on the help page only
+  // after the filter box's own Esc has cleared its text, which marks the event as handled).
   // On the help page, "/" jumps to the filter box.
   document.addEventListener('keydown', (e) => {
-    if (els.helpView.hidden && els.statsView.hidden) return;
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!els.exportView.hidden) {
+      if (e.key === 'Escape') { e.preventDefault(); backToSetup(); }
+      return;
+    }
+    if (els.helpView.hidden && els.statsView.hidden) return;
     if (e.key === 'Escape') { e.preventDefault(); closeSide(); return; }
     if (els.helpView.hidden || e.key !== '/') return;
     const tag = e.target.tagName;
