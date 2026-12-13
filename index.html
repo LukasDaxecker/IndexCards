@@ -1182,7 +1182,7 @@ body.dictation-off .mic-key { display: none; }
 #load-btn { min-height: 0; }
 
 /* Other modes (Q-11): compact row under the big Study button */
-.mode-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.mode-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 340px) { .mode-row { grid-template-columns: 1fr; } }
 .mode-chip { text-align: center; line-height: 1.2; }
 .mode-chip {
@@ -1815,9 +1815,13 @@ kbd {
           <button type="button" id="setup-quick-btn" class="mode-chip" title="15 cards for a short study break. The next one continues with cards you haven’t had yet." aria-describedby="quick-desc">
             <span aria-hidden="true">⚡</span> Quick 15
           </button>
+          <button type="button" id="setup-known-btn" class="mode-chip" title="Go over only the cards you last rated Good or Easy, so they don’t fade." aria-describedby="known-desc">
+            <span aria-hidden="true">✓</span> Known cards
+          </button>
           <span id="mc-desc" class="visually-hidden">Pick the right answer out of four. The wrong options are answers from other cards.</span>
           <span id="exam-desc" class="visually-hidden">Random questions with a time limit. You get a grade at the end.</span>
           <span id="quick-desc" class="visually-hidden">15 cards for a short study break. The next one continues with cards you haven’t had yet.</span>
+          <span id="known-desc" class="visually-hidden">Go over only the cards you last rated Good or Easy, so they don’t fade.</span>
         </div>
 
         <label class="direction-field">Card direction
@@ -1982,6 +1986,7 @@ kbd {
               <li><a href="#help-quick"><span class="fi" aria-hidden="true">⚡</span><span><strong>Quick 15</strong> 15 cards for a short break, continues next time</span></a></li>
               <li><a href="#help-review"><span class="fi" aria-hidden="true">↻</span><span><strong>Review wrong cards</strong> Study only the cards you got wrong</span></a></li>
               <li><a href="#help-starred"><span class="fi" aria-hidden="true">★</span><span><strong>Study starred</strong> A round with only the cards you starred</span></a></li>
+              <li><a href="#help-known"><span class="fi" aria-hidden="true">✓</span><span><strong>Known cards</strong> Go over the cards you rated Good or Easy</span></a></li>
               <li><a href="#help-weakest"><span class="fi" aria-hidden="true">📉</span><span><strong>Weakest cards</strong> The cards you missed most often, ever</span></a></li>
               <li><a href="#help-direction"><span class="fi" aria-hidden="true">⇄</span><span><strong>Card direction</strong> Question → answer, the other way, or both</span></a></li>
               <li><a href="#help-order"><span class="fi" aria-hidden="true">🔀</span><span><strong>Shuffle</strong> Random order, or turn it off for file order</span></a></li>
@@ -2171,6 +2176,11 @@ kbd {
           <section class="help-topic" id="help-starred" aria-labelledby="help-starred-t">
             <h4 id="help-starred-t" tabindex="-1">Starred cards</h4>
             <p>Press <strong>☆</strong> above the card (<kbd>S</kbd>) to mark a tricky card, for example one you want to go over again before an exam; press it again to take the star away. Starred cards show a <strong>★</strong> in the corner. <strong>★ n starred</strong> above the card, or <strong>★ Study starred</strong> at the end of a round, starts a round with only those cards; <strong>All cards</strong> goes back to the whole set. Unlike wrong cards, a star stays until you remove it, however you rate the card. You can star cards during an exam too. Stars are saved in this browser per card set and card direction (like wrong cards), are kept when you edit a card, and don’t change the card file. Hidden cards are left out of a starred round.</p>
+          </section>
+
+          <section class="help-topic" id="help-known" aria-labelledby="help-known-t">
+            <h4 id="help-known-t" tabindex="-1">Known cards</h4>
+            <p><strong>✓ Known cards</strong> on the home page, or <strong>✓ Refresh known cards (n)</strong> at the end of a round, starts a round with only the cards whose last rating was <strong>Good</strong> or <strong>Easy</strong> (a right ✓ or multiple-choice pick counts as Good), so cards you already know don’t fade before an exam. These are the cards counted as <em>mastered</em> under <a href="#help-mastery">Deck mastery</a>; leeches and hidden cards are left out. The round always has every known card, also with a quick-session size, and you rate them as usual: a card you now rate Again or Hard goes on the review list and is no longer a known card. <strong>All cards</strong> above the card goes back to the whole set.</p>
           </section>
 
           <section class="help-topic" id="help-edit" aria-labelledby="help-edit-t">
@@ -2698,6 +2708,7 @@ kbd {
           <button type="button" id="summary-undo-btn" class="btn btn-ghost" title="Take back the rating of the last card and go back to it (U or Ctrl+Z)" hidden></button>
           <button type="button" id="summary-review-btn" class="btn btn-wrong"></button>
           <button type="button" id="summary-starred-btn" class="btn btn-secondary" hidden></button>
+          <button type="button" id="summary-known-btn" class="btn btn-secondary" title="A round with only the cards you last rated Good or Easy" hidden></button>
           <button type="button" id="summary-exam-btn" class="btn btn-secondary">🎓 Exam mode</button>
           <button type="button" id="summary-restart-btn" class="btn btn-secondary">Study all cards again</button>
         </div>
@@ -2852,6 +2863,8 @@ kbd {
     focusBtn: $('focus-btn'),
     focusExitBtn: $('focus-exit-btn'),
     setupQuickBtn: $('setup-quick-btn'),
+    setupKnownBtn: $('setup-known-btn'),
+    summaryKnownBtn: $('summary-known-btn'),
     prevBtn: $('prev-btn'),
     nextBtn: $('next-btn'),
     progress: $('progress'),
@@ -3090,7 +3103,7 @@ kbd {
   let flipped = false;
   let hintLevel = 0;         // hints shown for the card on screen (0 = none)
   let shuffled = true;       // random card order in every mode (Shuffle off = original order)
-  let mode = 'all';          // 'all' | 'review' | 'starred' | 'exam'
+  let mode = 'all';          // 'all' | 'review' | 'starred' | 'known' | 'exam'
   let results = new Map();   // card index → 'right' | 'wrong' (first rating this round; counts for the score)
   let roundGrades = new Map(); // card index → 1–4 (Again/Hard/Good/Easy) of that first rating
   let cardGrades = {};       // card index → { g, at, reps, lapses, fails?, leech?, cure? }: last graded rating, saved per card set (L-02, L-10)
@@ -4077,6 +4090,13 @@ kbd {
   const hiddenCount = () => suspended.size + buried.size;
   const activeCards = () => cards.map((_, i) => i).filter((i) => !isHidden(i));    // cards that can be studied
   const reviewCards = () => [...wrong].filter((i) => !isHidden(i));               // wrong cards that can be reviewed
+  // Known cards: last saved rating Good or Easy (a right ✓ / multiple-choice pick counts as Good)
+  // and not a leech, the same rule as "mastered" in Deck mastery. A round with only them keeps
+  // cards you already know from fading.
+  const knownCards = () => activeCards().filter((i) => {
+    const v = cardGrades[i];
+    return Boolean(v && v.g >= 3 && !v.leech);
+  });
 
   // ---------- Starred cards (O-02) ----------
   // A star marks a tricky card to study again; unlike the wrong cards it stays until it is taken
@@ -5753,7 +5773,8 @@ kbd {
 
   // Returns true when the cards were loaded. `style`: 'flip' or 'mc' (multiple choice);
   // `quick`: study QUICK_SIZE cards per session instead of all of them.
-  function loadCards(style = 'flip', quick = false) {
+  // start: 'known' opens a round with only the known cards (✓ Known cards on the home page).
+  function loadCards(style = 'flip', quick = false, start = 'all') {
     try {
       const { parsed, skipped } = parseCards(els.input.value);
       const study = studyCardsFor(parsed);
@@ -5793,9 +5814,15 @@ kbd {
         ? `Skipped ${skipped.length} entr${skipped.length === 1 ? 'y' : 'ies'} missing a question or answer (#${skipped.join(', #')}).`
         : '';
 
+      if (start === 'known' && !knownCards().length) {
+        showError(cardGrades && Object.keys(cardGrades).length
+          ? 'No known cards yet: rate a card Good or Easy while studying and it shows up here.'
+          : 'No known cards yet: study the set first, and the cards you rate Good or Easy show up here.');
+        return false;
+      }
       rememberDeck();
       showView('study');
-      startRound('all');
+      startRound(start);
       return true;
     } catch (e) {
       showError(e.message);
@@ -6486,6 +6513,7 @@ kbd {
     const base = customDeck
       || (newMode === 'review' ? reviewCards().sort((a, b) => a - b)
         : newMode === 'starred' ? starredCards()
+        : newMode === 'known' ? knownCards()
         : activeCards());
     if (!base.length) {
       if (newMode === 'all' && cards.length) showAllHidden();
@@ -6497,9 +6525,9 @@ kbd {
     deck = customDeck ? customDeck : (shuffled ? shuffleArray(base) : base);
 
     // Short sessions: only the next `sessionSize` cards (exams keep their own question count;
-    // a starred round always has every starred card).
+    // a starred or known-cards round always has every one of its cards).
     session = null;
-    if (!customDeck && newMode !== 'starred' && sessionSize > 0 && base.length > sessionSize) {
+    if (!customDeck && newMode !== 'starred' && newMode !== 'known' && sessionSize > 0 && base.length > sessionSize) {
       if (newMode === 'all') {
         if (shuffled) {
           // Mix of wrong, new and already known cards (see pickQuickCards); leeches early on.
@@ -6588,6 +6616,7 @@ kbd {
       : pct >= 80 ? 'Great job!'
       : mode === 'review' ? 'Review finished'
       : mode === 'starred' ? 'Starred cards done'
+      : mode === 'known' ? 'Known cards refreshed'
       : 'Round finished';
 
     // Percentage ring (exact shares for the colours; one decimal in exam mode so it matches the grade)
@@ -6676,6 +6705,9 @@ kbd {
     const nStarred = starredCards().length;
     els.summaryStarredBtn.hidden = nStarred === 0;
     els.summaryStarredBtn.textContent = `★ Study starred (${nStarred})`;
+    const nKnown = knownCards().length;
+    els.summaryKnownBtn.hidden = nKnown === 0;
+    els.summaryKnownBtn.textContent = `✓ Refresh known cards (${nKnown})`;
     els.summaryExamBtn.disabled = active === 0;
     els.summaryRestartBtn.disabled = active === 0;
     els.summaryRestartBtn.textContent = sessionSize > 0 && active > sessionSize
@@ -6752,7 +6784,7 @@ kbd {
 
     // Mode badge
     els.modeLabel.hidden = mode === 'all' && !session;
-    els.modeLabel.classList.toggle('is-session', (mode === 'all' && Boolean(session)) || mode === 'starred');
+    els.modeLabel.classList.toggle('is-session', (mode === 'all' && Boolean(session)) || mode === 'starred' || mode === 'known');
     if (mode === 'exam') {
       updateExamLabel();
     } else {
@@ -6765,6 +6797,9 @@ kbd {
         }
       } else if (mode === 'starred') {
         els.modeLabel.textContent = '★ Starred cards';
+      } else if (mode === 'known') {
+        els.modeLabel.textContent = '✓ Known cards';
+        els.modeLabel.title = 'Cards you last rated Good or Easy';
       } else {
         els.modeLabel.textContent = session
           ? `Reviewing ${roundCards.length} of ${session.of} wrong cards`
@@ -6793,7 +6828,7 @@ kbd {
     if (exam) {
       els.reviewBtn.textContent = 'Hand in exam';
       els.reviewBtn.disabled = false;
-    } else if (mode === 'review' || mode === 'starred') {
+    } else if (mode === 'review' || mode === 'starred' || mode === 'known') {
       const active = activeCards().length;
       els.reviewBtn.textContent = sessionSize > 0 && active > sessionSize ? 'Next session' : 'All cards';
       els.reviewBtn.disabled = active === 0;
@@ -8255,6 +8290,7 @@ kbd {
     else if (e.key === 'Escape') { e.preventDefault(); els.card.focus(); }   // back to the card's shortcuts
   });
   els.setupQuickBtn.addEventListener('click', () => loadCards('flip', true));
+  els.setupKnownBtn.addEventListener('click', () => loadCards('flip', false, 'known'));
   els.choiceList.addEventListener('click', (e) => {
     const btn = e.target.closest('.choice');
     if (btn) pick(Number(btn.dataset.k));
@@ -8276,7 +8312,7 @@ kbd {
   els.gradeBtns.forEach((b) => b.addEventListener('click', () => rate(Number(b.dataset.grade))));
   els.reviewBtn.addEventListener('click', () => {
     if (exam) { endExamEarly(); return; }
-    startRound(mode === 'review' || mode === 'starred' ? 'all' : 'review');
+    startRound(mode === 'review' || mode === 'starred' || mode === 'known' ? 'all' : 'review');
   });
   els.summaryReviewBtn.addEventListener('click', () => startRound('review'));
   els.summaryRestartBtn.addEventListener('click', () => startRound('all'));
@@ -8284,6 +8320,7 @@ kbd {
   els.starBtn.addEventListener('click', toggleStar);
   els.starredBtn.addEventListener('click', studyStarred);
   els.summaryStarredBtn.addEventListener('click', studyStarred);
+  els.summaryKnownBtn.addEventListener('click', () => startRound('known'));
 
   // Exam events
   els.setupExamBtn.addEventListener('click', () => { if (loadCards()) openExamSetup('setup'); });

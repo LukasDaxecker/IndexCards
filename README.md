@@ -32,6 +32,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Cloze cards** – fill-in-the-gap cards written like in Anki, `{{c1::hidden text}}` or `{{c1::text::hint}}`, right in the JSON or with *[…] Gap* in the card editor; each gap number becomes its own card (see [Cloze cards](#cloze-cards))
 - **Reverse cards** – study question → answer, answer → question, or **both directions** (like Anki's *Basic and reversed*); works in every mode and is remembered in the browser
 - **Quick session** – 15 cards for a short break, mixing wrong, new and already known cards; the next session continues with cards you haven't had yet
+- **Known cards** – a round with only the cards you last rated Good or Easy, so what you already know doesn't fade (see [Known cards](#known-cards))
 - **Round summary** with percentage, time and the list of missed cards with their answers
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend), with the grading table shown before you start
 - **Deck mastery** – a bar on the home page shows how much of the whole card set you have mastered (e.g. *62% mastered*), split into mastered, learning and new cards; every recent set shows its percentage too (see [Deck mastery](#deck-mastery))
@@ -55,7 +56,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 ## Usage
 
 1. Open [the live site](https://lukasdaxecker.github.io/IndexCards/), or for offline use download this repository (*Code → Download ZIP*) and open `index.html` in any modern browser. Keep the `vendor` folder next to `index.html`: it holds the formatting libraries, so Markdown and formulas also work without internet.
-2. Open a card file (or click **Try the sample set**) and choose **Study cards**, or one of the smaller buttons below it: **Multiple choice**, **Exam** or **Quick 15** (hover a button for what it does).
+2. Open a card file (or click **Try the sample set**) and choose **Study cards**, or one of the smaller buttons below it: **Multiple choice**, **Exam**, **Quick 15** or **Known cards** (hover a button for what it does).
 3. **📊 Stats** (or the goal line at the top) opens your daily goal, streak, study calendar and answer statistics; **?** opens *Help & features*: an overview of everything the app can do, with the details one click away. *⇩ Export to Anki or print* and *🔗 Share this set* appear once there are cards in the text box.
 
 ### Try the example set
@@ -143,6 +144,15 @@ While studying, press <kbd>S</kbd> (or *☆* above the card) to star a tricky ca
 - Hidden (buried or suspended) cards are left out of a starred round.
 
 Stars are saved in the browser per card set and card direction, like the wrong cards, and are kept when you edit a card while studying. Nothing in the card file changes.
+
+### Known cards
+
+**✓ Known cards** on the home page, or **✓ Refresh known cards (n)** at the end of a round, starts a round with only the cards whose last rating was *Good* or *Easy* (a right ✓ or multiple-choice pick counts as Good). Use it to go over what you already know, e.g. the day before an exam, so those cards don't fade.
+
+- These are the cards counted as *mastered* under [Deck mastery](#deck-mastery); leeches and hidden cards are left out.
+- The round always has every known card, even with a quick-session size, and you rate the cards as usual. A card you now rate *Again* or *Hard* goes on the review list and is no longer a known card.
+- **All cards** above the card goes back to the whole set.
+- If no card has been rated Good or Easy yet, the home page says so instead of starting an empty round.
 
 ### Graded rating
 
