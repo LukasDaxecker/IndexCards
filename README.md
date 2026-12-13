@@ -40,6 +40,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Exam history** – every graded exam is saved per card set, and a small chart shows your grades over time (see [Exam history](#exam-history))
 - **Daily goal & streak** – choose how many cards to rate per day (10–100, or off), follow today's progress in the goal line at the top of the home page and as 🎯 *12/20* while studying, and keep a 🔥 day streak going (see [Daily goal and streak](#daily-goal-and-streak))
 - **Study calendar** – a heatmap of the last 20 weeks on the **📊 Stats** page shows how many cards you rated each day; a dot marks days that reached the goal
+- **Card file with progress** – *⬇ With progress* on the export page (or *⬇ Download with progress* in the card editor) saves the set with each card's tag (*Missed before* / *Correct before*), last rating (Again/Hard/Good/Easy), stars and suspended state; opening that file restores the progress on any device (see [Card files with progress](#card-files-with-progress))
 - **Back up progress** – *⇩ Download backup* on the **📊 Stats** page saves all your progress, settings and (optionally) recent sets as one file; *⇧ Restore from backup* brings it back after clearing the browser or on another device (see [Backing up progress](#backing-up-progress))
 - **Answer time & retention** – the share of answers you got right and the average time per card, for the last 30 days (compared with the 30 days before) and week by week for the last 12 weeks (see [Answer time and retention](#answer-time-and-retention))
 - **Card editor** – create and edit cards in the browser and download them as `.json`; each card is just question and answer, with the optional name and pictures (🖼 *Picture*) out of the way, and saving, Anki/print export and *Start empty set* under **⋯ Save / export**; warns when a question already exists in the set
@@ -260,6 +261,45 @@ Progress belongs to a card set by its exact questions and answers, so after rest
 | `name` | no | Label shown on the card, e.g. a chapter number |
 | `image` | no | Picture shown with question and answer (path, URL or `data:image/…`) |
 | `answerImage` | no | Different picture for the back |
+| `progress` | no | Your progress on this card, written by *Download with progress* (see below) |
+
+### Card files with progress
+
+*⇩ Export to Anki or print* → **Card file (.json)** has two buttons: **⬇ Cards only** saves the set as it is, **⬇ With progress** (file name ending in `-progress.json`) also writes a `progress` list on every card you have studied. The card editor has the same under **⋯ Save / export** (*⬇ Download .json* and *⬇ Download with progress*).
+
+```json
+{
+  "name": "1.1",
+  "question": "What is a system?",
+  "answer": "Ein System ist …",
+  "progress": [
+    {
+      "direction": "forward",
+      "side": "front",
+      "status": "Missed before",
+      "rating": "Hard",
+      "ratedAt": "2026-12-12T18:40:00.000Z",
+      "reviews": 6,
+      "timesWrong": 3,
+      "lapses": 1,
+      "starred": true
+    }
+  ]
+}
+```
+
+| Field | Description |
+|---|---|
+| `direction` | Card direction the progress belongs to: `forward` (Question → Answer), `reverse` or `both` – each direction keeps its own progress |
+| `side` | `front` (studied as written) or `back` (the reversed card) |
+| `gap` | Gap number, for [cloze cards](#cloze-cards) |
+| `status` | The tag on the card: `Missed before` or `Correct before` |
+| `rating`, `ratedAt` | Last rating (`Again`, `Hard`, `Good`, `Easy`) and when it was given |
+| `reviews`, `timesWrong`, `lapses` | How often the card was rated, rated wrong, and forgotten after knowing it |
+| `leech`, `missesInARow`, `rightInARow` | [Leech](#leech-cards) state |
+| `starred`, `suspended` | [Starred](#starred-cards) or suspended card |
+
+**Opening** such a file (file, paste, link or recent set) merges its progress into the browser card by card: where the file's rating is newer, or the browser has nothing for the card, the file's progress is taken; otherwise the browser's stays. The status line says for how many cards progress was restored. The `progress` lists are then removed from the text box, so the progress lives in the browser as usual. Older versions of the app ignore `progress` and open the file as a normal set. Exam history, study calendar and settings are not part of a card file; use [Backing up progress](#backing-up-progress) for those.
 
 ### Cloze cards
 

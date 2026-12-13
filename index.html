@@ -2039,6 +2039,7 @@ kbd {
             <h4>Share, export &amp; more</h4>
             <ul class="feature-list">
               <li><a href="#help-share"><span class="fi" aria-hidden="true">🔗</span><span><strong>Share by link</strong> The cards travel inside the link</span></a></li>
+              <li><a href="#help-progress-file"><span class="fi" aria-hidden="true">⬇</span><span><strong>Card file with progress</strong> Save the cards with their tags and ratings</span></a></li>
               <li><a href="#help-anki-export"><span class="fi" aria-hidden="true">⇩</span><span><strong>Export to Anki</strong> A .txt file for Anki’s File → Import</span></a></li>
               <li><a href="#help-print"><span class="fi" aria-hidden="true">🖨</span><span><strong>Print cards</strong> Two-sided A4 sheets to cut out</span></a></li>
               <li><a href="#help-keyboard"><span class="fi" aria-hidden="true">⌨</span><span><strong>Keyboard shortcuts</strong> Every key at a glance</span></a></li>
@@ -2086,7 +2087,7 @@ kbd {
           <section class="help-topic" id="help-editor" aria-labelledby="help-editor-t">
             <h4 id="help-editor-t" tabindex="-1">Card editor</h4>
             <p><strong>✎ Create or edit cards</strong> on the home page opens the cards in the text box (or an empty set) in the editor. Every card is a question and an answer; <strong>Name</strong> is optional, <strong>🖼 Picture</strong> adds pictures, <strong>[…] Gap</strong> makes cloze gaps, and <strong>🗑</strong> deletes a card. <strong>+ Add card</strong> (or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in a card) adds the next one. A warning shows when a question already exists in the set, and <strong>🔍 Search cards</strong> above the list shows only the cards with your keywords.</p>
-            <p>Your changes are kept as a draft in this browser while you work. Under <strong>⋯ Save / export</strong>: <strong>⬇ Download .json</strong> saves the set as a file (choose the file name above it), <strong>⇩ Anki / print</strong> exports it, and <strong>Start empty set</strong> begins from scratch. <strong>Study these cards</strong> starts studying straight away. To fix a single card while studying, see <a href="#help-edit">Edit a card while studying</a>.</p>
+            <p>Your changes are kept as a draft in this browser while you work. Under <strong>⋯ Save / export</strong>: <strong>⬇ Download .json</strong> saves the set as a file (choose the file name above it), <strong>⬇ Download with progress</strong> adds your progress to it (see <a href="#help-progress-file">Card file with progress</a>), <strong>⇩ Anki / print</strong> exports it, and <strong>Start empty set</strong> begins from scratch. <strong>Study these cards</strong> starts studying straight away. To fix a single card while studying, see <a href="#help-edit">Edit a card while studying</a>.</p>
           </section>
         </div>
 
@@ -2295,6 +2296,12 @@ kbd {
             <p><strong>Short links for big sets:</strong> put the card file online where other websites may read it, for example in a public GitHub repository or a <a href="https://gist.github.com" target="_blank" rel="noopener">GitHub Gist</a>, and open it under <strong>🌐 Open a set from a web address</strong>. <strong>🔗 Share this set</strong> then gives a short link that loads the file from there, so later updates to the file reach everyone. A GitHub file page is turned into its raw file automatically. Pictures with a relative path (<code>images/a.png</code>) are looked for next to the card file. Some sites (Google Drive, OneDrive, many university servers) don’t let other pages read their files; then download the file and open it with <strong>Open a card file</strong>.</p>
           </section>
 
+          <section class="help-topic" id="help-progress-file" aria-labelledby="help-progress-file-t">
+            <h4 id="help-progress-file-t" tabindex="-1">Card file with progress</h4>
+            <p><strong>⇩ Export to Anki or print</strong> → <strong>Card file (.json)</strong>: <strong>⬇ Cards only</strong> saves the set as it is; <strong>⬇ With progress</strong> also saves, for every card you have studied, its tag (<strong>Missed before</strong> / <strong>Correct before</strong>), your last rating (Again, Hard, Good, Easy) with its date and counts, and whether it is starred or suspended. In the card editor the same is under <strong>⋯ Save / export</strong>.</p>
+            <p>Open that file in Index Cards, on this or another device, and the progress comes back: for each card the newer progress wins, the file’s or the one saved in the browser. The status line says for how many cards it was restored. Exam history, the study calendar and settings are only in a <a href="#help-backup">backup</a>.</p>
+          </section>
+
           <section class="help-topic" id="help-anki-export" aria-labelledby="help-anki-export-t">
             <h4 id="help-anki-export-t" tabindex="-1">Export to Anki</h4>
             <p><strong>⇩ Export to Anki or print</strong> (shown once there are cards in the text box) opens the export page. Choose a deck name and click <strong>⬇ Download for Anki (.txt)</strong>. In Anki choose <strong>File → Import…</strong> and select the file: the deck, note type (Basic, or Cloze for cloze cards) and fields are set automatically. Formatting is kept, formulas are converted to Anki’s MathJax format, and card names become tags.</p>
@@ -2383,6 +2390,7 @@ kbd {
               <input id="filename-input" type="text" value="index-cards.json" spellcheck="false" autocomplete="off">
             </label>
             <button type="button" id="download-btn" class="btn btn-secondary">⬇ Download .json</button>
+            <button type="button" id="download-progress-btn" class="btn btn-secondary" title="The cards plus your progress: Missed / Correct before, last rating, stars">⬇ Download with progress</button>
             <button type="button" id="editor-export-btn" class="btn btn-secondary">⇩ Anki / print</button>
             <button type="button" id="clear-cards-btn" class="btn btn-ghost more-danger">Start empty set</button>
           </div>
@@ -2400,6 +2408,16 @@ kbd {
       </div>
 
       <div class="export-panels no-print">
+        <section class="step" aria-labelledby="json-title">
+          <h3 id="json-title" class="step-title">Card file (.json)</h3>
+          <p class="panel-text"><strong>Cards only</strong> saves the set as it is. <strong>With progress</strong> adds to every card you have studied its tag (Missed before / Correct before), your last rating (Again, Hard, Good, Easy) with its date and counts, and whether it is starred or suspended. Opening that file in Index Cards, on any device, brings the progress back.</p>
+          <div class="step-actions">
+            <button type="button" id="json-btn" class="btn btn-secondary">⬇ Cards only</button>
+            <button type="button" id="json-progress-btn" class="btn btn-primary">⬇ With progress</button>
+          </div>
+          <p id="json-note" class="panel-note" role="status" hidden></p>
+        </section>
+
         <section class="step" aria-labelledby="anki-title">
           <h3 id="anki-title" class="step-title">Anki</h3>
           <p class="panel-text">Download a file for Anki’s <strong>File → Import…</strong>. Formatting, formulas and pictures are kept; card names become tags.</p>
@@ -3014,6 +3032,7 @@ kbd {
     filenameInput: $('filename-input'),
     editorMore: $('editor-more'),
     downloadBtn: $('download-btn'),
+    downloadProgressBtn: $('download-progress-btn'),
     editorStudyBtn: $('editor-study-btn'),
     editorExportBtn: $('editor-export-btn'),
     rowTemplate: $('card-row-template'),
@@ -3022,6 +3041,9 @@ kbd {
     exportView: $('export-view'),
     exportBackBtn: $('export-back-btn'),
     exportCount: $('export-count'),
+    jsonBtn: $('json-btn'),
+    jsonProgressBtn: $('json-progress-btn'),
+    jsonNote: $('json-note'),
     ankiDeck: $('anki-deck'),
     ankiBtn: $('anki-btn'),
     ankiNote: $('anki-note'),
@@ -5024,6 +5046,8 @@ kbd {
 
   // Live status under the text box: "✓ 42 cards ready" or what's wrong. Returns true if usable.
   function updateInputStatus(source = '', extra = '') {
+    const restored = absorbProgress();
+    if (restored) extra = extra ? `${extra} ${restored}` : restored;
     const ok = readInputStatus(source, extra);
     renderDeckMastery();
     // Export and share only make sense with cards in the box (Q-11)
@@ -5757,13 +5781,13 @@ kbd {
   const clozeCopies = (c, b) => clozeNumbers(c.question).map((n) => studyCopy(c, b, false, n));
 
   // Cloze cards have no reversed side: in every direction they come once per gap number.
-  function studyCardsFor(set) {
+  function studyCardsFor(set, dir = direction) {
     const forward = set.flatMap((c, b) => (hasCloze(c.question) ? clozeCopies(c, b) : [studyCopy(c, b, false)]));
-    if (direction !== 'reverse' && direction !== 'both') return forward;
+    if (dir !== 'reverse' && dir !== 'both') return forward;
     const reverse = set.flatMap((c, b) => (hasCloze(c.question)
-      ? (direction === 'reverse' ? clozeCopies(c, b) : [])
+      ? (dir === 'reverse' ? clozeCopies(c, b) : [])
       : [studyCopy(c, b, true)]));
-    return direction === 'reverse' ? reverse : forward.concat(reverse);
+    return dir === 'reverse' ? reverse : forward.concat(reverse);
   }
 
   // Multiple-choice options per question: options only come from cards of the same direction,
@@ -5779,6 +5803,7 @@ kbd {
   // `quickStart`: study QUICK_SIZE cards per session instead of all of them.
   // start: 'known' opens a round with only the known cards (✓ Known cards on the home page).
   function loadCards(style = 'flip', quickStart = false, start = 'all') {
+    absorbProgress();   // a card file with progress pasted a moment ago
     try {
       const { parsed, skipped } = parseCards(els.input.value);
       const study = studyCardsFor(parsed);
@@ -6255,6 +6280,222 @@ kbd {
     showEditorMessage(els.editorNotice, `Downloaded ${set.Questions.length} card${set.Questions.length === 1 ? '' : 's'} as “${filename}”.`);
   }
 
+  // ---------- Card file with progress ----------
+  // "With progress" (export page) and "Download with progress" (card editor) write the set with an optional "progress" list on every card
+  // that has any: one entry per card direction and side it was studied in (progress is saved per
+  // set and direction, see Card direction), e.g.
+  //   "progress": [{ "direction": "forward", "side": "front", "status": "Missed before",
+  //                  "rating": "Hard", "ratedAt": "2026-12-12T18:40:00.000Z", "reviews": 6,
+  //                  "timesWrong": 3, "lapses": 1, "starred": true }]
+  // Cloze cards add "gap" (the gap number). Opening such a file merges the progress into this
+  // browser card by card: the file wins where its rating is newer (or the browser has none),
+  // otherwise the browser's progress stays. The "progress" lists are then taken out of the text
+  // box, so the box holds the cards and the browser holds the progress, as for any other set.
+  const FILE_DIRECTIONS = ['forward', 'reverse', 'both'];
+  const GRADE_BY_NAME = Object.fromEntries(Object.entries(GRADES).map(([g, name]) => [name.toLowerCase(), Number(g)]));
+  const copyId = (base, rev, gap) => `${base}|${rev ? 1 : 0}|${gap || 0}`;
+
+  function readStore(key, kind, fallback) {
+    try {
+      const v = JSON.parse(localStorage.getItem(key.replace(':wrong:', kind)) || 'null');
+      return v ?? fallback;
+    } catch { return fallback; }
+  }
+
+  // Progress keys of a parsed set, one per direction; directions that study the same cards
+  // (a set of cloze cards only) share a key and are listed once, under the first direction.
+  function progressStores(parsed) {
+    const seen = new Map();
+    FILE_DIRECTIONS.forEach((dir) => {
+      const study = studyCardsFor(parsed, dir);
+      const key = keyFor(study);
+      if (!seen.has(key)) seen.set(key, { key, dirs: [dir], study });
+      else seen.get(key).dirs.push(dir);
+    });
+    return [...seen.values()];
+  }
+
+  function loadStore(key) {
+    const grades = readStore(key, ':grades:', {});
+    const asSet = (v) => new Set(Array.isArray(v) ? v.filter(Number.isInteger) : []);
+    return {
+      grades: grades && typeof grades === 'object' && !Array.isArray(grades) ? grades : {},
+      wrong: asSet(readStore(key, ':wrong:', [])),
+      starred: asSet(readStore(key, ':starred:', [])),
+      suspended: asSet(readStore(key, ':suspended:', [])),
+    };
+  }
+
+  function progressEntry(store, i) {
+    const v = store.grades[i];
+    const g = v && GRADES[v.g] ? v : null;
+    const missed = store.wrong.has(i);
+    if (!g && !missed && !store.starred.has(i) && !store.suspended.has(i)) return null;
+    const e = {};
+    if (missed) e.status = 'Missed before';
+    else if (g && g.g >= 3) e.status = 'Correct before';
+    if (g) {
+      e.rating = GRADES[g.g];
+      if (Number(g.at)) e.ratedAt = new Date(Number(g.at)).toISOString();
+      e.reviews = Number(g.reps) || 0;
+      e.timesWrong = againCount(g);
+      e.lapses = Number(g.lapses) || 0;
+      if (g.leech) e.leech = true;
+      if (Number(g.fails)) e.missesInARow = Number(g.fails);
+      if (Number(g.cure)) e.rightInARow = Number(g.cure);
+    }
+    if (store.starred.has(i)) e.starred = true;
+    if (store.suspended.has(i)) e.suspended = true;
+    return e;
+  }
+
+  // The set in `text` as card-file data: a JSON set keeps its layout and extra fields, anything
+  // else (CSV, an Anki export) becomes { "Questions": [...] }. Old "progress" lists are dropped.
+  function cardFileData(text) {
+    const { parsed } = parseCards(text);
+    let data = null;
+    try { data = JSON.parse(text); } catch { /* not JSON */ }
+    const listOf = (d) => (Array.isArray(d) ? d : (d && (d.Questions ?? d.questions)));
+    if (Array.isArray(listOf(data))) {
+      data = structuredClone(data);
+    } else {
+      data = { Questions: parsed.map((c, i) => toEntry(c, String(i + 1))) };
+      parsed.forEach((c, i) => { c.src = i; });
+    }
+    const list = listOf(data);
+    list.forEach((item) => { if (item && typeof item === 'object') delete item.progress; });
+    return { data, list, parsed };
+  }
+
+  // Adds the saved progress to the entries of `list`; returns how many cards got some.
+  function addProgress(list, parsed) {
+    const byBase = new Map();
+    progressStores(parsed).forEach(({ key, dirs, study }) => {
+      const store = loadStore(key);
+      study.forEach((c, i) => {
+        const e = progressEntry(store, i);
+        if (!e) return;
+        const where = { direction: dirs[0], side: c.rev ? 'back' : 'front' };
+        if (c.cloze) where.gap = c.cloze;
+        if (!byBase.has(c.base)) byBase.set(c.base, []);
+        byBase.get(c.base).push({ ...where, ...e });
+      });
+    });
+    let n = 0;
+    byBase.forEach((entries, b) => {
+      const item = list[parsed[b].src];
+      if (item && typeof item === 'object') { item.progress = entries; n++; }
+    });
+    return n;
+  }
+
+  // Writes the set in the text box as a .json file, with or without progress.
+  function cardFileText(text, withProgress) {
+    const { data, list, parsed } = cardFileData(text);
+    const studied = withProgress ? addProgress(list, parsed) : 0;
+    return { text: JSON.stringify(data, null, 2), cards: parsed.length, studied };
+  }
+
+  function progressMessage(filename, cardsN, studied, withProgress) {
+    const msg = `Downloaded ${cardsN} card${cardsN === 1 ? '' : 's'} as “${filename}”`;
+    if (!withProgress) return `${msg}.`;
+    if (!studied) return `${msg}. No progress is saved in this browser for this set yet, so the file has the cards only.`;
+    return `${msg}, with progress for ${studied} card${studied === 1 ? '' : 's'}.`;
+  }
+
+  // Export page: "Cards only" / "With progress"
+  function exportCardFile(withProgress) {
+    let out;
+    try { out = cardFileText(els.input.value, withProgress); } catch (e) { showEditorMessage(els.jsonNote, e.message.split('\n')[0]); return; }
+    const filename = safeFilename((setName || 'index-cards') + (withProgress ? '-progress' : ''));
+    downloadText(out.text, filename, 'application/json');
+    showEditorMessage(els.jsonNote, progressMessage(filename, out.cards, out.studied, withProgress));
+  }
+
+  // Card editor: "Download with progress"
+  function downloadSetWithProgress() {
+    const set = buildSet();
+    if (!set) return;
+    els.input.value = JSON.stringify(set, null, 2);
+    updateInputStatus();
+    const out = cardFileText(els.input.value, true);
+    const filename = safeFilename(baseName(safeFilename(els.filenameInput.value)) + '-progress');
+    downloadText(out.text, filename, 'application/json');
+    showEditorMessage(els.editorNotice, progressMessage(filename, out.cards, out.studied, true));
+  }
+
+  // Merges the "progress" lists of the set in `text` into this browser.
+  // Returns null when the text has none, else { cards: cards whose progress changed, text without the lists }.
+  function restoreProgress(text) {
+    if (!text.includes('"progress"')) return null;
+    let data;
+    try { data = JSON.parse(text); } catch { return null; }
+    const list = Array.isArray(data) ? data : (data && (data.Questions ?? data.questions));
+    if (!Array.isArray(list) || !list.some((item) => item && Array.isArray(item.progress))) return null;
+    let parsed;
+    try { ({ parsed } = parseCards(text)); } catch { return null; }
+
+    const baseOfSrc = new Map(parsed.map((c, b) => [c.src, b]));
+    const changed = new Set();
+    progressStores(parsed).forEach(({ key, dirs, study }) => {
+      const index = new Map(study.map((c, i) => [copyId(c.base, c.rev, c.cloze), i]));
+      const store = loadStore(key);
+      const sig = (i) => JSON.stringify([store.grades[i] ?? null, store.wrong.has(i), store.starred.has(i), store.suspended.has(i)]);
+      let dirty = false;
+      list.forEach((item, src) => {
+        const b = baseOfSrc.get(src);
+        if (b === undefined || !item || !Array.isArray(item.progress)) return;
+        item.progress.forEach((p) => {
+          if (!p || typeof p !== 'object' || !dirs.includes(p.direction ?? 'forward')) return;
+          const i = index.get(copyId(b, p.side === 'back', Number(p.gap) || 0));
+          if (i === undefined) return;
+          const local = store.grades[i];
+          const hasLocal = !!local || store.wrong.has(i) || store.starred.has(i) || store.suspended.has(i);
+          const localAt = local ? Number(local.at) || 0 : (hasLocal ? 0 : -1);
+          const fileAt = Date.parse(p.ratedAt) || 0;
+          if (fileAt <= localAt) return;   // this browser's progress is as new or newer
+          const before = sig(i);
+          const g = GRADE_BY_NAME[String(p.rating ?? '').toLowerCase()];
+          if (g) {
+            const v = { g, at: fileAt || Date.now(), reps: Math.max(0, Number(p.reviews) || 0), lapses: Math.max(0, Number(p.lapses) || 0), again: Math.max(0, Number(p.timesWrong) || 0) };
+            if (p.leech) v.leech = true;
+            if (Number(p.missesInARow) > 0) v.fails = Number(p.missesInARow);
+            if (Number(p.rightInARow) > 0) v.cure = Number(p.rightInARow);
+            store.grades[i] = v;
+          }
+          const toggle = (set, on) => (on ? set.add(i) : set.delete(i));
+          toggle(store.wrong, p.status === 'Missed before');
+          toggle(store.starred, !!p.starred);
+          toggle(store.suspended, !!p.suspended);
+          if (sig(i) !== before) { dirty = true; changed.add(b); }
+        });
+      });
+      if (!dirty) return;
+      try {
+        localStorage.setItem(key.replace(':wrong:', ':grades:'), JSON.stringify(store.grades));
+        localStorage.setItem(key, JSON.stringify([...store.wrong]));
+        [[':starred:', store.starred], [':suspended:', store.suspended]].forEach(([kind, set]) => {
+          if (set.size) localStorage.setItem(key.replace(':wrong:', kind), JSON.stringify([...set]));
+          else localStorage.removeItem(key.replace(':wrong:', kind));
+        });
+      } catch { /* storage unavailable: nothing restored */ }
+    });
+
+    list.forEach((item) => { if (item && typeof item === 'object') delete item.progress; });
+    return { cards: changed.size, text: JSON.stringify(data, null, 2) };
+  }
+
+  // Called whenever a set lands in the text box: restores the progress in it and returns a note
+  // for the status line ('' when the set has no progress).
+  function absorbProgress() {
+    const r = restoreProgress(els.input.value);
+    if (!r) return '';
+    els.input.value = r.text;
+    return r.cards
+      ? `Progress for ${r.cards} card${r.cards === 1 ? '' : 's'} restored from the file.`
+      : 'The progress in the file is not newer than the one saved here, so it was kept as it is.';
+  }
+
   function studyFromEditor() {
     const set = buildSet();
     if (!set) return;
@@ -6292,6 +6533,7 @@ kbd {
     els.exportCount.textContent = `${n} card${n === 1 ? '' : 's'}`;
     els.ankiDeck.value = setName || 'Index Cards';
     showEditorMessage(els.ankiNote, '');
+    showEditorMessage(els.jsonNote, '');
     showView('export');
     buildPrintPreview();
     els.exportBackBtn.focus();
@@ -8353,6 +8595,7 @@ kbd {
   els.addCardBtn.addEventListener('click', addCard);
   els.clearCardsBtn.addEventListener('click', clearCards);
   els.downloadBtn.addEventListener('click', downloadSet);
+  els.downloadProgressBtn.addEventListener('click', downloadSetWithProgress);
   els.editorStudyBtn.addEventListener('click', studyFromEditor);
   els.editorExportBtn.addEventListener('click', exportFromEditor);
 
@@ -8596,6 +8839,8 @@ kbd {
     helpFilter.select();
   });
   els.ankiBtn.addEventListener('click', downloadAnki);
+  els.jsonBtn.addEventListener('click', () => exportCardFile(false));
+  els.jsonProgressBtn.addEventListener('click', () => exportCardFile(true));
   els.printBtn.addEventListener('click', () => window.print());
   [els.printSize, els.printFlip, els.printCutlines, els.printNames].forEach((el) => el.addEventListener('change', buildPrintPreview));
   let resizeTimer = null;
