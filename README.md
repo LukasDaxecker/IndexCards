@@ -31,7 +31,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Multiple choice** – pick the right answer out of four; the wrong options are answers from other cards (same chapter first). Switch between flip cards and multiple choice any time
 - **Cloze cards** – fill-in-the-gap cards written like in Anki, `{{c1::hidden text}}` or `{{c1::text::hint}}`, right in the JSON or with *[…] Gap* in the card editor; each gap number becomes its own card (see [Cloze cards](#cloze-cards))
 - **Reverse cards** – study question → answer, answer → question, or **both directions** (like Anki's *Basic and reversed*); works in every mode and is remembered in the browser
-- **Quick session** – 15 cards for a short break, mixing wrong, new and already known cards; the next session continues with cards you haven't had yet
+- **Quick session** – 15 cards for a short break that focus on wrong and new cards: up to 9 cards you got wrong (or last rated *Again* / *Hard*), then cards you haven't rated yet, and only 1–2 cards you already know so they don't fade; the next session continues with cards you haven't had recently
 - **Known cards** – a round with only the cards you last rated Good or Easy, so what you already know doesn't fade (see [Known cards](#known-cards))
 - **Round summary** with percentage, time and the list of missed cards with their answers
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend), with the grading table shown before you start

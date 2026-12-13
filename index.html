@@ -2113,7 +2113,7 @@ kbd {
 
           <section class="help-topic" id="help-quick" aria-labelledby="help-quick-t">
             <h4 id="help-quick-t" tabindex="-1">Quick session</h4>
-            <p><strong>⚡ Quick 15</strong> studies just 15 cards for a short break. Each session mixes cards you got wrong (up to 6), cards you haven’t had yet, and a few cards you already know so they don’t fade. Cards from your last sessions are less likely to come up again right away, so doing several quick sessions in a row stays varied; this is remembered even after closing the page. At the end, <strong>Next 15 cards</strong> continues. Once every card has come up, a new cycle starts. With <strong>Shuffle</strong> off, a quick session simply takes the next 15 cards in file order. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
+            <p><strong>⚡ Quick 15</strong> studies just 15 cards for a short break. Each session focuses on what still needs work: cards you got wrong or last rated <strong>Again</strong> or <strong>Hard</strong> (up to 9), then cards you haven’t rated yet. Cards you already know (last rated <strong>Good</strong> or <strong>Easy</strong>) get only 1–2 places, the ones you saw longest ago first, so they don’t fade; they fill more places only when nothing wrong or new is left. Cards from your last sessions are less likely to come up again right away, so doing several quick sessions in a row stays varied; this is remembered even after closing the page. At the end, <strong>Next 15 cards</strong> continues. Once every card has come up, a new cycle starts. With <strong>Shuffle</strong> off, a quick session simply takes the next 15 cards in file order. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
           </section>
 
           <section class="help-topic" id="help-review" aria-labelledby="help-review-t">
@@ -4149,14 +4149,16 @@ kbd {
     startRound('starred');
   }
 
-  // Picks the cards for the next quick session (Shuffle on).
-  // Three pools, each with a share of the session so repeated quick sessions stay varied:
-  //   wrong cards  – up to 40 % (they need practice, but shouldn't take over the session)
-  //   known cards  – at least 20 % (cards already had and not wrong, so they don't fade)
-  //   new cards    – the rest (cards that haven't come up yet in this cycle)
-  // Slots a pool can't fill go to the others (new → wrong → known). Inside each pool cards are
-  // drawn at random, weighted by how many sessions ago they last came up, so a card from the last
-  // session rarely shows up again straight away (weighted sampling: key = random^(1/weight)).
+  // Picks the cards for the next quick session (Shuffle on). The focus is on what still needs
+  // work; cards you already know only get a small share, but never none, so they don't fade:
+  //   weak cards   – on the wrong-cards list, or last rated Again / Hard: up to 60 %
+  //   new cards    – never rated yet: the rest
+  //   known cards  – last rated Good / Easy (or ✓): 1 to 2 cards (about 10 %), never more
+  //                  unless there is nothing weak or new left
+  // Slots weak or new cards can't fill go to the other of the two first; known cards only get
+  // more when both run out. Inside each pool cards are drawn at random, weighted by how many
+  // sessions ago they last came up, so a card from the last session rarely shows up again straight
+  // away and the known cards seen longest ago come first (weighted sampling: key = random^(1/weight)).
   function pickQuickCards(size) {
     const all = activeCards();
     if (all.every((i) => covered.has(i) || wrong.has(i))) covered = new Set();   // every card had: new cycle
@@ -4166,20 +4168,22 @@ kbd {
       .sort((a, b) => b.key - a.key)
       .map((x) => x.i);
 
+    const grade = (i) => (cardGrades[i] && Number.isFinite(cardGrades[i].g) ? cardGrades[i].g : null);
+    const isWeak = (i) => wrong.has(i) || (grade(i) !== null && isWrongGrade(grade(i)));
     const pools = {
-      wrong: weighted(all.filter((i) => wrong.has(i))),
-      fresh: weighted(all.filter((i) => !wrong.has(i) && !covered.has(i))),
-      known: weighted(all.filter((i) => !wrong.has(i) && covered.has(i))),
+      weak: weighted(all.filter(isWeak)),
+      fresh: weighted(all.filter((i) => !isWeak(i) && grade(i) === null)),
+      known: weighted(all.filter((i) => !isWeak(i) && grade(i) !== null)),
     };
     const quota = {
-      wrong: Math.min(pools.wrong.length, Math.ceil(size * 0.4)),
-      known: Math.min(pools.known.length, Math.max(1, Math.round(size * 0.2))),
+      known: Math.min(pools.known.length, Math.max(1, Math.round(size * 0.1))),
+      weak: Math.min(pools.weak.length, Math.ceil(size * 0.6)),
     };
-    quota.fresh = Math.min(pools.fresh.length, size - quota.wrong - quota.known);
+    quota.fresh = Math.min(pools.fresh.length, size - quota.weak - quota.known);
 
     const picked = [];
-    for (const k of ['wrong', 'known', 'fresh']) picked.push(...pools[k].splice(0, quota[k]));
-    for (const k of ['fresh', 'wrong', 'known']) {
+    for (const k of ['weak', 'known', 'fresh']) picked.push(...pools[k].splice(0, quota[k]));
+    for (const k of ['weak', 'fresh', 'known']) {
       while (picked.length < size && pools[k].length) picked.push(pools[k].shift());
     }
     return picked;
