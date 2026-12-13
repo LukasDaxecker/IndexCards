@@ -33,6 +33,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Reverse cards** – study question → answer, answer → question, or **both directions** (like Anki's *Basic and reversed*); works in every mode and is remembered in the browser
 - **Quick session** – 15 cards for a short break that focus on wrong and new cards: up to 9 cards you got wrong (or last rated *Again* / *Hard*), then cards you haven't rated yet, and only 1–2 cards you already know so they don't fade; the next session continues with cards you haven't had recently
 - **Known cards** – a round with only the cards you last rated Good or Easy, so what you already know doesn't fade (see [Known cards](#known-cards))
+- **Learn chapter by chapter** – pick one or more chapters on the home page (from card names like `1.1`, `2.3`); every mode then uses only their cards, and *Next chapter →* at the end of a round moves on (see [Chapters](#chapters))
 - **Round summary** with percentage, time and the list of missed cards with their answers
 - **Exam mode** – random questions, time limit and a grade (1 Sehr gut … 5 Nicht genügend), with the grading table shown before you start
 - **Deck mastery** – a bar on the home page shows how much of the whole card set you have mastered (e.g. *62% mastered*), split into mastered, learning and new cards; every recent set shows its percentage too (see [Deck mastery](#deck-mastery))
@@ -155,6 +156,16 @@ Stars are saved in the browser per card set and card direction, like the wrong c
 - **All cards** above the card goes back to the whole set.
 - If no card has been rated Good or Easy yet, the home page says so instead of starting an empty round.
 
+### Chapters
+
+Name your cards `1.1`, `1.2`, `2.1`, … and the part before the first dot (or space) is the card's chapter: `2.3` and `2 Intro` are both chapter 2. As soon as a set has two or more chapters, **Chapters** appears under *Choose how to learn* with one chip per chapter and its number of cards.
+
+- Click a chapter to study only its cards; click more chapters to combine them, click a picked one again to leave it out. **All** goes back to the whole set.
+- The pick applies to every mode: *Study cards*, multiple choice, exams, *Quick 15*, *Known cards*, reviews of wrong cards and starred cards. A **📖 Chapter n** badge above the card shows what you are studying.
+- At the end of a round, **Next chapter: n →** starts the following chapter straight away (when one chapter is picked), and *Study chapter n again* repeats the current one.
+- Cards without a chapter in their name (e.g. `Intro` or no name) are only studied with **All**.
+- The pick is saved in the browser per card set; nothing in the card file changes.
+
 ### Graded rating
 
 After flipping a card, rate how well you knew it:
@@ -267,7 +278,7 @@ Progress is saved per card set, under a key made from all its questions and answ
 |---|---|---|
 | `question` | yes | Front of the card; with `{{c1::…}}` gaps a [cloze card](#cloze-cards) |
 | `answer` | yes (optional on cloze cards) | Back of the card |
-| `name` | no | Label shown on the card, e.g. a chapter number |
+| `name` | no | Label shown on the card, e.g. `1.1`; the part before the first dot is the [chapter](#chapters) |
 | `image` | no | Picture shown with question and answer (path, URL or `data:image/…`) |
 | `answerImage` | no | Different picture for the back |
 | `progress` | no | Your progress on this card, written by *Download with progress* (see below) |

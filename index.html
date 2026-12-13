@@ -1209,6 +1209,34 @@ body.dictation-off .mic-key { display: none; }
 .direction-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: .92rem; font-weight: 600; }
 .direction-field select { min-height: 40px; padding: 4px 8px; font-size: .95rem; }
 
+/* Chapters (learn chapter by chapter): chips under "Choose how to learn" */
+.chapter-field { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: 8px; }
+.chapter-field legend { padding: 0; margin-bottom: 8px; color: var(--muted); font-size: .92rem; font-weight: 600; }
+.chapter-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.chapter-chip {
+  appearance: none;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: .92rem;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, transform .1s;
+}
+.chapter-chip .chapter-count { font-weight: 500; font-size: .82rem; opacity: .75; }
+.chapter-chip:hover { border-color: var(--accent); }
+.chapter-chip:active { transform: scale(.97); }
+.chapter-chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.chapter-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.chapter-note { margin: 0; color: var(--muted); font-size: .88rem; }
+
 /* Stats and help views (Q-11) */
 #stats-view .activity, #help-view .help-body { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
 #help-view .help-body { padding: clamp(16px, 3vw, 22px); }
@@ -1800,6 +1828,12 @@ kbd {
       <!-- Step 2: choose the mode -->
       <section class="step" aria-labelledby="step2-title">
         <h2 id="step2-title" class="step-title"><span class="step-num" aria-hidden="true">2</span>Choose how to learn</h2>
+        <!-- Learn chapter by chapter: shown when the set's card names have chapters ("1.1", "2.3", …) -->
+        <fieldset id="chapter-field" class="chapter-field" hidden>
+          <legend>Chapters <span class="visually-hidden">(pick one or more; none picked means all)</span></legend>
+          <div id="chapter-list" class="chapter-list"></div>
+          <p id="chapter-note" class="chapter-note" role="status" aria-live="polite"></p>
+        </fieldset>
         <button type="button" id="load-btn" class="mode-btn is-primary" aria-describedby="load-desc">
           <span class="mode-title">Study cards <span aria-hidden="true">→</span></span>
           <span id="load-desc" class="mode-desc">Flip, rate yourself, repeat the wrong ones.</span>
@@ -1987,6 +2021,7 @@ kbd {
               <li><a href="#help-review"><span class="fi" aria-hidden="true">↻</span><span><strong>Review wrong cards</strong> Study only the cards you got wrong</span></a></li>
               <li><a href="#help-starred"><span class="fi" aria-hidden="true">★</span><span><strong>Study starred</strong> A round with only the cards you starred</span></a></li>
               <li><a href="#help-known"><span class="fi" aria-hidden="true">✓</span><span><strong>Known cards</strong> Go over the cards you rated Good or Easy</span></a></li>
+              <li><a href="#help-chapters"><span class="fi" aria-hidden="true">📖</span><span><strong>Chapters</strong> Learn one chapter at a time</span></a></li>
               <li><a href="#help-weakest"><span class="fi" aria-hidden="true">📉</span><span><strong>Weakest cards</strong> The cards you missed most often, ever</span></a></li>
               <li><a href="#help-direction"><span class="fi" aria-hidden="true">⇄</span><span><strong>Card direction</strong> Question → answer, the other way, or both</span></a></li>
               <li><a href="#help-order"><span class="fi" aria-hidden="true">🔀</span><span><strong>Shuffle</strong> Random order, or turn it off for file order</span></a></li>
@@ -2059,7 +2094,7 @@ kbd {
 
           <section class="help-topic" id="help-format" aria-labelledby="help-format-t">
             <h4 id="help-format-t" tabindex="-1">File format</h4>
-            <p>Each card needs a <code>question</code> and an <code>answer</code>. The <code>name</code> (for example a chapter number) is optional.</p>
+            <p>Each card needs a <code>question</code> and an <code>answer</code>. The <code>name</code> (for example <code>1.1</code>, where <code>1</code> is the <a href="#help-chapters">chapter</a>) is optional.</p>
             <pre><code>{ "Questions": [
   { "name": "1.1",
     "question": "What is a system?",
@@ -2126,6 +2161,12 @@ kbd {
           <section class="help-topic" id="help-weakest" aria-labelledby="help-weakest-t">
             <h4 id="help-weakest-t" tabindex="-1">Weakest cards</h4>
             <p>At the end of a round, <strong>📉 Your weakest cards overall</strong> lists the cards you rated wrong most often over every round with this card set, not just the last one, e.g. <strong>✗ 4 of 6 times wrong</strong>. <strong>Study these cards</strong> starts a round with just them. Only your first rating of a card per round counts; hidden cards are left out. The counts are saved in this browser only.</p>
+          </section>
+
+          <section class="help-topic" id="help-chapters" aria-labelledby="help-chapters-t">
+            <h4 id="help-chapters-t" tabindex="-1">Learn chapter by chapter</h4>
+            <p>Name your cards <code>1.1</code>, <code>1.2</code>, <code>2.1</code>, …: the part of the <code>name</code> before the first dot (or space) is the card’s chapter. When a set has two or more chapters, <strong>Chapters</strong> under <em>Choose how to learn</em> shows one chip per chapter with its number of cards. Click a chapter to study only its cards, click more to combine them, and click a picked one again to leave it out; <strong>All</strong> goes back to the whole set.</p>
+            <p>The pick applies to every mode, including multiple choice, exams, <strong>⚡ Quick 15</strong>, known, wrong and starred cards, and <strong>📖 Chapter n</strong> above the card shows it. At the end of a round, <strong>Next chapter: n →</strong> moves on to the following chapter. Cards without a chapter in their name are only studied with <strong>All</strong>. The pick is saved in this browser per card set; nothing in the card file changes.</p>
           </section>
 
           <section class="help-topic" id="help-direction" aria-labelledby="help-direction-t">
@@ -2535,6 +2576,7 @@ kbd {
       <div id="subbar" class="subbar">
         <span id="mode-label" class="mode-label" hidden></span>
         <span id="dir-label" class="mode-label is-session" hidden></span>
+        <span id="chapter-label" class="mode-label is-session" hidden></span>
         <span id="score" class="score"></span>
         <span id="goal-chip" class="mode-label is-session goal-chip" hidden></span>
         <button type="button" id="hidden-btn" class="btn btn-ghost btn-small" aria-haspopup="dialog" title="Cards left out of studying: bring them back" hidden></button>
@@ -2729,6 +2771,7 @@ kbd {
           <button type="button" id="summary-known-btn" class="btn btn-secondary" title="A round with only the cards you last rated Good or Easy" hidden></button>
           <button type="button" id="summary-exam-btn" class="btn btn-secondary">🎓 Exam mode</button>
           <button type="button" id="summary-restart-btn" class="btn btn-secondary">Study all cards again</button>
+          <button type="button" id="summary-next-chapter-btn" class="btn btn-primary" hidden></button>
         </div>
       </div>
     </section>
@@ -2839,6 +2882,11 @@ kbd {
     sideFront: $('side-front'),
     sideBack: $('side-back'),
     dirLabel: $('dir-label'),
+    chapterLabel: $('chapter-label'),
+    chapterField: $('chapter-field'),
+    chapterList: $('chapter-list'),
+    chapterNote: $('chapter-note'),
+    summaryNextChapterBtn: $('summary-next-chapter-btn'),
     activity: $('activity'),
     activitySummary: $('activity-summary'),
     heatmap: $('heatmap'),
@@ -3941,7 +3989,7 @@ kbd {
   function weakestList(max = WEAKEST_MAX) {
     return Object.keys(cardGrades)
       .map(Number)
-      .filter((i) => i < cards.length && !isHidden(i))
+      .filter((i) => i < cards.length && inRound(i))
       .map((i) => {
         const v = cardGrades[i];
         const nWrong = againCount(v);
@@ -4110,8 +4158,10 @@ kbd {
 
   const isHidden = (i) => suspended.has(i) || buried.has(i);
   const hiddenCount = () => suspended.size + buried.size;
-  const activeCards = () => cards.map((_, i) => i).filter((i) => !isHidden(i));    // cards that can be studied
-  const reviewCards = () => [...wrong].filter((i) => !isHidden(i));               // wrong cards that can be reviewed
+  // In the round: not hidden and in one of the picked chapters (see Chapters).
+  const inRound = (i) => !isHidden(i) && inChapters(i);
+  const activeCards = () => cards.map((_, i) => i).filter(inRound);    // cards that can be studied
+  const reviewCards = () => [...wrong].filter(inRound);               // wrong cards that can be reviewed
   // Known cards: last saved rating Good or Easy (a right ✓ / multiple-choice pick counts as Good)
   // and not a leech, the same rule as "mastered" in Deck mastery. A round with only them keeps
   // cards you already know from fading.
@@ -4124,7 +4174,7 @@ kbd {
   // A star marks a tricky card to study again; unlike the wrong cards it stays until it is taken
   // away, whatever the rating. Saved per card set and card direction, like the wrong cards.
   const starKey = () => storageKey.replace(':wrong:', ':starred:');
-  const starredCards = () => [...starred].filter((i) => !isHidden(i)).sort((a, b) => a - b);
+  const starredCards = () => [...starred].filter(inRound).sort((a, b) => a - b);
 
   function loadStarred() {
     starred = new Set();
@@ -5031,7 +5081,7 @@ kbd {
     els.exportView.hidden = name !== 'export';
     els.statsView.hidden = name !== 'stats';
     els.helpView.hidden = name !== 'help';
-    if (name === 'setup') { renderToday(); renderLibrary(); renderDeckMastery(); }
+    if (name === 'setup') { renderToday(); renderLibrary(); renderDeckMastery(); renderChapters(); }
     if (name === 'stats') renderActivity();
     if (name === 'study') renderGoalChip();
     window.scrollTo(0, 0);
@@ -5050,6 +5100,7 @@ kbd {
     if (restored) extra = extra ? `${extra} ${restored}` : restored;
     const ok = readInputStatus(source, extra);
     renderDeckMastery();
+    renderChapters();
     // Export and share only make sense with cards in the box (Q-11)
     els.exportBtn.hidden = !ok;
     els.shareBtn.hidden = !ok;
@@ -5738,6 +5789,127 @@ kbd {
     return row;
   }
 
+  // ---------- Chapters: learn chapter by chapter ----------
+  // A card's chapter is the part of its name before the first dot or space ("2.3" → "2"),
+  // the same rule multiple choice uses for its options. When a set has two or more chapters,
+  // the home page shows one chip per chapter; picking some limits every mode (study, multiple
+  // choice, exam, quick 15, reviews, starred and known cards) to their cards. Nothing picked
+  // means all chapters. The pick is saved in this browser per card set.
+  const CHAPTER_KEY = 'indexcards:chapters:';
+  let chapterSel = new Set();   // picked chapters; empty = all
+  let chapterOrder = [];        // the set's chapters in file order
+  const chapterOfName = (name) => (String(name || '').trim().match(/^([^.\s]+)[.\s]/) || [])[1] || '';
+  const inChapters = (i) => !chapterSel.size || chapterSel.has(chapterOfName(cards[i].name));
+
+  // Chapters of a parsed set in file order, with their number of cards. Cards without a
+  // chapter are left out of the list (they are studied with "All").
+  function chaptersOf(parsed) {
+    const counts = new Map();
+    parsed.forEach((c) => {
+      const ch = chapterOfName(c.name);
+      if (ch) counts.set(ch, (counts.get(ch) || 0) + 1);
+    });
+    return counts;
+  }
+
+  // Reads the saved pick for this set, keeping only chapters that still exist.
+  function loadChapterSel(parsed) {
+    const counts = chaptersOf(parsed);
+    chapterOrder = [...counts.keys()];
+    chapterSel = new Set();
+    if (chapterOrder.length < 2) return counts;
+    try {
+      const s = JSON.parse(localStorage.getItem(CHAPTER_KEY + deckSig(parsed)) || '[]');
+      if (Array.isArray(s)) chapterSel = new Set(s.filter((ch) => counts.has(ch)));
+    } catch { /* nothing picked: all chapters */ }
+    if (chapterSel.size === chapterOrder.length) chapterSel = new Set();   // every chapter = all
+    return counts;
+  }
+
+  function saveChapterSel(parsed) {
+    try {
+      const key = CHAPTER_KEY + deckSig(parsed);
+      if (chapterSel.size) localStorage.setItem(key, JSON.stringify(chapterOrder.filter((ch) => chapterSel.has(ch))));
+      else localStorage.removeItem(key);
+    } catch { /* storage unavailable: pick kept for this visit only */ }
+  }
+
+  // "Chapter 2" / "Chapters 1, 3" / "" (all)
+  function chapterText() {
+    if (!chapterSel.size) return '';
+    const list = chapterOrder.filter((ch) => chapterSel.has(ch));
+    return `${list.length === 1 ? 'Chapter' : 'Chapters'} ${list.join(', ')}`;
+  }
+
+  // The chapter after the only picked one, or '' (several or none picked, or the last chapter).
+  function nextChapter() {
+    if (chapterSel.size !== 1) return '';
+    const at = chapterOrder.indexOf([...chapterSel][0]);
+    return at >= 0 && at < chapterOrder.length - 1 ? chapterOrder[at + 1] : '';
+  }
+
+  function parsedInput() {
+    if (!els.input.value.trim()) return null;
+    try { return parseCards(els.input.value).parsed; } catch { return null; }
+  }
+
+  // The chips on the home page.
+  function renderChapters() {
+    const parsed = parsedInput();
+    const counts = parsed ? loadChapterSel(parsed) : new Map();
+    if (!parsed) { chapterOrder = []; chapterSel = new Set(); }
+    const show = chapterOrder.length >= 2;
+    els.chapterField.hidden = !show;
+    if (!show) { els.chapterList.replaceChildren(); els.chapterNote.textContent = ''; return; }
+
+    const chip = (label, count, pressed, onClick, title) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chapter-chip';
+      b.setAttribute('aria-pressed', String(pressed));
+      if (title) b.title = title;
+      const n = document.createElement('span');
+      n.className = 'chapter-count';
+      n.textContent = String(count);
+      n.setAttribute('aria-label', `, ${count} card${count === 1 ? '' : 's'}`);
+      b.append(label, n);
+      b.addEventListener('click', onClick);
+      return b;
+    };
+    const pick = (next) => {
+      chapterSel = next.size === chapterOrder.length ? new Set() : next;
+      saveChapterSel(parsed);
+      renderChapters();
+    };
+    const all = chip('All', parsed.length, chapterSel.size === 0, () => pick(new Set()), 'Study every chapter');
+    const chips = chapterOrder.map((ch) => chip(ch, counts.get(ch), chapterSel.has(ch), () => {
+      const next = new Set(chapterSel);
+      if (next.has(ch)) next.delete(ch); else next.add(ch);
+      pick(next);
+    }, `Chapter ${ch} (click again to leave it out)`));
+    // Keep keyboard focus on the chip that was used after the list is redrawn.
+    const focused = els.chapterList.contains(document.activeElement)
+      ? [...els.chapterList.children].indexOf(document.activeElement) : -1;
+    els.chapterList.replaceChildren(all, ...chips);
+    if (focused >= 0) els.chapterList.children[focused]?.focus();
+
+    const n = chapterSel.size ? parsed.filter((c) => chapterSel.has(chapterOfName(c.name))).length : parsed.length;
+    els.chapterNote.textContent = chapterSel.size
+      ? `${chapterText()}: ${n} card${n === 1 ? '' : 's'} in every mode.`
+      : `All ${chapterOrder.length} chapters. Pick one to learn chapter by chapter.`;
+  }
+
+  // Summary page: continue with the next chapter.
+  function studyNextChapter() {
+    const ch = nextChapter();
+    const parsed = parsedInput();
+    if (!ch || !parsed) return;
+    chapterSel = new Set([ch]);
+    saveChapterSel(parsed);
+    renderChapters();
+    startRound('all');
+  }
+
   // ---------- Card direction (L-08) ----------
   // Reversed cards are copies with question and answer (and their pictures) swapped, so every
   // study mode works on them unchanged. Progress is saved under a key made from the studied
@@ -5832,6 +6004,7 @@ kbd {
       quick = loadQuick();
       loadHidden();
       loadStarred();
+      loadChapterSel(parsed);
       shuffled = true;   // every new start of a set comes in random order
       els.shuffleBtn.setAttribute('aria-pressed', 'true');
 
@@ -5844,6 +6017,10 @@ kbd {
         : '';
 
       if (start === 'known' && !knownCards().length) {
+        if (chapterSel.size && cardGrades && Object.keys(cardGrades).length) {
+          showError(`No known cards in ${chapterText().toLowerCase()} yet: pick “All” or study this chapter first.`);
+          return false;
+        }
         showError(cardGrades && Object.keys(cardGrades).length
           ? 'No known cards yet: rate a card Good or Easy while studying and it shows up here.'
           : 'No known cards yet: study the set first, and the cards you rate Good or Easy show up here.');
@@ -7091,7 +7268,10 @@ kbd {
     els.summaryRestartBtn.disabled = active === 0;
     els.summaryRestartBtn.textContent = sessionSize > 0 && active > sessionSize
       ? `Next ${sessionSize} cards →`
-      : 'Study all cards again';
+      : chapterSel.size ? `Study ${chapterText().toLowerCase()} again` : 'Study all cards again';
+    const next = mode === 'exam' ? '' : nextChapter();
+    els.summaryNextChapterBtn.hidden = !next;
+    els.summaryNextChapterBtn.textContent = next ? `Next chapter: ${next} →` : '';
   }
 
   // ---------- Card rendering ----------
@@ -7190,6 +7370,8 @@ kbd {
     // Card direction badge (nothing for the usual question → answer)
     els.dirLabel.hidden = direction === 'forward';
     els.dirLabel.textContent = direction === 'both' ? '⇄ Both directions' : '⇄ Answer → Question';
+    els.chapterLabel.hidden = !chapterSel.size;
+    els.chapterLabel.textContent = `📖 ${chapterText()}`;
 
     // Rating buttons: four levels, or ✓ / ✗ in an exam
     els.rateRow.classList.toggle('is-exam', Boolean(exam));
@@ -7502,7 +7684,7 @@ kbd {
   // A cloze copy is answered with its hidden text, not the whole sentence.
   const choiceText = (card) => (card.cloze ? card.gap : card.answer);
   const answerKey = (card) => choiceText(card).toLowerCase().replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim();
-  const chapterOf = (name) => (String(name || '').trim().match(/^([^.\s]+)[.\s]/) || [])[1] || '';
+  const chapterOf = chapterOfName;   // see Chapters
 
   function buildChoices(idx) {
     const want = Math.min(MC_OPTIONS, mcSize) - 1;
@@ -8699,6 +8881,7 @@ kbd {
   });
   els.summaryReviewBtn.addEventListener('click', () => startRound('review'));
   els.summaryRestartBtn.addEventListener('click', () => startRound('all'));
+  els.summaryNextChapterBtn.addEventListener('click', studyNextChapter);
   els.weakestStudyBtn.addEventListener('click', studyWeakest);
   els.starBtn.addEventListener('click', toggleStar);
   els.starredBtn.addEventListener('click', studyStarred);
@@ -9323,6 +9506,7 @@ kbd {
   renderToday();
   renderLibrary();
   renderDeckMastery();
+  renderChapters();
 })();
 </script>
 </body>
