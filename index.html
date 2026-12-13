@@ -2144,7 +2144,7 @@ kbd {
 
           <section class="help-topic" id="help-rating" aria-labelledby="help-rating-t">
             <h4 id="help-rating-t" tabindex="-1">Again, Hard, Good, Easy</h4>
-            <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again and Hard count as wrong and put the card on the review list; only Again also brings it back 3–5 cards later. Good and Easy count as right. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
+            <p>After flipping a card, rate how well you knew it: <strong>Again</strong> (<kbd>1</kbd>) if you didn’t know it, <strong>Hard</strong> (<kbd>2</kbd>) if it took real effort, <strong>Good</strong> (<kbd>3</kbd>) if it came after a little thought, <strong>Easy</strong> (<kbd>4</kbd>) if you knew it straight away. Again and Hard count as wrong and put the card on the review list; only Again also brings it back 3–5 cards later. Good and Easy count as right. When a card comes up again in a later round, a badge in its corner shows how it went last time: <strong>Missed before</strong> (red) if it is on your review list, <strong>Correct before</strong> (green) if you last rated it Good or Easy. The last rating of every card is saved in this browser for the card set, so spaced repetition can use it to decide when a card comes back. Exams keep ✓ Right / ✗ Wrong.</p>
           </section>
 
           <section class="help-topic" id="help-typing" aria-labelledby="help-typing-t">
@@ -6760,6 +6760,7 @@ kbd {
     else if (result === 'wrong') { text = '✗ Wrong'; cls = 'is-wrong'; }
     else if (mode !== 'exam' && isLeech(idx)) { text = '🪱 Leech'; cls = 'is-leech'; }
     else if (mode === 'all' && wrong.has(idx)) { text = 'Missed before'; cls = 'is-wrong'; }
+    else if (mode === 'all' && cardGrades[idx] && cardGrades[idx].g >= 3) { text = 'Correct before'; cls = 'is-right'; }   // last rated Good / Easy (or ✓)
 
     [els.badgeFront, els.badgeBack].forEach((b) => {
       b.textContent = text;

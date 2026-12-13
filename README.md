@@ -165,6 +165,8 @@ After flipping a card, rate how well you knew it:
 | **Good** | <kbd>3</kbd> | Knew it after a little thought | right |
 | **Easy** | <kbd>4</kbd> | Knew it straight away | right |
 
+When a card comes up again in a later round, its corner shows how it went last time: **Missed before** (red) if it's on the review list, **Correct before** (green) if you last rated it *Good* or *Easy*.
+
 The badge on the card, the *↶ Undo* bar and the review page show the level you chose; the review page also counts how many cards got each level. Multiple choice rates a right pick as *Good* and a wrong one as *Again*. **Exams** keep ✓ Right / ✗ Wrong (<kbd>1</kbd> / <kbd>2</kbd>), since the grade only depends on right or wrong.
 
 The last level of every card (with how often it was rated and forgotten) is saved in the browser per card set and card direction. Like the review list, it follows your first rating of a card in a round. Spaced repetition will use it to decide when a card comes back.
