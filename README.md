@@ -45,6 +45,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Back up progress** – *⇩ Download backup* on the **📊 Stats** page saves all your progress, settings and (optionally) recent sets as one file; *⇧ Restore from backup* brings it back after clearing the browser or on another device (see [Backing up progress](#backing-up-progress))
 - **Answer time & retention** – the share of answers you got right and the average time per card, for the last 30 days (compared with the 30 days before) and week by week for the last 12 weeks (see [Answer time and retention](#answer-time-and-retention))
 - **Card editor** – create and edit cards in the browser and download them as `.json`; each card is just question and answer, with the optional name and pictures (🖼 *Picture*) out of the way, and saving, Anki/print export and *Start empty set* under **⋯ Save / export**; warns when a question already exists in the set; edited cards keep their progress (see [Progress after editing](#progress-after-editing))
+- **Look through all cards** – *📖 Look through all cards* shows the whole set as one list (question, pictures, answer), with a keyword filter and *👁 Answers shown* (<kbd>A</kbd>) to fold all answers away and open them one by one; while studying (*📖 All cards* or <kbd>L</kbd>) it also marks starred and hidden cards and jumps to a card in the round (see [Looking through all cards](#looking-through-all-cards))
 - **Search cards** – find a card by keyword while studying (<kbd>/</kbd>) and jump to it, or look up the answer of a card that isn't in the round; the card editor filters its list as you type. Case and accents don't matter (*ubung* finds *Übung*)
 - **Edit while studying** – fix a typo in the card on screen without leaving the session (<kbd>E</kbd>); the change goes into the set and your progress is kept
 - **Markdown & formulas** – bold, lists, code and LaTeX formulas via KaTeX
@@ -58,7 +59,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 ## Usage
 
 1. Open [the live site](https://lukasdaxecker.github.io/IndexCards/), or for offline use download this repository (*Code → Download ZIP*) and open `index.html` in any modern browser. Keep the `vendor` folder next to `index.html`: it holds the formatting libraries, so Markdown and formulas also work without internet.
-2. Open a card file (or click **Try the sample set**) and choose **Study cards**, or one of the smaller buttons below it: **Multiple choice**, **Exam**, **Quick 15** or **Known cards** (hover a button for what it does).
+2. Open a card file (or click **Try the sample set**) and choose **Study cards**, or one of the smaller buttons below it: **Multiple choice**, **Exam**, **Quick 15** or **Known cards**, or **📖 Look through all cards** to read the whole set first (hover a button for what it does).
 3. **📊 Stats** (or the goal line at the top) opens your daily goal, streak, study calendar and answer statistics; **?** opens *Help & features*: an overview of everything the app can do, with the details one click away. *⇩ Export to Anki or print* and *🔗 Share this set* appear once there are cards in the text box.
 
 ### Try the example set
@@ -95,6 +96,17 @@ Anyone who opens it gets the set loaded and ready to study; their progress stays
 - Pictures with a relative path (`images/a.png`) in a set from another site are looked for next to the card file.
 - Sites that don't allow other pages to read their files (Google Drive, OneDrive, many university servers) can't be used; the page then says so. Download the file and open it with **Open a card file** instead.
 - The file is downloaded each time the link is opened, so an updated file reaches everyone with the same link.
+
+### Looking through all cards
+
+**📖 Look through all cards** (in step 2 on the home page) or **📖 All cards** above the card while studying (<kbd>L</kbd>) lists every card of the set in the order of the file: number, name, question, pictures and answer, formatted like on the card. Nothing is rated, so it is a quiet way to read a new set once or to look something up. If you picked chapters on the home page, the list shows only those, like every mode.
+
+- **👁 Answers shown / 🙈 Answers hidden** (<kbd>A</kbd>) folds all answers away so you can test yourself; tap *Answer* under a card to open just that one.
+- **Filter by keyword** (<kbd>/</kbd>) shows only the cards containing all your words; case and accents don't matter, like in search. <kbd>Esc</kbd> clears it, a second <kbd>Esc</kbd> goes back.
+- Cloze cards show their gaps as **[…]** (or the hint) and the filled-in text as the answer.
+- Opened while studying, the list uses the set you are studying, marks ★ starred and 💤/⏸️ hidden cards, and **Study from here →** jumps to that card in the round. The round's timer pauses while the list is open. Not available during an exam.
+
+The list always shows question → answer as written in the file, whatever card direction is chosen.
 
 ### Hiding cards
 
@@ -401,8 +413,10 @@ Markdown and formulas work as in JSON, but backslashes are written only once (`$
 | <kbd>E</kbd> | Edit the card on screen (not during an exam) |
 | <kbd>X</kbd> | Hide the card on screen, then <kbd>B</kbd> = bury until tomorrow, <kbd>S</kbd> = suspend (not during an exam) |
 | <kbd>F</kbd> | Focus mode on/off (<kbd>Esc</kbd> leaves it) |
-| <kbd>/</kbd> | Search the cards of the set (not during an exam); in the card editor: jump to the search box; on the help page: jump to *Find a feature* |
-| <kbd>Esc</kbd> | On the help, stats or export page: back to the home page (on the help page, clears *Find a feature* first if it has text) |
+| <kbd>L</kbd> | Look through all cards of the set in a list (not during an exam) |
+| <kbd>A</kbd> | In the all-cards list: show or fold away all answers |
+| <kbd>/</kbd> | Search the cards of the set (not during an exam); in the card editor or the all-cards list: jump to the search / filter box; on the help page: jump to *Find a feature* |
+| <kbd>Esc</kbd> | On the help, stats or export page: back to the home page (on the help page, clears *Find a feature* first if it has text); in the all-cards list: clear the filter, then go back |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> | Start studying (in the JSON box) / add card (in the editor) |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> | In the card editor's question: make the selected text a cloze gap (with <kbd>Alt</kbd>: same number as the last gap) |
 

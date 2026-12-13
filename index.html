@@ -1184,6 +1184,7 @@ body.dictation-off .mic-key { display: none; }
 /* Other modes (Q-11): compact row under the big Study button */
 .mode-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 340px) { .mode-row { grid-template-columns: 1fr; } }
+.mode-chip.is-wide { grid-column: 1 / -1; }   /* 📖 All cards: own line under the study modes */
 .mode-chip { text-align: center; line-height: 1.2; }
 .mode-chip {
   appearance: none;
@@ -1236,6 +1237,33 @@ body.dictation-off .mic-key { display: none; }
 .chapter-chip:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .chapter-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .chapter-note { margin: 0; color: var(--muted); font-size: .88rem; }
+
+/* Browse all cards: the whole set as a list, answers shown or folded away */
+.browse-body { display: flex; flex-direction: column; gap: 10px; }
+.browse-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.browse-controls input { flex: 1 1 220px; min-width: 0; }
+.browse-count { margin: 0; color: var(--muted); font-size: .88rem; }
+.browse-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.browse-item { padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.browse-item[hidden] { display: none; }
+.browse-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; margin-bottom: 6px; color: var(--muted); font-size: .8rem; font-weight: 700; }
+.browse-num { font-variant-numeric: tabular-nums; }
+.browse-name { padding: 1px 7px; border-radius: 999px; background: var(--bg); color: var(--ink); }
+.browse-tag { font-weight: 600; }
+.browse-tag.is-star { color: var(--warn); }
+.browse-go { margin-left: auto; }
+.browse-q .card-text, .browse-a .card-text { margin: 0; }
+.browse-q .card-text { font-weight: 600; font-size: 1.05rem; }
+.browse-q .card-text.md, .browse-a .card-text.md { overflow-x: auto; }
+.browse-a { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.browse-a > summary { width: max-content; color: var(--right); font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }
+.browse-a > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.browse-a[open] > summary { margin-bottom: 4px; }
+.browse-pic { display: block; margin: 8px 0 0; padding: 0; border: none; background: none; cursor: zoom-in; }
+.browse-pic img { display: block; max-width: 100%; max-height: 220px; border-radius: 8px; }
+.browse-pic:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.browse-pic-err { margin: 6px 0 0; color: var(--muted); font-size: .85rem; }
+.browse-empty { color: var(--muted); }
 
 /* Stats and help views (Q-11) */
 #stats-view .activity, #help-view .help-body { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
@@ -1852,10 +1880,14 @@ kbd {
           <button type="button" id="setup-known-btn" class="mode-chip" title="Go over only the cards you last rated Good or Easy, so they don’t fade." aria-describedby="known-desc">
             <span aria-hidden="true">✓</span> Known cards
           </button>
+          <button type="button" id="setup-browse-btn" class="mode-chip is-wide" title="Look through every card of the set in a list, with or without the answers." aria-describedby="browse-desc">
+            <span aria-hidden="true">📖</span> Look through all cards
+          </button>
           <span id="mc-desc" class="visually-hidden">Pick the right answer out of four. The wrong options are answers from other cards.</span>
           <span id="exam-desc" class="visually-hidden">Random questions with a time limit. You get a grade at the end.</span>
           <span id="quick-desc" class="visually-hidden">15 cards for a short study break. The next one continues with cards you haven’t had yet.</span>
           <span id="known-desc" class="visually-hidden">Go over only the cards you last rated Good or Easy, so they don’t fade.</span>
+          <span id="browse-desc" class="visually-hidden">Look through every card of the set in a list, with or without the answers.</span>
         </div>
 
         <label class="direction-field">Card direction
@@ -1882,6 +1914,24 @@ kbd {
           </select>
         </label>
       </section>
+      </div>
+    </section>
+
+    <!-- ========== Browse view: every card of the set in one list ========== -->
+    <section id="browse-view" class="view" aria-labelledby="browse-title" hidden>
+      <div class="toolbar">
+        <button type="button" id="browse-back-btn" class="btn btn-ghost" title="Back (Esc)">← Back</button>
+        <h2 id="browse-title" class="editor-title">All cards</h2>
+        <span></span>
+      </div>
+      <div class="browse-body">
+        <div class="browse-controls" role="search">
+          <input type="search" id="browse-filter" placeholder="🔍 Filter by keyword" aria-label="Filter the cards" aria-describedby="browse-count" aria-controls="browse-list" autocomplete="off" spellcheck="false">
+          <button type="button" id="browse-answers-btn" class="btn btn-secondary btn-small" aria-pressed="true" title="Show or fold away all answers (A)">👁 Answers shown</button>
+        </div>
+        <p id="browse-count" class="browse-count" role="status" aria-live="polite"></p>
+        <ol id="browse-list" class="browse-list" aria-label="Cards of this set"></ol>
+        <p id="browse-empty" class="browse-empty" hidden>No card matches. <button type="button" id="browse-filter-clear" class="btn btn-ghost btn-small">Show all</button></p>
       </div>
     </section>
 
@@ -2018,6 +2068,7 @@ kbd {
               <li><a href="#help-mc"><span class="fi" aria-hidden="true">☑</span><span><strong>Multiple choice</strong> Pick the right answer out of four</span></a></li>
               <li><a href="#help-exam"><span class="fi" aria-hidden="true">🎓</span><span><strong>Exam</strong> Random questions, time limit, a grade at the end</span></a></li>
               <li><a href="#help-quick"><span class="fi" aria-hidden="true">⚡</span><span><strong>Quick 15</strong> 15 cards for a short break, continues next time</span></a></li>
+              <li><a href="#help-browse"><span class="fi" aria-hidden="true">📖</span><span><strong>All cards</strong> Look through the whole set in a list (<kbd>L</kbd>)</span></a></li>
               <li><a href="#help-review"><span class="fi" aria-hidden="true">↻</span><span><strong>Review wrong cards</strong> Study only the cards you got wrong</span></a></li>
               <li><a href="#help-starred"><span class="fi" aria-hidden="true">★</span><span><strong>Study starred</strong> A round with only the cards you starred</span></a></li>
               <li><a href="#help-known"><span class="fi" aria-hidden="true">✓</span><span><strong>Known cards</strong> Go over the cards you rated Good or Easy</span></a></li>
@@ -2150,6 +2201,12 @@ kbd {
           <section class="help-topic" id="help-quick" aria-labelledby="help-quick-t">
             <h4 id="help-quick-t" tabindex="-1">Quick session</h4>
             <p><strong>⚡ Quick 15</strong> studies just 15 cards for a short break. Each session focuses on what still needs work: cards you got wrong or last rated <strong>Again</strong> or <strong>Hard</strong> (up to 9), then cards you haven’t rated yet. Cards you already know (last rated <strong>Good</strong> or <strong>Easy</strong>) get only 1–2 places, the ones you saw longest ago first, so they don’t fade; they fill more places only when nothing wrong or new is left. Cards from your last sessions are less likely to come up again right away, so doing several quick sessions in a row stays varied; this is remembered even after closing the page. At the end, <strong>Next 15 cards</strong> continues. Once every card has come up, a new cycle starts. With <strong>Shuffle</strong> off, a quick session simply takes the next 15 cards in file order. Reviewing wrong cards from a quick session is limited to 15 cards too.</p>
+          </section>
+
+          <section class="help-topic" id="help-browse" aria-labelledby="help-browse-t">
+            <h4 id="help-browse-t" tabindex="-1">Look through all cards</h4>
+            <p><strong>📖 Look through all cards</strong> in step 2 shows every card of the set in the text box as one list (only the picked chapters, if you picked some), in the order of the file: the question, its pictures and the answer, formatted like on the card. Nothing is rated, so it is a calm way to read a new set once before you study it, or to look something up. While studying, <strong>📖 All cards</strong> above the card (<kbd>L</kbd>) opens the same list for the set you are studying; it also marks ★ starred and 💤 buried or ⏸️ suspended cards, and <strong>Study from here →</strong> jumps to a card in the round. Not available during an exam.</p>
+            <p><strong>👁 Answers shown</strong> (<kbd>A</kbd>) folds all answers away to test yourself: tap <em>Answer</em> under a card to open just that one. <em>Filter by keyword</em> (<kbd>/</kbd>) shows only the cards with all your words, like <a href="#help-search">Search</a>. Cloze cards show their gaps as <strong>[…]</strong> and the filled-in text as the answer. Tap a picture to enlarge it. <strong>← Back</strong> or <kbd>Esc</kbd> returns to where you were.</p>
           </section>
 
           <section class="help-topic" id="help-review" aria-labelledby="help-review-t">
@@ -2363,6 +2420,10 @@ kbd {
                 <tr><td><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd></td><td>in a question of the card editor: make the selected text a cloze gap (with <kbd>Alt</kbd>: same number as the last gap)</td></tr>
                 <tr><td><kbd>/</kbd></td><td>in the card editor: jump to the search box · on this help page: jump to <em>Find a feature</em> (<kbd>Esc</kbd> clears either)</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>on this help page, 📊 Stats or the export page: back to the home page (if <em>Find a feature</em> has text, the first <kbd>Esc</kbd> clears it)</td></tr>
+                <tr class="keys-sub"><th colspan="2">📖 All cards</th></tr>
+                <tr><td><kbd>A</kbd></td><td>show or fold away all answers</td></tr>
+                <tr><td><kbd>/</kbd></td><td>jump to <em>Filter by keyword</em></td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>clear the filter, then back to where you were</td></tr>
                 <tr class="keys-sub"><th colspan="2">While studying</th></tr>
                 <tr><td><kbd>Space</kbd> or <kbd>Enter</kbd></td><td>flip the card</td></tr>
                 <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>previous / next card</td></tr>
@@ -2376,6 +2437,7 @@ kbd {
                 <tr><td><kbd>E</kbd></td><td>edit the card</td></tr>
                 <tr><td><kbd>X</kbd></td><td>hide the card, then <kbd>B</kbd> = bury, <kbd>S</kbd> = suspend</td></tr>
                 <tr><td><kbd>/</kbd></td><td>search the cards (<kbd>↓</kbd> <kbd>↑</kbd> move through the results, <kbd>Enter</kbd> goes to the first one)</td></tr>
+                <tr><td><kbd>L</kbd></td><td>look through all cards of the set in a list</td></tr>
                 <tr><td><kbd>F</kbd></td><td>focus mode on or off</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>leave focus mode, close a dialog or an enlarged picture</td></tr>
               </tbody>
@@ -2584,6 +2646,7 @@ kbd {
         <button type="button" id="mc-btn" class="btn btn-ghost btn-small" aria-pressed="false">☑ Multiple choice</button>
         <button type="button" id="type-btn" class="btn btn-ghost btn-small" aria-pressed="false" aria-label="Type your answer" title="Type your answer before flipping, then see it next to the right one (T)"><span aria-hidden="true">⌨</span> Type<span class="type-btn-text"> answer</span></button>
         <button type="button" id="exam-btn" class="btn btn-ghost btn-small">🎓 Exam</button>
+        <button type="button" id="browse-btn" class="btn btn-ghost btn-small" title="Look through every card of the set in a list (L)">📖 All cards</button>
         <button type="button" id="review-btn" class="btn btn-ghost btn-small"></button>
       </div>
 
@@ -2869,6 +2932,17 @@ kbd {
     directionDesc: $('direction-desc'),
     directionSelect: $('direction-select'),
     statsView: $('stats-view'),
+    browseView: $('browse-view'),
+    browseBackBtn: $('browse-back-btn'),
+    browseTitle: $('browse-title'),
+    browseFilter: $('browse-filter'),
+    browseFilterClear: $('browse-filter-clear'),
+    browseAnswersBtn: $('browse-answers-btn'),
+    browseCount: $('browse-count'),
+    browseList: $('browse-list'),
+    browseEmpty: $('browse-empty'),
+    browseBtn: $('browse-btn'),
+    setupBrowseBtn: $('setup-browse-btn'),
     helpView: $('help-view'),
     statsBtn: $('stats-btn'),
     helpBtn: $('help-btn'),
@@ -3473,6 +3547,7 @@ kbd {
     if (!els.studyView.hidden && !els.studyMain.hidden && deck.length) { paintCardText(); paintChoiceTexts(); }
     if (!els.exportView.hidden && exportCards.length) buildPrintPreview();
     if (!els.summary.hidden && (missedCards.length || weakestCards.length)) buildMissedList();
+    if (!els.browseView.hidden && browseItems.length) renderBrowse();
   }
 
   Promise.all([loadLib(LIBS.marked), loadLib(LIBS.purify)])
@@ -5081,6 +5156,7 @@ kbd {
     els.exportView.hidden = name !== 'export';
     els.statsView.hidden = name !== 'stats';
     els.helpView.hidden = name !== 'help';
+    els.browseView.hidden = name !== 'browse';
     if (name === 'setup') { renderToday(); renderLibrary(); renderDeckMastery(); renderChapters(); }
     if (name === 'stats') renderActivity();
     if (name === 'study') renderGoalChip();
@@ -7381,6 +7457,7 @@ kbd {
     // Buttons
     els.examBtn.hidden = Boolean(exam);
     els.searchBtn.hidden = Boolean(exam);     // no looking up answers during an exam
+    els.browseBtn.hidden = Boolean(exam);     // nor looking through all of them
     els.editCardBtn.hidden = Boolean(exam);   // no peeking at (or changing) answers during an exam
     els.mcBtn.hidden = Boolean(exam);
     els.mcBtn.setAttribute('aria-pressed', String(answerStyle === 'mc'));
@@ -8604,6 +8681,192 @@ kbd {
     els.searchDialog.close();
   }
 
+  // ---------- Browse all cards ----------
+  // Every card of the set in one list, in the order of the file: question, pictures and answer.
+  // Opened from the home page (the set in the text box) or while studying (the set of the round,
+  // with ★ starred and ⊘ hidden cards marked, and a jump to a card that is in the round).
+  // "Answers shown" folds all answers away to test yourself; each one opens on its own.
+  let browseItems = [];      // [{ c: card of the set, b: index in the set, folded: search text }]
+  let browseFrom = 'setup';  // view to go back to
+  let browseAnswers = true;
+  const canBrowse = () => !exam && !els.studyView.hidden && !els.studyMain.hidden && setCards.length > 0;
+
+  // Cloze question in the list: every gap hidden as [hint] / […]; the answer shows them filled in.
+  const browseQuestion = (q) => q.replace(CLOZE_RE, (_, n, t, hint) => `**[${(hint || '').trim() || '…'}]**`);
+  const browseAnswer = (c) => (hasCloze(c.question)
+    ? [c.question.replace(CLOZE_RE, (_, n, t) => boldGap(t)), c.answer].filter((t) => t && t.trim()).join('\n\n')
+    : c.answer);
+
+  function openBrowse(from) {
+    let set;
+    if (from === 'study') {
+      if (!canBrowse()) return;
+      set = setCards;
+      timerPause();
+    } else {
+      absorbProgress();   // a card file with progress pasted a moment ago
+      try {
+        set = parseCards(els.input.value).parsed;
+        loadChapterSel(set);
+        showError('');
+      } catch (e) {
+        showError(e.message);
+        els.input.focus();
+        return;
+      }
+      if (set.some((c) => hasMath(c.question) || hasMath(c.answer))) ensureKatex();
+    }
+    browseFrom = from;
+    // Like every mode, the list keeps to the chapters picked on the home page (none = all).
+    const items = set.map((c, b) => ({
+      c, b, folded: foldText(`${c.name || ''}\n${plainText(clozeFull(c.question))}\n${plainText(c.answer)}`).folded,
+    }));
+    browseItems = chapterSel.size ? items.filter(({ c }) => chapterSel.has(chapterOfName(c.name))) : items;
+    els.browseFilter.value = '';
+    els.browseTitle.textContent = `${chapterText() || 'All cards'} (${browseItems.length})`;
+    renderBrowse();
+    showView('browse');
+    els.browseBackBtn.focus();
+  }
+
+  // `jumpTo`: position in the round to show (from "Study from here →"), else the card stays as it was.
+  function closeBrowse(jumpTo = -1) {
+    if (browseFrom === 'study') {
+      showView('study');
+      timerResume();
+      if (Number.isInteger(jumpTo) && jumpTo >= 0 && jumpTo < deck.length && jumpTo !== pos) { pos = jumpTo; render(); }
+      focusCard();
+    } else {
+      showView('setup');
+      els.setupBrowseBtn.focus();
+    }
+  }
+
+  function browsePicture(src, alt) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'browse-pic';
+    btn.setAttribute('aria-label', `Enlarge: ${alt}`);
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.alt = alt;
+    img.onerror = () => {
+      const err = document.createElement('p');
+      err.className = 'browse-pic-err';
+      err.textContent = src.startsWith('data:') ? '⚠ The embedded picture could not be displayed.' : `⚠ Picture not found: ${src}`;
+      btn.replaceWith(err);
+    };
+    img.src = src;
+    btn.append(img);
+    return btn;
+  }
+
+  // Star / hidden state and position in the round of a card of the set (only while studying).
+  function browseState(b) {
+    if (browseFrom !== 'study') return { star: false, hidden: '', p: -1 };
+    const copies = cards.map((_, i) => i).filter((i) => cards[i].base === b);
+    const star = copies.some((i) => starred.has(i));
+    const allHidden = copies.length > 0 && copies.every(isHidden);
+    const hidden = !allHidden ? '' : copies.some((i) => suspended.has(i)) ? '⏸️ Suspended' : '💤 Buried';
+    return { star, hidden, p: deckPosOf(b) };
+  }
+
+  function renderBrowse() {
+    els.browseList.innerHTML = '';
+    browseItems.forEach(({ c, b }) => {
+      const li = document.createElement('li');
+      li.className = 'browse-item';
+      li.dataset.b = String(b);
+
+      const head = document.createElement('div');
+      head.className = 'browse-head';
+      const num = document.createElement('span');
+      num.className = 'browse-num';
+      num.textContent = `#${b + 1}`;
+      head.append(num);
+      if (c.name && c.name !== String(c.src + 1)) {
+        const nm = document.createElement('span');
+        nm.className = 'browse-name';
+        nm.textContent = c.name;
+        head.append(nm);
+      }
+      if (hasCloze(c.question)) {
+        const t = document.createElement('span');
+        t.className = 'browse-tag';
+        t.textContent = '[…] Cloze';
+        head.append(t);
+      }
+      const st = browseState(b);
+      if (st.star) {
+        const t = document.createElement('span');
+        t.className = 'browse-tag is-star';
+        t.textContent = '★ Starred';
+        head.append(t);
+      }
+      if (st.hidden) {
+        const t = document.createElement('span');
+        t.className = 'browse-tag';
+        t.textContent = st.hidden;
+        head.append(t);
+      }
+      if (st.p !== -1) {
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'btn btn-ghost btn-small browse-go';
+        go.dataset.pos = String(st.p);
+        go.textContent = st.p === pos ? 'On screen now' : 'Study from here →';
+        go.setAttribute('aria-label', `Go to card ${b + 1} in this round`);
+        head.append(go);
+      }
+
+      const q = document.createElement('div');
+      q.className = 'browse-q';
+      const qText = document.createElement('div');
+      qText.className = 'card-text';
+      setText(qText, browseQuestion(c.question));
+      q.append(qText);
+      if (c.image) q.append(browsePicture(c.image, `Picture for question ${b + 1}`));
+
+      const a = document.createElement('details');
+      a.className = 'browse-a';
+      a.open = browseAnswers;
+      const sum = document.createElement('summary');
+      sum.textContent = 'Answer';
+      const aText = document.createElement('div');
+      aText.className = 'card-text';
+      setText(aText, browseAnswer(c));
+      a.append(sum, aText);
+      if (c.answerImage && c.answerImage !== c.image) a.append(browsePicture(c.answerImage, `Picture for answer ${b + 1}`));
+
+      li.append(head, q, a);
+      els.browseList.append(li);
+    });
+    applyBrowseFilter();
+  }
+
+  function applyBrowseFilter() {
+    const terms = searchTerms(els.browseFilter.value);
+    const total = browseItems.length;
+    let shown = 0;
+    [...els.browseList.children].forEach((li, k) => {
+      const ok = !terms.length || matchesAll(browseItems[k].folded, terms);
+      li.hidden = !ok;
+      if (ok) shown++;
+    });
+    els.browseEmpty.hidden = shown > 0;
+    els.browseCount.textContent = !terms.length
+      ? `${total} card${total === 1 ? '' : 's'}${chapterSel.size ? ` in ${chapterText()}` : ' in this set'}${browseAnswers ? '' : ' · tap “Answer” to open one'}`
+      : shown ? `${shown} of ${total} card${total === 1 ? '' : 's'} match` : '';
+  }
+
+  function setBrowseAnswers(on) {
+    browseAnswers = on;
+    els.browseAnswersBtn.setAttribute('aria-pressed', String(on));
+    els.browseAnswersBtn.textContent = on ? '👁 Answers shown' : '🙈 Answers hidden';
+    els.browseList.querySelectorAll('details.browse-a').forEach((d) => { d.open = on; });
+    applyBrowseFilter();
+  }
+
   // In the card editor: show only the cards with all keywords (Markdown marks are ignored).
   function applyEditorSearch() {
     const terms = searchTerms(els.editorSearch.value);
@@ -8855,6 +9118,33 @@ kbd {
     else if (e.key === 'Escape') { e.preventDefault(); els.card.focus(); }   // back to the card's shortcuts
   });
   els.setupQuickBtn.addEventListener('click', () => loadCards('flip', true));
+  // Browse all cards
+  els.setupBrowseBtn.addEventListener('click', () => openBrowse('setup'));
+  els.browseBtn.addEventListener('click', () => openBrowse('study'));
+  els.browseBackBtn.addEventListener('click', () => closeBrowse());
+  els.browseFilter.addEventListener('input', applyBrowseFilter);
+  els.browseFilter.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && els.browseFilter.value) { e.preventDefault(); els.browseFilter.value = ''; applyBrowseFilter(); }
+  });
+  els.browseFilterClear.addEventListener('click', () => { els.browseFilter.value = ''; applyBrowseFilter(); els.browseFilter.focus(); });
+  els.browseAnswersBtn.addEventListener('click', () => setBrowseAnswers(!browseAnswers));
+  els.browseList.addEventListener('click', (e) => {
+    const pic = e.target.closest('.browse-pic');
+    if (pic) { openLightbox(pic.querySelector('img')); return; }
+    const go = e.target.closest('.browse-go');
+    if (!go) return;
+    closeBrowse(Number(go.dataset.pos));
+  });
+  // In the list: Esc goes back (after clearing the filter), "/" jumps to the filter, A shows or folds the answers.
+  document.addEventListener('keydown', (e) => {
+    if (els.browseView.hidden || els.lightbox.open) return;
+    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeBrowse(); return; }
+    const tag = e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === '/') { e.preventDefault(); els.browseFilter.focus(); els.browseFilter.select(); }
+    else if (e.key === 'a' || e.key === 'A') { e.preventDefault(); setBrowseAnswers(!browseAnswers); }
+  });
   els.setupKnownBtn.addEventListener('click', () => loadCards('flip', false, 'known'));
   els.choiceList.addEventListener('click', (e) => {
     const btn = e.target.closest('.choice');
@@ -9458,6 +9748,7 @@ kbd {
     if ((e.key === 'x' || e.key === 'X') && canHide()) { e.preventDefault(); openHideDialog(); return; }
     if ((e.key === 's' || e.key === 'S') && canStar()) { e.preventDefault(); toggleStar(); return; }
     if (e.key === '/' && canSearch()) { e.preventDefault(); openSearch(); return; }
+    if ((e.key === 'l' || e.key === 'L') && canBrowse()) { e.preventDefault(); openBrowse('study'); return; }
     if ((e.key === 'h' || e.key === 'H') && canHint()) { e.preventDefault(); showHint(); return; }
     if (e.key === 't' || e.key === 'T') { e.preventDefault(); toggleTyping(); return; }
     if ((e.key === 'r' || e.key === 'R') && speechMode !== 'off') { e.preventDefault(); toggleSpeech(); return; }
