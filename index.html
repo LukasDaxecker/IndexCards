@@ -2087,7 +2087,7 @@ kbd {
           <section class="help-topic" id="help-editor" aria-labelledby="help-editor-t">
             <h4 id="help-editor-t" tabindex="-1">Card editor</h4>
             <p><strong>✎ Create or edit cards</strong> on the home page opens the cards in the text box (or an empty set) in the editor. Every card is a question and an answer; <strong>Name</strong> is optional, <strong>🖼 Picture</strong> adds pictures, <strong>[…] Gap</strong> makes cloze gaps, and <strong>🗑</strong> deletes a card. <strong>+ Add card</strong> (or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>Enter</kbd> in a card) adds the next one. A warning shows when a question already exists in the set, and <strong>🔍 Search cards</strong> above the list shows only the cards with your keywords.</p>
-            <p>Your changes are kept as a draft in this browser while you work. Under <strong>⋯ Save / export</strong>: <strong>⬇ Download .json</strong> saves the set as a file (choose the file name above it), <strong>⬇ Download with progress</strong> adds your progress to it (see <a href="#help-progress-file">Card file with progress</a>), <strong>⇩ Anki / print</strong> exports it, and <strong>Start empty set</strong> begins from scratch. <strong>Study these cards</strong> starts studying straight away. To fix a single card while studying, see <a href="#help-edit">Edit a card while studying</a>.</p>
+            <p>Your changes are kept as a draft in this browser while you work. Under <strong>⋯ Save / export</strong>: <strong>⬇ Download .json</strong> saves the set as a file (choose the file name above it), <strong>⬇ Download with progress</strong> adds your progress to it (see <a href="#help-progress-file">Card file with progress</a>), <strong>⇩ Anki / print</strong> exports it, and <strong>Start empty set</strong> begins from scratch. <strong>Study these cards</strong> starts studying straight away. Your progress stays with every card you edit, in every card direction: a card keeps its tags, ratings and star when you change its question or answer, delete other cards or add new ones; only new cards start fresh. To fix a single card while studying, see <a href="#help-edit">Edit a card while studying</a>.</p>
           </section>
         </div>
 
@@ -5998,7 +5998,9 @@ kbd {
     const pasted = els.input.value.trim();
     if (pasted) {
       try {
-        start = parseCards(pasted).parsed;
+        // origin: the card's place in the set in the text box, so its progress can follow it
+        // when the edited set is written back (see Carrying progress over).
+        start = parseCards(pasted).parsed.map((c, b) => ({ ...c, origin: b }));
       } catch {
         showEditorMessage(els.editorNotice, 'The JSON in the text box couldn’t be read, so the editor opened your last draft instead.');
       }
@@ -6275,7 +6277,7 @@ kbd {
     downloadText(text, filename, 'application/json');
     setName = baseName(filename);
 
-    els.input.value = text;
+    applyEditorSet(text);
     rememberDeck();
     showEditorMessage(els.editorNotice, `Downloaded ${set.Questions.length} card${set.Questions.length === 1 ? '' : 's'} as “${filename}”.`);
   }
@@ -6416,7 +6418,7 @@ kbd {
   function downloadSetWithProgress() {
     const set = buildSet();
     if (!set) return;
-    els.input.value = JSON.stringify(set, null, 2);
+    applyEditorSet(JSON.stringify(set, null, 2));
     updateInputStatus();
     const out = cardFileText(els.input.value, true);
     const filename = safeFilename(baseName(safeFilename(els.filenameInput.value)) + '-progress');
@@ -6496,10 +6498,141 @@ kbd {
       : 'The progress in the file is not newer than the one saved here, so it was kept as it is.';
   }
 
+  // ---------- Carrying progress over to an edited set ----------
+  // Progress is saved under a key made from all questions and answers (see keyFor), so changing
+  // one card in the card editor would start the whole set from zero. When the editor writes a
+  // set back into the text box, the progress of every card that is still there is copied to the
+  // new set, for every card direction: wrong cards, ratings, stars, suspended and buried cards,
+  // quick-session history, and the set's exam history. A card is "still there" when it came
+  // from the set in the text box (its origin), else when a card with the same question and
+  // answer, or failing that the same question or the same answer, was in the old set. New cards
+  // start fresh; the progress of deleted cards stays under the old set's key, so the unedited
+  // file still finds its progress if it is opened again.
+  const normCard = (t) => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+
+  // new card index → old card index
+  function matchCards(oldSet, newSet, origins) {
+    const pairs = new Map();
+    const usedOld = new Set();
+    (origins || []).forEach((o, b) => {
+      if (b < newSet.length && Number.isInteger(o) && o >= 0 && o < oldSet.length && !usedOld.has(o)) {
+        pairs.set(b, o);
+        usedOld.add(o);
+      }
+    });
+    // Content passes; a text only counts when it is unique among the cards still unmatched.
+    [(c) => normCard(c.question) + '\u0000' + normCard(c.answer), (c) => normCard(c.question), (c) => normCard(c.answer)].forEach((keyOf) => {
+      const groups = (set, taken) => {
+        const m = new Map();
+        set.forEach((c, i) => {
+          if (taken(i)) return;
+          const k = keyOf(c);
+          if (!k || k === '\u0000') return;
+          m.set(k, m.has(k) ? -1 : i);   // -1: more than one card with this text
+        });
+        return m;
+      };
+      const olds = groups(oldSet, (i) => usedOld.has(i));
+      groups(newSet, (b) => pairs.has(b)).forEach((b, k) => {
+        const o = olds.get(k);
+        if (b >= 0 && o !== undefined && o >= 0) { pairs.set(b, o); usedOld.add(o); }
+      });
+    });
+    return pairs;
+  }
+
+  function carryProgress(oldText, newText, origins = null) {
+    if (!oldText.trim() || !newText.trim()) return;
+    let oldSet, newSet;
+    try {
+      oldSet = parseCards(oldText).parsed;
+      newSet = parseCards(newText).parsed;
+    } catch { return; }
+    const pairs = matchCards(oldSet, newSet, origins);
+    if (!pairs.size) return;
+
+    const KINDS = [':wrong:', ':grades:', ':starred:', ':suspended:', ':buried:', ':covered:', ':quick:', ':exams:'];
+    FILE_DIRECTIONS.forEach((dir) => {
+      const oldStudy = studyCardsFor(oldSet, dir);
+      const newStudy = studyCardsFor(newSet, dir);
+      const oldKey = keyFor(oldStudy);
+      const newKey = keyFor(newStudy);
+      if (oldKey === newKey) return;
+      const k = (key, kind) => key.replace(':wrong:', kind);
+      let any = false;
+      try { any = KINDS.some((kind) => localStorage.getItem(k(oldKey, kind)) !== null); } catch { return; }
+      if (!any) return;
+
+      const oldIndex = new Map(oldStudy.map((c, i) => [copyId(c.base, c.rev, c.cloze), i]));
+      const map = new Map();   // new study index → old study index
+      newStudy.forEach((c, i) => {
+        const ob = pairs.get(c.base);
+        if (ob === undefined) return;
+        const oi = oldIndex.get(copyId(ob, c.rev, c.cloze));
+        if (oi !== undefined) map.set(i, oi);
+      });
+
+      // Per card: the old set's value for a carried card, else what the new key already had.
+      const pick = (oldHas, newHas) => newStudy.map((_, i) => i).filter((i) => (map.has(i) ? oldHas(map.get(i)) : newHas(i)));
+      const asSet = (v) => new Set(Array.isArray(v) ? v : []);
+      const write = (kind, value, empty) => {
+        if (empty) localStorage.removeItem(k(newKey, kind));
+        else localStorage.setItem(k(newKey, kind), JSON.stringify(value));
+      };
+      const perCard = (oldObj, newObj) => {
+        const out = {};
+        newStudy.forEach((_, i) => {
+          const v = map.has(i) ? oldObj[map.get(i)] : newObj[i];
+          if (v !== undefined) out[i] = v;
+        });
+        return out;
+      };
+      const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+      try {
+        [':wrong:', ':starred:', ':suspended:', ':covered:'].forEach((kind) => {
+          const o = asSet(readStore(oldKey, kind, []));
+          const n = asSet(readStore(newKey, kind, []));
+          const list = pick((j) => o.has(j), (i) => n.has(i));
+          write(kind, list, !list.length && kind !== ':wrong:');
+        });
+        const grades = perCard(obj(readStore(oldKey, ':grades:', {})), obj(readStore(newKey, ':grades:', {})));
+        write(':grades:', grades, false);
+
+        const ob = obj(readStore(oldKey, ':buried:', null));
+        const nb = obj(readStore(newKey, ':buried:', null));
+        const bo = asSet(ob.cards);
+        const bn = asSet(nb.cards);
+        const buriedList = pick((j) => bo.has(j), (i) => bn.has(i));
+        write(':buried:', { day: ob.day || nb.day, cards: buriedList }, !buriedList.length);
+
+        const oq = obj(readStore(oldKey, ':quick:', null));
+        const nq = obj(readStore(newKey, ':quick:', null));
+        if (Number.isInteger(oq.n) || Number.isInteger(nq.n)) {
+          write(':quick:', { n: Math.max(Number(oq.n) || 0, Number(nq.n) || 0), last: perCard(obj(oq.last), obj(nq.last)) }, false);
+        }
+
+        if (localStorage.getItem(k(newKey, ':exams:')) === null) {
+          const exams = localStorage.getItem(k(oldKey, ':exams:'));
+          if (exams !== null) localStorage.setItem(k(newKey, ':exams:'), exams);
+        }
+      } catch { /* storage full or unavailable: the edited set starts fresh */ }
+    });
+  }
+
+  // Writes the editor's set into the text box, carrying the progress over (see above). The
+  // cards that went into it now come from the new set, so their origins point there.
+  function applyEditorSet(text) {
+    const done = editorCards.filter(isComplete);
+    carryProgress(els.input.value, text, done.map((c) => c.origin));
+    els.input.value = text;
+    editorCards.forEach((c) => { delete c.origin; });
+    done.forEach((c, b) => { c.origin = b; });
+  }
+
   function studyFromEditor() {
     const set = buildSet();
     if (!set) return;
-    els.input.value = JSON.stringify(set, null, 2);
+    applyEditorSet(JSON.stringify(set, null, 2));
     loadCards();
   }
 
@@ -6508,9 +6641,9 @@ kbd {
     const complete = editorCards.every((c) => isComplete(c) || !hasContent(c));
     const cardsToCopy = editorCards.filter(isComplete);
     if (complete && cardsToCopy.length) {
-      els.input.value = JSON.stringify({
+      applyEditorSet(JSON.stringify({
         Questions: cardsToCopy.map((c, i) => toEntry(c, String(i + 1))),
-      }, null, 2);
+      }, null, 2));
     }
     backToSetup();
   }
@@ -6542,7 +6675,7 @@ kbd {
   function exportFromEditor() {
     const set = buildSet();
     if (!set) return;
-    els.input.value = JSON.stringify(set, null, 2);
+    applyEditorSet(JSON.stringify(set, null, 2));
     if (!setName) setName = baseName(safeFilename(els.filenameInput.value));
     openExport();
   }
@@ -8385,6 +8518,7 @@ kbd {
 
     const old = { name: card.name, question: card.question, answer: card.answer };
     const oldKey = storageKey;
+    const oldText = els.input.value;
     card.name = v.name || String(card.src + 1);   // same fallback as when the set is loaded
     card.question = v.question;
     card.answer = v.answer;
@@ -8399,6 +8533,8 @@ kbd {
       cards[i] = studyCopy(card, base, c.rev, c.cloze || 0);
       answerKeys[i] = answerKey(cards[i]);
     });
+    // Same cards in the same order: every card keeps its progress, in every card direction.
+    carryProgress(oldText, els.input.value, setCards.map((_, b) => b));
     moveProgress(oldKey);
     const wasMc = isMc();
     mcSize = optionCount();

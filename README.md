@@ -43,7 +43,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Card file with progress** – *⬇ With progress* on the export page (or *⬇ Download with progress* in the card editor) saves the set with each card's tag (*Missed before* / *Correct before*), last rating (Again/Hard/Good/Easy), stars and suspended state; opening that file restores the progress on any device (see [Card files with progress](#card-files-with-progress))
 - **Back up progress** – *⇩ Download backup* on the **📊 Stats** page saves all your progress, settings and (optionally) recent sets as one file; *⇧ Restore from backup* brings it back after clearing the browser or on another device (see [Backing up progress](#backing-up-progress))
 - **Answer time & retention** – the share of answers you got right and the average time per card, for the last 30 days (compared with the 30 days before) and week by week for the last 12 weeks (see [Answer time and retention](#answer-time-and-retention))
-- **Card editor** – create and edit cards in the browser and download them as `.json`; each card is just question and answer, with the optional name and pictures (🖼 *Picture*) out of the way, and saving, Anki/print export and *Start empty set* under **⋯ Save / export**; warns when a question already exists in the set
+- **Card editor** – create and edit cards in the browser and download them as `.json`; each card is just question and answer, with the optional name and pictures (🖼 *Picture*) out of the way, and saving, Anki/print export and *Start empty set* under **⋯ Save / export**; warns when a question already exists in the set; edited cards keep their progress (see [Progress after editing](#progress-after-editing))
 - **Search cards** – find a card by keyword while studying (<kbd>/</kbd>) and jump to it, or look up the answer of a card that isn't in the round; the card editor filters its list as you type. Case and accents don't matter (*ubung* finds *Übung*)
 - **Edit while studying** – fix a typo in the card on screen without leaving the session (<kbd>E</kbd>); the change goes into the set and your progress is kept
 - **Markdown & formulas** – bold, lists, code and LaTeX formulas via KaTeX
@@ -239,6 +239,15 @@ Progress lives in the browser's local storage, so clearing the site data or swit
 - The box shows when you last downloaded a backup.
 
 Progress belongs to a card set by its exact questions and answers, so after restoring, open the same set (from *Recent sets* or its file) to continue where you left off. The backup never leaves your device; if it includes recent sets, treat it like the card files themselves and don't share it. Like card sets, `*.json` backups are git-ignored.
+
+### Progress after editing
+
+Progress is saved per card set, under a key made from all its questions and answers, so any change to the cards makes it a "new" set. To keep your progress, the app copies it over whenever the card editor writes the set back to the text box (*Study these cards*, *⬇ Download .json*, *Download with progress*, *Anki / print*, *← Back*), and when you edit a card while studying:
+
+- A card keeps its progress (wrong-card tag, rating and counts, star, suspended or buried, quick-session history) when you change its question, its answer or both, and when other cards are deleted or added.
+- This works for every card direction, also those you are not studying right now; the set's exam history comes along too.
+- Cards the editor opened from its saved draft (not from the text box) are matched by their text instead: same question and answer, else the same question, else the same answer.
+- New cards start fresh. The old set's progress is kept, so the unedited file still finds it if it is opened again.
 
 ## JSON format
 
