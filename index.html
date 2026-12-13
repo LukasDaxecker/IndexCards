@@ -5773,8 +5773,12 @@ kbd {
 
   // Returns true when the cards were loaded. `style`: 'flip' or 'mc' (multiple choice);
   // `quick`: study QUICK_SIZE cards per session instead of all of them.
+<<<<<<< ours
   // start: 'known' opens a round with only the known cards (✓ Known cards on the home page).
   function loadCards(style = 'flip', quick = false, start = 'all') {
+=======
+  function loadCards(style = 'flip', quickStart = false) {
+>>>>>>> theirs
     try {
       const { parsed, skipped } = parseCards(els.input.value);
       const study = studyCardsFor(parsed);
@@ -5795,7 +5799,7 @@ kbd {
       setCards = parsed;
       mcSize = options;
       answerStyle = style;
-      sessionSize = quick ? QUICK_SIZE : 0;
+      sessionSize = quickStart ? QUICK_SIZE : 0;
       storageKey = progressKey();
       wrong = loadWrong();
       cardGrades = loadGrades();
