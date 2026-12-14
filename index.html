@@ -4700,6 +4700,7 @@ kbd {
   const toImage = (v) => (typeof v === 'string') ? v.trim() : '';
 
   function parseCards(text) {
+    text = text.replace(/^\uFEFF/, '');   // byte order mark some editors put in front (pasted text keeps it)
     if (!text.trim()) throw new Error('Paste some JSON first.');
 
     let data;
