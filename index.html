@@ -4432,6 +4432,10 @@ kbd {
   // Gaps with the same number are hidden together on one card.
   const CLOZE_RE = /\{\{c(\d+)::([\s\S]*?)(?:::([\s\S]*?))?\}\}/g;
   const hasCloze = (text) => /\{\{c\d+::[\s\S]*?\}\}/.test(text || '');
+  // Cards an entry makes when studied: a cloze entry makes one per gap number. Used for every
+  // card count shown before a round (status line, Recent sets, chapter chips), so it matches the round.
+  const cardsIn = (c) => (hasCloze(c.question) ? clozeNumbers(c.question).length : 1);
+  const studyCount = (list) => list.reduce((n, c) => n + cardsIn(c), 0);
 
   // The gap numbers of a text, sorted, each once: "{{c2::a}} {{c1::b}} {{c2::c}}" → [1, 2].
   function clozeNumbers(text) {
@@ -5197,7 +5201,7 @@ kbd {
     }
     try {
       const { parsed, skipped } = parseCards(text);
-      const n = parsed.length;
+      const n = studyCount(parsed);
       let msg = `✓ ${n} card${n === 1 ? '' : 's'} ready${source ? ` from “${source}”` : ''}. Now choose how to learn.`;
       if (skipped.length) msg += ` (${skipped.length} incomplete entr${skipped.length === 1 ? 'y' : 'ies'} will be skipped.)`;
       if (extra) msg += ` ${extra}`;
@@ -5687,7 +5691,7 @@ kbd {
       id: old ? old.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
       name: setName || (old ? old.name : ''),
       first: snippet(parsed[0].question),
-      count: parsed.length,
+      count: studyCount(parsed),
       sig,
       opened: Date.now(),
       text,
@@ -5883,7 +5887,7 @@ kbd {
     const counts = new Map();
     parsed.forEach((c) => {
       const ch = chapterOfName(c.name);
-      if (ch) counts.set(ch, (counts.get(ch) || 0) + 1);
+      if (ch) counts.set(ch, (counts.get(ch) || 0) + cardsIn(c));
     });
     return counts;
   }
@@ -5957,7 +5961,7 @@ kbd {
       saveChapterSel(parsed);
       renderChapters();
     };
-    const all = chip('All', parsed.length, chapterSel.size === 0, () => pick(new Set()), 'Study every chapter');
+    const all = chip('All', studyCount(parsed), chapterSel.size === 0, () => pick(new Set()), 'Study every chapter');
     const chips = chapterOrder.map((ch) => chip(ch, counts.get(ch), chapterSel.has(ch), () => {
       const next = new Set(chapterSel);
       if (next.has(ch)) next.delete(ch); else next.add(ch);
@@ -5969,7 +5973,7 @@ kbd {
     els.chapterList.replaceChildren(all, ...chips);
     if (focused >= 0) els.chapterList.children[focused]?.focus();
 
-    const n = chapterSel.size ? parsed.filter((c) => chapterSel.has(chapterOfName(c.name))).length : parsed.length;
+    const n = studyCount(chapterSel.size ? parsed.filter((c) => chapterSel.has(chapterOfName(c.name))) : parsed);
     els.chapterNote.textContent = chapterSel.size
       ? `${chapterText()}: ${n} card${n === 1 ? '' : 's'} in every mode.`
       : `All ${chapterOrder.length} chapters. Pick one to learn chapter by chapter.`;
