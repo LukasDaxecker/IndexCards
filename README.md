@@ -328,7 +328,7 @@ Progress is saved per card set, under a key made from all its questions and answ
 | `status` | The tag on the card: `Missed before` or `Correct before` |
 | `rating`, `ratedAt` | Last rating (`Again`, `Hard`, `Good`, `Easy`) and when it was given |
 | `reviews`, `timesWrong`, `lapses` | How often the card was rated, rated wrong, and forgotten after knowing it |
-| `leech`, `missesInARow`, `rightInARow` | [Leech](#leech-cards) state |
+| `leech`, `missesInARow`, `rightInARow` | [Leech](#leech-cards) state. `missesInARow` counts every wrong answer since the last right first try, retries included, so it can be higher than `reviews` and `timesWrong` (those count only the first rating of the card in each round) |
 | `starred`, `suspended` | [Starred](#starred-cards) or suspended card |
 
 **Opening** such a file (file, paste, link or recent set) merges its progress into the browser card by card: where the file's rating is newer, or the browser has nothing for the card, the file's progress is taken; otherwise the browser's stays. The status line says for how many cards progress was restored. The `progress` lists are then removed from the text box, so the progress lives in the browser as usual. Older versions of the app ignore `progress` and open the file as a normal set. Exam history, study calendar and settings are not part of a card file; use [Backing up progress](#backing-up-progress) for those.

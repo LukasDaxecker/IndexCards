@@ -6547,6 +6547,8 @@ kbd {
   //   "progress": [{ "direction": "forward", "side": "front", "status": "Missed before",
   //                  "rating": "Hard", "ratedAt": "2026-12-12T18:40:00.000Z", "reviews": 6,
   //                  "timesWrong": 3, "lapses": 1, "starred": true }]
+  // "reviews" and "timesWrong" count the first rating of a card per round; "missesInARow" (leech
+  // count) counts every wrong answer, retries included, so it can be higher than both.
   // Cloze cards add "gap" (the gap number). Opening such a file merges the progress into this
   // browser card by card: the file wins where its rating is newer (or the browser has none),
   // otherwise the browser's progress stays. The "progress" lists are then taken out of the text
