@@ -444,7 +444,7 @@ All paths are relative, so the app works the same when opened as a local file an
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`
 
 - **Types:** `feat`, `fix`, `ui`, `a11y`, `refactor`, `perf`, `docs`, `chore`
-- **Scopes:** `cards`, `study`, `review`, `exam`, `editor`, `import`, `render`, `images`, `theme`, `storage`
+- **Scopes:** `cards`, `study`, `review`, `exam`, `editor`, `import`, `render`, `images`, `theme`, `storage`, `vendor`
 - The body explains *what* and *why*; a `Todoist: <task>` footer links a commit to its task.
 
 ## License
