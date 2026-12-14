@@ -6987,7 +6987,7 @@ kbd {
       if (!src) return '';
       let s = src;
       if (!/^(data:|https?:)/i.test(s)) { s = s.split(/[\\/]/).pop(); mediaRefs++; }   // Anki looks in its media folder
-      return `<img src="${escapeHtml(s)}"><br>`;
+      return `<img src="${escapeHtml(s)}" alt=""><br>`;
     };
 
     // Cloze cards become notes of Anki's "Cloze" type (fields Text and Back Extra); then each row
@@ -9795,8 +9795,8 @@ kbd {
           const k = /^[1-4]$/.test(e.key) ? Number(e.key) - 1 : OPTION_KEYS.indexOf(e.key.toUpperCase());
           if (e.key.length === 1 && k >= 0) { e.preventDefault(); pick(k); }
         } else if (exam) {
-          if (e.key === '1') rate(false);
-          else if (e.key === '2') rate(true);
+          if (e.key === '1') { e.preventDefault(); rate(false); }
+          else if (e.key === '2') { e.preventDefault(); rate(true); }
         } else if (/^[1-4]$/.test(e.key)) {
           e.preventDefault();
           rate(Number(e.key));
