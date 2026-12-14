@@ -64,7 +64,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 
 ### Try the example set
 
-[`sets/example.json`](sets/example.json) is a small set about learning with index cards (active recall, spaced repetition, the forgetting curve). It shows the main features in one file: Markdown, lists, a formula, a code block, a link and a picture ([`images/example-forgetting-curve.svg`](images/example-forgetting-curve.svg)).
+[`sets/example.json`](sets/example.json) is a small set about learning with index cards (active recall, spaced repetition, the forgetting curve). It shows the main features in one file: Markdown, lists, a formula, a code block, a link and a picture ([`images/example-forgetting-curve.svg`](images/example-forgetting-curve.svg)). **Try the sample set** on the home page loads the same cards.
 
 Download [`example.json`](https://lukasdaxecker.github.io/IndexCards/sets/example.json), then click **Open a card file** on the site and choose it, or drag it onto the page. In a downloaded copy, open `sets/example.json` from the repository folder.
 
