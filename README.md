@@ -45,7 +45,7 @@ Your cards never leave your device: files you open are read in the browser, and 
 - **Back up progress** – *⇩ Download backup* on the **📊 Stats** page saves all your progress, settings and (optionally) recent sets as one file; *⇧ Restore from backup* brings it back after clearing the browser or on another device (see [Backing up progress](#backing-up-progress))
 - **Answer time & retention** – the share of answers you got right and the average time per card, for the last 30 days (compared with the 30 days before) and week by week for the last 12 weeks (see [Answer time and retention](#answer-time-and-retention))
 - **Card editor** – create and edit cards in the browser and download them as `.json`; each card is just question and answer, with the optional name and pictures (🖼 *Picture*) out of the way, and saving, Anki/print export and *Start empty set* under **⋯ Save / export**; warns when a question already exists in the set; edited cards keep their progress (see [Progress after editing](#progress-after-editing))
-- **Look through all cards** – *📖 Look through all cards* shows the whole set as one list (question, pictures, answer), with a keyword filter and *👁 Answers shown* (<kbd>A</kbd>) to fold all answers away and open them one by one; while studying (*📖 All cards* or <kbd>L</kbd>) it also marks starred and hidden cards and jumps to a card in the round (see [Looking through all cards](#looking-through-all-cards))
+- **Look through all cards** – *📖 Look through all cards* shows the whole set as one list (question, pictures, answer), with a keyword filter and *👁 Answers shown* (<kbd>A</kbd>) to fold all answers away and open them one by one; a ☆ on every card stars it; while studying (*📖 All cards* or <kbd>L</kbd>) it also marks hidden cards and jumps to a card in the round (see [Looking through all cards](#looking-through-all-cards))
 - **Search cards** – find a card by keyword while studying (<kbd>/</kbd>) and jump to it, or look up the answer of a card that isn't in the round; the card editor filters its list as you type. Case and accents don't matter (*ubung* finds *Übung*)
 - **Edit while studying** – fix a typo in the card on screen without leaving the session (<kbd>E</kbd>); the change goes into the set and your progress is kept
 - **Markdown & formulas** – bold, lists, code and LaTeX formulas via KaTeX
@@ -103,8 +103,9 @@ Anyone who opens it gets the set loaded and ready to study; their progress stays
 
 - **👁 Answers shown / 🙈 Answers hidden** (<kbd>A</kbd>) folds all answers away so you can test yourself; tap *Answer* under a card to open just that one.
 - **Filter by keyword** (<kbd>/</kbd>) shows only the cards containing all your words; case and accents don't matter, like in search. <kbd>Esc</kbd> clears it, a second <kbd>Esc</kbd> goes back.
+- **☆ / ★** next to each card's number stars the card or removes its star – the same stars as on the study card, so you can pick the cards for *★ Study starred* while reading through the set. The count above the list shows how many are starred.
 - Cloze cards show their gaps as **[…]** (or the hint) and the filled-in text as the answer.
-- Opened while studying, the list uses the set you are studying, marks ★ starred and 💤/⏸️ hidden cards, and **Study from here →** jumps to that card in the round. The round's timer pauses while the list is open. Not available during an exam.
+- Opened while studying, the list uses the set you are studying, marks 💤/⏸️ hidden cards, and **Study from here →** jumps to that card in the round. The round's timer pauses while the list is open. Not available during an exam.
 
 The list always shows question → answer as written in the file, whatever card direction is chosen.
 
@@ -150,7 +151,7 @@ It uses the browser's built-in speech recognition (Web Speech API), so there is 
 
 ### Starred cards
 
-While studying, press <kbd>S</kbd> (or *☆* above the card) to star a tricky card, e.g. one you want to go over again before an exam; press it again to remove the star. Starred cards show a ★ next to their name.
+While studying, press <kbd>S</kbd> (or *☆* above the card) to star a tricky card, e.g. one you want to go over again before an exam; press it again to remove the star. Starred cards show a ★ next to their name. You can also star cards in [the list of all cards](#looking-through-all-cards) with the ☆ next to each card.
 
 - **★ n starred** above the card, or **★ Study starred** at the end of a round, starts a round with only the starred cards; **All cards** goes back to the whole set.
 - Unlike the wrong-card list, a star stays until you remove it, whether you rate the card right or wrong.

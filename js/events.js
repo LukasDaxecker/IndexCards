@@ -248,6 +248,8 @@
   els.browseFilterClear.addEventListener('click', () => { els.browseFilter.value = ''; applyBrowseFilter(); els.browseFilter.focus(); });
   els.browseAnswersBtn.addEventListener('click', () => setBrowseAnswers(!browseAnswers));
   els.browseList.addEventListener('click', (e) => {
+    const star = e.target.closest('.browse-star');
+    if (star) { toggleBrowseStar(star); return; }
     const pic = e.target.closest('.browse-pic');
     if (pic) { openLightbox(pic.querySelector('img')); return; }
     const go = e.target.closest('.browse-go');

@@ -1559,6 +1559,7 @@
   let browseItems = [];      // [{ c: card of the set, b: index in the set, folded: search text }]
   let browseFrom = 'setup';  // view to go back to
   let browseAnswers = true;
+  let browseStars = null;    // { list: study copies of the set, set: starred indices, save() } for the ☆ buttons
   const canBrowse = () => !exam && !els.studyView.hidden && !els.studyMain.hidden && setCards.length > 0;
 
   // Cloze question in the list: every gap hidden as [hint] / […]; the answer shows them filled in.
@@ -1587,6 +1588,7 @@
       if (set.some((c) => hasMath(c.question) || hasMath(c.answer))) ensureKatex();
     }
     browseFrom = from;
+    browseStars = browseStarContext(set);
     // Like every mode, the list keeps to the chapters picked on the home page (none = all).
     const items = set.map((c, b) => ({
       c, b, folded: foldText(`${c.name || ''}\n${plainText(clozeFull(c.question))}\n${plainText(c.answer)}`).folded,
@@ -1604,6 +1606,8 @@
     if (browseFrom === 'study') {
       showView('study');
       timerResume();
+      updateSubbar();   // stars set or removed in the list: "★ n starred" above the card
+      paintStar();
       if (Number.isInteger(jumpTo) && jumpTo >= 0 && jumpTo < deck.length && jumpTo !== pos) { pos = jumpTo; render(); }
       focusCard();
     } else {
@@ -1631,14 +1635,62 @@
     return btn;
   }
 
-  // Star / hidden state and position in the round of a card of the set (only while studying).
+  // Stars in the list (☆ on every card). They are the same stars as on the study card: saved per
+  // card set and card direction, so the list works on the stars of the direction chosen on the
+  // home page. Opened while studying (or for the set that was studied last) it changes the stars
+  // of the round directly; otherwise it reads and writes the saved stars of that set.
+  function browseStarContext(set) {
+    if (browseFrom === 'study') return { list: cards, set: starred, save: saveStarred };
+    const list = studyCardsFor(set);
+    const key = keyFor(list);
+    if (key === storageKey) return { list: cards, set: starred, save: saveStarred };
+    const sKey = key.replace(':wrong:', ':starred:');
+    let own = new Set();
+    try {
+      const s = JSON.parse(localStorage.getItem(sKey) || '[]');
+      if (Array.isArray(s)) own = new Set(s.filter((i) => Number.isInteger(i) && i >= 0 && i < list.length));
+    } catch { /* nothing starred */ }
+    const save = () => {
+      try {
+        if (own.size) localStorage.setItem(sKey, JSON.stringify([...own]));
+        else localStorage.removeItem(sKey);
+      } catch { /* storage unavailable: the stars last for this visit */ }
+    };
+    return { list, set: own, save };
+  }
+
+  // Study copies of card b of the set (two with ⇄ Both directions, one per gap for cloze cards).
+  const browseCopies = (b) => browseStars.list.reduce((a, c, i) => (c.base === b ? a.concat(i) : a), []);
+  const browseIsStarred = (b) => browseCopies(b).some((i) => browseStars.set.has(i));
+  const browseStarCount = () => browseItems.filter(({ b }) => browseIsStarred(b)).length;
+
+  function paintBrowseStar(btn, b) {
+    const on = browseIsStarred(b);
+    btn.setAttribute('aria-pressed', String(on));
+    btn.textContent = on ? '★' : '☆';
+    btn.setAttribute('aria-label', on ? `Remove the star from card ${b + 1}` : `Star card ${b + 1}`);
+    btn.title = on ? 'Starred: click to remove the star' : 'Star this card to study it with ★ Study starred';
+  }
+
+  // Starring a card stars all its copies; a card with any star loses all of them.
+  function toggleBrowseStar(btn) {
+    const b = Number(btn.dataset.b);
+    const copies = browseCopies(b);
+    if (!copies.length) return;
+    const on = !copies.some((i) => browseStars.set.has(i));
+    copies.forEach((i) => { if (on) browseStars.set.add(i); else browseStars.set.delete(i); });
+    browseStars.save();
+    paintBrowseStar(btn, b);
+    applyBrowseFilter();
+  }
+
+  // Hidden state and position in the round of a card of the set (only while studying).
   function browseState(b) {
-    if (browseFrom !== 'study') return { star: false, hidden: '', p: -1 };
+    if (browseFrom !== 'study') return { hidden: '', p: -1 };
     const copies = cards.map((_, i) => i).filter((i) => cards[i].base === b);
-    const star = copies.some((i) => starred.has(i));
     const allHidden = copies.length > 0 && copies.every(isHidden);
     const hidden = !allHidden ? '' : copies.some((i) => suspended.has(i)) ? '⏸️ Suspended' : '💤 Buried';
-    return { star, hidden, p: deckPosOf(b) };
+    return { hidden, p: deckPosOf(b) };
   }
 
   function renderBrowse() {
@@ -1650,6 +1702,12 @@
 
       const head = document.createElement('div');
       head.className = 'browse-head';
+      const star = document.createElement('button');
+      star.type = 'button';
+      star.className = 'browse-star';
+      star.dataset.b = String(b);
+      paintBrowseStar(star, b);
+      head.append(star);
       const num = document.createElement('span');
       num.className = 'browse-num';
       num.textContent = `#${b + 1}`;
@@ -1667,12 +1725,6 @@
         head.append(t);
       }
       const st = browseState(b);
-      if (st.star) {
-        const t = document.createElement('span');
-        t.className = 'browse-tag is-star';
-        t.textContent = '★ Starred';
-        head.append(t);
-      }
       if (st.hidden) {
         const t = document.createElement('span');
         t.className = 'browse-tag';
@@ -1724,8 +1776,9 @@
       if (ok) shown++;
     });
     els.browseEmpty.hidden = shown > 0;
+    const nStar = browseStarCount();
     els.browseCount.textContent = !terms.length
-      ? `${total} card${total === 1 ? '' : 's'}${chapterSel.size ? ` in ${chapterText()}` : ' in this set'}${browseAnswers ? '' : ' · tap “Answer” to open one'}`
+      ? `${total} card${total === 1 ? '' : 's'}${chapterSel.size ? ` in ${chapterText()}` : ' in this set'}${nStar ? ` · ★ ${nStar} starred` : ''}${browseAnswers ? '' : ' · tap “Answer” to open one'}`
       : shown ? `${shown} of ${total} card${total === 1 ? '' : 's'} match` : '';
   }
 
